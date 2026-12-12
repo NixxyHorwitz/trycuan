@@ -27,6 +27,8 @@ document.addEventListener('turbo:load', () => loading(false));
 
 /* ---------- Tiap halaman ---------- */
 
+const widths = () => $$('[data-width]').forEach((el) => { el.style.width = `${Math.min(100, Number(el.dataset.width) || 0)}%`; });
+
 const gauges = () => $$('.gauge .fill').forEach((el) => {
   requestAnimationFrame(() => requestAnimationFrame(() => { el.style.strokeDashoffset = String(100 - Number(el.dataset.value)); }));
 });
@@ -106,6 +108,8 @@ const init = () => {
   files();
   const flash = $('[data-flash]');
   if (flash) { toast.success({ message: flash.textContent.replace(/[<>&]/g, '') }); flash.remove(); }
+  widths();
+  sliders();
   gauges();
   calculator();
   drawCharts();
@@ -212,6 +216,70 @@ document.addEventListener('input', (event) => {
 
 // Enter pada pilihan langsung menyaring.
 document.addEventListener('change', (event) => { if (event.target.matches('[data-submit]')) event.target.form.requestSubmit(); });
+
+/* Slider banner: geser sendiri tiap 5 detik, berhenti saat disentuh atau disorot. */
+const sliders = () => $$('[data-slider]').forEach((box) => {
+  if (box.dataset.ready) return;
+  box.dataset.ready = '1';
+  const track = $('[data-slides]', box);
+  const dots = $$('[data-go]', box);
+  const count = track.children.length;
+  let index = 0;
+  let pause = false;
+  const go = (to) => { index = (to + count) % count; track.scrollTo({ left: index * track.clientWidth, behavior: calm ? 'auto' : 'smooth' }); };
+  track.addEventListener('scroll', () => {
+    index = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+    dots.forEach((d, i) => d.setAttribute('aria-selected', String(i === index)));
+  }, { passive: true });
+  box.addEventListener('click', (event) => {
+    const dot = event.target.closest('[data-go]');
+    const step = event.target.closest('[data-step]');
+    if (dot) go(Number(dot.dataset.go));
+    if (step) go(index + Number(step.dataset.step));
+  });
+  ['pointerenter', 'touchstart', 'focusin'].forEach((n) => box.addEventListener(n, () => { pause = true; }, { passive: true }));
+  ['pointerleave', 'touchend', 'focusout'].forEach((n) => box.addEventListener(n, () => { pause = false; }, { passive: true }));
+  if (count < 2 || calm) return;
+  const timer = setInterval(() => {
+    if (!box.isConnected) { clearInterval(timer); return; }
+    if (!pause && !document.hidden) go(index + 1);
+  }, 5000);
+});
+
+/* Insight langsung: potongan halaman diambil ulang tiap 15 detik selama tab terlihat. */
+let liveTimer = 0;
+const refreshLive = async () => {
+  const box = $('#insight-live');
+  if (!box || document.hidden) return;
+  const status = $('[data-live-status]');
+  try {
+    const response = await fetch(box.dataset.live, { headers: { Accept: 'text/html' } });
+    const html = await response.text();
+    if (!response.ok || !html.includes('panel')) throw new Error();
+    // Potongan dibuat server dengan semua isi sudah di-escape.
+    box.innerHTML = html;
+    widths();
+    drawCharts(true);
+    status?.classList.remove('off');
+  } catch {
+    status?.classList.add('off');
+  }
+};
+document.addEventListener('turbo:load', () => {
+  clearInterval(liveTimer);
+  if ($('#insight-live')) liveTimer = setInterval(refreshLive, 15000);
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshLive(); });
+
+/* Lipat atau buka langkah yang sudah selesai (HP). */
+document.addEventListener('click', (event) => {
+  const more = event.target.closest('[data-steps-more]');
+  if (!more) return;
+  const open = more.previousElementSibling.classList.toggle('open');
+  more.setAttribute('aria-expanded', String(open));
+  $('[data-closed]', more).hidden = open;
+  $('[data-opened]', more).hidden = !open;
+});
 
 /* Menu akun, avatar, dan editor dokumen */
 document.addEventListener('click', (event) => {

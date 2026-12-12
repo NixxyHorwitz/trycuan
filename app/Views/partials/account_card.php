@@ -49,12 +49,12 @@ $ago = $minutes === null ? 'Belum ada utas' : 'Data tertua ' . ($minutes < 1 ? '
 <div class="two">
   <?php $week = []; for ($i = 6; $i >= 0; $i--) $week[] = date('d/m', strtotime("-$i days"));
   foreach (['Total views' => $card['viewDays'], 'Klik valid' => $card['clickDays']] as $name => $values): ?>
-  <div class="card"><div class="card-head"><h2><?= e($name) ?></h2><span class="hint">7 hari</span></div><div class="chart mini"><canvas role="img" aria-label="<?= e($name . ': ' . implode(', ', $values)) ?>" <?= chart_attr(['labels' => $week, 'type' => $name === 'Klik valid' ? 'bar' : 'line', 'sets' => [['label' => $name, 'data' => $values, 'color' => 'accent']]]) ?>></canvas></div></div>
+  <div class="card"><div class="card-head"><div class="head"><span class="tile <?= $name === 'Klik valid' ? 'violet' : 'amber' ?>"><?= icon($name === 'Klik valid' ? 'click' : 'eye') ?></span><div><h2><?= e($name) ?></h2><p>7 hari terakhir</p></div></div></div><div class="chart mini"><canvas role="img" aria-label="<?= e($name . ': ' . implode(', ', $values)) ?>" <?= chart_attr(['labels' => $week, 'type' => $name === 'Klik valid' ? 'bar' : 'line', 'sets' => [['label' => $name, 'data' => $values, 'color' => 'accent']]]) ?>></canvas></div></div>
   <?php endforeach ?>
 </div>
 <?php if ($posts): ?>
 <div class="card" data-filter-group>
-  <div class="card-head"><h2>Utas kamu</h2><a class="hint" href="/campaign/<?= (int) $campaign['id'] ?>">Lihat semua <?= count($posts) ?></a></div>
+  <div class="card-head"><div class="head"><span class="tile blue"><?= icon('file') ?></span><div><h2>Utas kamu</h2><p><?= count($posts) ?> utas di campaign ini</p></div></div><a class="more" href="/utas">Semua<?= icon('chevron') ?></a></div>
   <ul class="list">
     <?php $username = $card['account']['username']; $refreshRow = $card['refreshable']; $reportTo = App\Services\ViewReports::open($campaign) ? (int) $campaign['id'] : null; foreach (array_slice($posts, 0, 5) as $p) require ROOT . '/app/Views/partials/post_row.php' ?>
   </ul>

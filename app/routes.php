@@ -3,8 +3,11 @@ declare(strict_types=1);
 
 use App\Controllers\Admin\AccountController as AdminAccountController;
 use App\Controllers\Admin\AuthController as AdminAuthController;
+use App\Controllers\Admin\BannerController;
 use App\Controllers\Admin\CampaignController as AdminCampaignController;
+use App\Controllers\Admin\CampaignImageController;
 use App\Controllers\Admin\ClickController;
+use App\Controllers\Admin\DemoController;
 use App\Controllers\Admin\DocController as AdminDocController;
 use App\Controllers\Admin\SiteController;
 use App\Controllers\Admin\InsightController as AdminInsightController;
@@ -29,6 +32,7 @@ use App\Controllers\ProfileController;
 use App\Controllers\RefreshController;
 use App\Controllers\ResetController;
 use App\Controllers\SeoController;
+use App\Controllers\StatsController;
 use App\Core\Router;
 
 return static function (Router $r): void {
@@ -43,6 +47,8 @@ return static function (Router $r): void {
     $r->add('GET', '/masuk/google', [GoogleController::class, 'start']);
     $r->add('GET', '/masuk/google/selesai', [GoogleController::class, 'finish']);
     $r->add('GET', '/utas', [PostController::class, 'index'], 'auth');
+    $r->add('GET', '/insight', [StatsController::class, 'index'], 'auth');
+    $r->add('GET', '/insight/langsung', [StatsController::class, 'live'], 'auth');
     $r->add('GET', '/campaign/{id}/panduan', [DocController::class, 'show'], 'auth');
     $r->add('GET', '/materi/{id}', [DocController::class, 'file'], 'auth');
     $r->add('GET', '/{code}', [LinkController::class, 'show'], 'beacon');
@@ -82,6 +88,8 @@ return static function (Router $r): void {
     $r->add('POST', '/campaign/{id}/setor', [InsightController::class, 'submit'], 'auth');
     $r->add('GET', '/insight/{id}/bukti', [InsightController::class, 'proof'], 'auth');
     $r->add('GET', '/pengumuman', [HomeController::class, 'announcements'], 'auth');
+    $r->add('GET', '/pengumuman/{id}', [HomeController::class, 'announcement'], 'auth');
+    $r->add('GET', '/banner/{id}', [HomeController::class, 'banner']);
     $r->add('GET', '/profil', [ProfileController::class, 'index'], 'auth');
     $r->add('POST', '/profil', [ProfileController::class, 'update'], 'auth');
     $r->add('GET', '/profil/keamanan', [ProfileController::class, 'security'], 'auth');
@@ -100,6 +108,14 @@ return static function (Router $r): void {
     $r->add('POST', '/admin/tim/{id}', [TeamController::class, 'action'], 'admin');
     $r->add('GET', '/admin/akun-saya', [TeamController::class, 'profile'], 'admin');
     $r->add('POST', '/admin/akun-saya', [TeamController::class, 'saveProfile'], 'admin');
+    $r->add('GET', '/admin/threads-demo', [DemoController::class, 'index'], 'admin');
+    $r->add('POST', '/admin/threads-demo', [DemoController::class, 'create'], 'admin');
+    $r->add('POST', '/admin/threads-demo/{id}', [DemoController::class, 'account'], 'admin');
+    $r->add('POST', '/admin/threads-demo/utas/{id}', [DemoController::class, 'post'], 'admin');
+    $r->add('GET', '/admin/banner', [BannerController::class, 'index'], 'admin');
+    $r->add('POST', '/admin/banner', [BannerController::class, 'create'], 'admin');
+    $r->add('POST', '/admin/banner/{id}', [BannerController::class, 'update'], 'admin');
+    $r->add('GET', '/admin/banner/{id}', [BannerController::class, 'index'], 'admin');
     $r->add('GET', '/admin/pengumuman', [TeamController::class, 'announcements'], 'admin');
     $r->add('POST', '/admin/pengumuman', [TeamController::class, 'announce'], 'admin');
     $r->add('POST', '/admin/pengumuman/{id}', [TeamController::class, 'announcement'], 'admin');
@@ -137,6 +153,9 @@ return static function (Router $r): void {
     $r->add('POST', '/admin/seo', [SiteController::class, 'saveSeo'], 'admin');
     $r->add('GET', '/admin/trafik', [SiteController::class, 'traffic'], 'admin');
     $r->add('GET', '/admin/trafik/ekspor', [SiteController::class, 'exportTraffic'], 'admin');
+    $r->add('GET', '/admin/campaign/{id}/gambar', [CampaignImageController::class, 'index'], 'admin');
+    $r->add('POST', '/admin/campaign/{id}/gambar', [CampaignImageController::class, 'upload'], 'admin');
+    $r->add('POST', '/admin/gambar/{id}', [CampaignImageController::class, 'update'], 'admin');
     $r->add('GET', '/admin/campaign/{id}/dokumen', [AdminDocController::class, 'index'], 'admin');
     $r->add('GET', '/admin/campaign/{id}/dokumen/baru', [AdminDocController::class, 'createForm'], 'admin');
     $r->add('POST', '/admin/campaign/{id}/dokumen/baru', [AdminDocController::class, 'create'], 'admin');

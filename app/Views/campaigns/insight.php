@@ -31,7 +31,7 @@
   </section>
 </div>
 <section class="card gap">
-  <div class="card-head"><h2>Riwayat setoran</h2></div>
+  <div class="card-head"><div class="head"><span class="tile amber"><?= icon('upload') ?></span><div><h2>Riwayat setoran</h2><p>Screenshot insight yang kamu kirim</p></div></div></div>
   <?php if (!$reports): ?><p class="hint">Belum ada setoran.</p><?php endif ?>
   <ul class="list"><?php foreach ($reports as $r): ?>
     <li><div><strong class="title"><?= e($r['excerpt'] !== '' ? $r['excerpt'] : 'Utas tanpa teks') ?></strong>

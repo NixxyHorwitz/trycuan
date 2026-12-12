@@ -15,7 +15,7 @@ use App\Services\AccountVerifier;
 use App\Services\LinkVerifier;
 use App\Services\Threads\Identifier;
 use App\Services\Threads\ThreadsException;
-use App\Services\Threads\ThreadsScraper;
+use App\Services\Threads\DemoSource;
 use App\Services\VerificationException;
 
 final class AccountController
@@ -86,7 +86,7 @@ final class AccountController
             return;
         }
         try {
-            (new LinkVerifier(new ThreadsScraper()))->check($account);
+            (new LinkVerifier(DemoSource::make()))->check($account);
         } catch (VerificationException $error) {
             $this->show(['link' => $error->getMessage()]);
             return;
@@ -105,7 +105,7 @@ final class AccountController
 
     private function verifier(): AccountVerifier
     {
-        return new AccountVerifier(new ThreadsScraper());
+        return new AccountVerifier(DemoSource::make());
     }
 
     private function show(array $errors = [], string $username = '', int $errorStatus = 422): void

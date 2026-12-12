@@ -107,7 +107,21 @@ final class ProfileController
     private function show(array $errors = [], array $old = []): void
     {
         $id = (int) Auth::user()['id'];
-        View::render('profile', ['title' => 'Profil', 'active' => 'profile', 'tab' => 'profil', 'errors' => $errors, 'old' => $old, 'account' => ThreadsAccount::forUser($id), 'balance' => Ledger::balance($id), 'method' => PayoutMethod::forUser($id)], 'app', $errors ? 422 : 200);
+        View::render('profile', ['title' => 'Profil', 'active' => 'profile', 'tab' => 'profil', 'errors' => $errors, 'old' => $old, 'account' => ThreadsAccount::forUser($id), 'balance' => Ledger::balance($id), 'method' => PayoutMethod::forUser($id), 'linked' => self::linked($id), 'approved' => self::approved($id)], 'app', $errors ? 422 : 200);
+    }
+
+    private static function linked(int $userId): bool
+    {
+        $st = Database::pdo()->prepare('SELECT l.link_verified_at FROM short_links l JOIN threads_accounts a ON a.id = l.account_id WHERE a.user_id = ?');
+        $st->execute([$userId]);
+        return (bool) $st->fetchColumn();
+    }
+
+    private static function approved(int $userId): int
+    {
+        $st = Database::pdo()->prepare("SELECT COUNT(*) FROM submissions s JOIN participations p ON p.id = s.participation_id JOIN threads_accounts a ON a.id = p.account_id WHERE a.user_id = ? AND s.status = 'approved'");
+        $st->execute([$userId]);
+        return (int) $st->fetchColumn();
     }
 
     private function showSecurity(array $errors = []): void

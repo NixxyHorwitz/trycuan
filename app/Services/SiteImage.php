@@ -9,7 +9,8 @@ final class SiteImage
     private const MAX = 3 * 1024 * 1024;
     private const SIDE = 1600;
 
-    public static function store(array $file): string
+    /** $width dan $height diisi: dipotong di tengah ke ukuran itu persis. */
+    public static function store(array $file, ?int $width = null, ?int $height = null): string
     {
         $path = $file['tmp_name'] ?? '';
         if (!is_string($path) || ($file['error'] ?? 1) !== UPLOAD_ERR_OK || !is_uploaded_file($path) || filesize($path) > self::MAX) throw new PayoutException('Ukuran gambar maksimal 3 MB.');
@@ -19,6 +20,18 @@ final class SiteImage
         $image = @imagecreatefromstring((string) file_get_contents($path));
         if (!$image) throw new PayoutException('Gambar tidak bisa dibaca.');
         imagepalettetotruecolor($image);
+        if ($width && $height) {
+            $scale = max($width / $info[0], $height / $info[1]);
+            $cropW = (int) round($width / $scale);
+            $cropH = (int) round($height / $scale);
+            $out = imagecreatetruecolor($width, $height);
+            imagecopyresampled($out, $image, 0, 0, intdiv($info[0] - $cropW, 2), intdiv($info[1] - $cropH, 2), $width, $height, $cropW, $cropH);
+            if (!is_dir(self::dir())) mkdir(self::dir(), 0755);
+            $name = bin2hex(random_bytes(10)) . (function_exists('imagewebp') ? '.webp' : '.jpg');
+            $ok = function_exists('imagewebp') ? imagewebp($out, self::dir() . "/$name", 82) : imagejpeg($out, self::dir() . "/$name", 85);
+            if (!$ok) throw new \RuntimeException('Gagal menyimpan gambar');
+            return $name;
+        }
         if (max($info[0], $info[1]) > self::SIDE) $image = imagescale($image, $info[0] >= $info[1] ? self::SIDE : (int) round($info[0] * self::SIDE / $info[1]));
         imagealphablending($image, false);
         imagesavealpha($image, true);
@@ -40,7 +53,7 @@ final class SiteImage
 
     private static function valid(string $name): bool
     {
-        return preg_match('/^[0-9a-f]{20}\.png$/D', $name) === 1;
+        return preg_match('/^[0-9a-f]{20}\.(png|webp|jpg)$/D', $name) === 1;
     }
 
     private static function dir(): string

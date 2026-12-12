@@ -2,6 +2,7 @@
 $rate = App\Models\Setting::int('home_rate');
 $open = App\Models\Setting::int('register_open');
 ?>
+<?php $place = 'home'; require ROOT . '/app/Views/partials/banners.php' ?>
 <section class="hero">
   <div>
     <h1><?= e(setting('home_title')) ?></h1>
@@ -32,7 +33,7 @@ $open = App\Models\Setting::int('register_open');
 </section>
 <?php if ($campaigns): ?>
 <section class="section">
-  <div class="row"><h2>Campaign yang dibuka</h2><a href="/program">Lihat semua</a></div>
+  <div class="row"><h2><?= App\Models\Campaign::focus() ? 'Campaign yang sedang berjalan' : 'Campaign yang dibuka' ?></h2><?php if (!App\Models\Campaign::focus()): ?><a href="/program">Lihat semua</a><?php endif ?></div>
   <div class="cards"><?php foreach ($campaigns as $c) require ROOT . '/app/Views/partials/program_card.php' ?></div>
 </section>
 <?php endif ?>

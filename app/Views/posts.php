@@ -3,7 +3,7 @@ use App\Services\ViewReports;
 $link = static fn (array $over): string => '/utas' . (($q = http_build_query(array_filter($over + ['status' => $status, 'campaign' => $campaign ?: '', 'cari' => $text]))) ? "?$q" : '');
 $tabs = ['' => ['Semua', $stats['total']], 'pending' => ['Menunggu', $stats['pending']], 'approved' => ['Disetujui', $stats['approved']], 'rejected' => ['Ditolak', $stats['rejected']], 'kosong' => ['Belum ada views', $stats['blank']]];
 ?>
-<div class="page-head row"><div><h1>Utas</h1><p>Semua utas yang sudah kamu kirim.</p></div><a class="btn primary" href="/campaign"><?= icon('send') ?>Kirim utas</a></div>
+<div class="page-head row"><div><h1>Utas</h1></div><a class="btn primary" href="/campaign"><?= icon('send') ?>Kirim utas</a></div>
 <?php if (!$account): ?><section class="empty"><?= icon('threads') ?><h2>Hubungkan akun Threads dulu</h2><p>Utas yang kamu kirim akan terkumpul di sini.</p><a class="btn primary" href="/akun-threads">Verifikasi akun</a></section>
 <?php elseif (!$stats['total']): ?><section class="empty"><?= icon('file') ?><h2>Belum ada utas</h2><p>Ikut campaign, posting di Threads, lalu kirim link-nya.</p><a class="btn primary" href="/campaign">Lihat campaign</a></section>
 <?php else: ?>

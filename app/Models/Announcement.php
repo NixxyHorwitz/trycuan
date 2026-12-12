@@ -14,7 +14,37 @@ final class Announcement
 
     public static function all(): array
     {
-        return Database::pdo()->query('SELECT a.*, u.name FROM announcements a LEFT JOIN users u ON u.id = a.created_by ORDER BY a.id DESC LIMIT 100')->fetchAll();
+        return Database::pdo()->query('SELECT a.*, u.name, (SELECT COUNT(*) FROM announcement_views v WHERE v.announcement_id = a.id) AS readers
+            FROM announcements a LEFT JOIN users u ON u.id = a.created_by ORDER BY a.id DESC LIMIT 100')->fetchAll();
+    }
+
+    public static function find(int $id): ?array
+    {
+        $st = Database::pdo()->prepare("SELECT * FROM announcements WHERE id = ? AND status = 'published'");
+        $st->execute([$id]);
+        return $st->fetch() ?: null;
+    }
+
+    /** Dibaca satu kali per user; membuka ulang tidak menambah hitungan. */
+    public static function view(int $id, int $userId): void
+    {
+        Database::pdo()->prepare('INSERT IGNORE INTO announcement_views (announcement_id, user_id) VALUES (?, ?)')->execute([$id, $userId]);
+    }
+
+    /** ID pengumuman yang sudah dibuka user. */
+    public static function readBy(int $userId): array
+    {
+        $st = Database::pdo()->prepare('SELECT announcement_id FROM announcement_views WHERE user_id = ?');
+        $st->execute([$userId]);
+        return array_map('intval', $st->fetchAll(\PDO::FETCH_COLUMN));
+    }
+
+    /** Pembaca per hari untuk satu pengumuman, 14 hari sejak terbit. */
+    public static function daily(int $id): array
+    {
+        $st = Database::pdo()->prepare('SELECT DATE(viewed_at) AS d, COUNT(*) FROM announcement_views WHERE announcement_id = ? GROUP BY d');
+        $st->execute([$id]);
+        return $st->fetchAll(\PDO::FETCH_KEY_PAIR);
     }
 
     public static function unread(array $user): int

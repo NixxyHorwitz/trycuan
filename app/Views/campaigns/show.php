@@ -5,18 +5,14 @@ $rate = (int) ($part['rate_snapshot'] ?? $campaign['rate_per_1k']);
 $cap = (int) ($part['cap_snapshot'] ?? $campaign['cap_per_account']);
 ?>
 <div class="page-head">
-  <a class="back" href="/campaign"><?= icon('back') ?>Semua campaign</a>
+  <?php if (!Campaign::focus()): ?><a class="back" href="/campaign"><?= icon('back') ?>Semua campaign</a><?php endif ?>
   <div class="row"><h1><?= e($campaign['title']) ?></h1><span class="tag<?= $state === 'open' ? ' good' : '' ?>"><?= e(Campaign::label($state)) ?></span></div>
 </div>
-<?php if ($docs): ?><a class="doc-banner" href="/campaign/<?= $id ?>/panduan"><span class="bubble out"><?= icon('book') ?></span><span><strong>Materi dan panduan</strong><small><?= (int) $docs ?> dokumen. Baca sebelum posting.</small></span><?= icon('chevron') ?></a><?php endif ?>
+<?php $slides = $images; $label = 'Gambar campaign'; require ROOT . '/app/Views/partials/slider.php' ?>
+<?php require ROOT . '/app/Views/partials/fee_card.php' ?>
+<?php if ($docs): ?><a class="doc-banner" href="/campaign/<?= $id ?>/panduan"><span class="bubble out"><?= icon('book') ?></span><span><strong>Kit posting</strong><small><?= $part ? (int) $docs . ' bahan: tutorial, contoh utas, dan aset' : 'Terbuka setelah kamu ikut campaign' ?></small></span><?= icon('chevron') ?></a><?php endif ?>
 <?php if (!empty($errors['form'])): ?><div class="notice bad" role="alert"><?= icon('alert') ?><span><?= e($errors['form']) ?></span></div><?php endif ?>
 
-<dl class="facts card">
-  <div><dt>Per 1.000 views</dt><dd><?= e(rupiah($rate)) ?></dd></div>
-  <div><dt>Maksimum per akun</dt><dd><?= e(rupiah($cap)) ?></dd></div>
-  <div><dt>Mulai</dt><dd><?= e(date('d/m/Y H:i', strtotime($campaign['starts_at']))) ?></dd></div>
-  <div><dt>Selesai</dt><dd><?= e(date('d/m/Y H:i', strtotime($campaign['ends_at']))) ?> WIB</dd></div>
-</dl>
 
 <div class="split">
   <section class="card">
@@ -69,7 +65,7 @@ $cap = (int) ($part['cap_snapshot'] ?? $campaign['cap_per_account']);
 
 <?php if ($part): ?>
 <section class="card gap" data-filter-group>
-  <div class="card-head"><h2>Utas kamu (<?= count($posts) ?>)</h2><?php if ($posts && $reportable): ?><a class="btn outline" href="/campaign/<?= $id ?>/setor"><?= icon('upload') ?>Setor views</a><?php endif ?></div>
+  <div class="card-head"><div class="head"><span class="tile blue"><?= icon('file') ?></span><div><h2>Utas kamu</h2><p><?= count($posts) ?> utas di campaign ini</p></div></div><?php if ($posts && $reportable): ?><a class="btn outline" href="/campaign/<?= $id ?>/setor"><?= icon('upload') ?>Setor views</a><?php endif ?></div>
   <?php if ($posts): ?><div class="chips mx-0! px-0!"><?php foreach (['' => 'Semua', 'pending' => 'Menunggu', 'approved' => 'Disetujui', 'rejected' => 'Ditolak'] as $key => $label): ?><button class="chip" type="button" data-filter="<?= $key ?>" aria-pressed="<?= $key === '' ? 'true' : 'false' ?>"><?= $label ?></button><?php endforeach ?></div><p class="hint" data-none hidden>Tidak ada utas dengan status ini.</p><?php endif ?>
   <?php if (!$posts): ?><p class="hint">Belum ada utas. Posting sesuai brief, lalu kirim link-nya. Views boleh menyusul.</p><?php endif ?>
   <ul class="list">

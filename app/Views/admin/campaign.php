@@ -12,6 +12,7 @@ $fee = (int) $stats['fee'];
       <?php if ($state !== 'ended' && in_array($campaign['status'], ['active', 'paused'], true)): $pause = $campaign['status'] === 'active'; ?>
       <form class="bare" method="post" action="/admin/campaign/<?= $id ?>/status" data-confirm="<?= $pause ? 'Jeda campaign ini? Freelancer tidak bisa ikut atau mengirim utas sampai dilanjutkan.' : 'Lanjutkan campaign ini?' ?>"><?= csrf_field() ?><input type="hidden" name="tindakan" value="<?= $pause ? 'jeda' : 'lanjut' ?>"><button class="btn outline" type="submit"><?= icon($pause ? 'pause' : 'play') ?><?= $pause ? 'Jeda' : 'Lanjutkan' ?></button></form>
       <?php endif ?>
+      <a class="btn outline" href="/admin/campaign/<?= $id ?>/gambar"><?= icon('layers') ?>Gambar</a>
       <a class="btn outline" href="/admin/campaign/<?= $id ?>/dokumen"><?= icon('book') ?>Materi</a>
       <a class="btn outline" href="/admin/campaign/<?= $id ?>/duplikat"><?= icon('copy') ?>Duplikat</a>
       <a class="btn primary" href="/admin/campaign/<?= $id ?>"><?= icon('edit') ?><?= $state === 'ended' ? 'Lihat' : 'Ubah' ?></a>

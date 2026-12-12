@@ -10,6 +10,7 @@ use App\Core\Session;
 use App\Core\View;
 use App\Models\Campaign;
 use App\Models\CampaignDoc;
+use App\Models\CampaignImage;
 use App\Models\Participation;
 use App\Models\Setting;
 use App\Models\ShortLink;
@@ -20,7 +21,7 @@ use App\Services\SubmissionException;
 use App\Services\SubmissionVerifier;
 use App\Services\Threads\PostLink;
 use App\Services\Threads\ThreadsException;
-use App\Services\Threads\ThreadsScraper;
+use App\Services\Threads\DemoSource;
 use App\Services\VerificationException;
 use App\Services\ViewReports;
 
@@ -28,6 +29,8 @@ final class CampaignController
 {
     public function index(): void
     {
+        // Mode satu campaign: langsung ke campaign utama.
+        if ($focus = Campaign::focus()) redirect("/campaign/$focus");
         $account = $this->account();
         View::render('campaigns/index', [
             'title' => 'Campaign',
@@ -50,8 +53,8 @@ final class CampaignController
             $this->show($id, ['form' => $error->getMessage()]);
             return;
         }
-        Session::flash('Kamu ikut campaign ini.');
-        redirect("/campaign/$id");
+        Session::flash('Kamu ikut campaign ini. Ini bahan untuk mulai posting.');
+        redirect("/campaign/$id/panduan");
     }
 
     public function leave(int $id): void
@@ -80,7 +83,7 @@ final class CampaignController
             return;
         }
         try {
-            (new SubmissionVerifier(new ThreadsScraper()))->submit($account, $id, $url);
+            (new SubmissionVerifier(DemoSource::make()))->submit($account, $id, $url);
         } catch (SubmissionException | VerificationException $error) {
             $this->show($id, ['url' => $error->getMessage()], $url);
             return;
@@ -125,6 +128,7 @@ final class CampaignController
             'reportable' => $part && ViewReports::open($campaign),
             'busy' => $current && (int) $current['id'] !== $id ? $current : null,
             'docs' => count(CampaignDoc::forCampaign($id, true)),
+            'images' => CampaignImage::forCampaign($id),
             'posts' => $part ? Submission::forParticipation((int) $part['id']) : [],
             'errors' => $errors,
             'old' => ['url' => $url],

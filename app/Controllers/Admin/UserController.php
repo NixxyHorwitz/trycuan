@@ -16,7 +16,7 @@ use App\Models\User;
 use App\Services\Csv;
 use App\Services\Threads\Identifier;
 use App\Services\Threads\ThreadsException;
-use App\Services\Threads\ThreadsScraper;
+use App\Services\Threads\DemoSource;
 use App\Services\UserAdmin;
 use App\Services\VerificationException;
 
@@ -73,7 +73,7 @@ final class UserController
                     break;
                 case 'username':
                     $username = Identifier::username(post('username')) ?? throw new VerificationException('Username tidak valid.');
-                    UserAdmin::rename($id, $username, $admin, new ThreadsScraper());
+                    UserAdmin::rename($id, $username, $admin, DemoSource::make());
                     Session::flash('Username diperbarui.');
                     break;
                 default:

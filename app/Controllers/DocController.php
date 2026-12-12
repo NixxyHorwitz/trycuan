@@ -9,6 +9,7 @@ use App\Core\View;
 use App\Models\Campaign;
 use App\Models\CampaignDoc;
 use App\Models\Participation;
+use App\Models\ShortLink;
 use App\Models\ThreadsAccount;
 use App\Services\Markdown;
 use App\Services\ProofFile;
@@ -19,18 +20,23 @@ final class DocController
     public function show(int $id): void
     {
         $campaign = $this->campaign($id);
+        $account = ThreadsAccount::forUser((int) Auth::user()['id']);
+        $joined = $account && Participation::find((int) $account['id'], $id);
+        $link = $account ? ShortLink::forAccount((int) $account['id']) : null;
         $docs = [];
         foreach (CampaignDoc::forCampaign($id, true) as $doc) {
             $markdown = new Markdown("d{$doc['id']}-");
             $docs[] = $doc + ['html' => $markdown->render($doc['body']), 'toc' => $markdown->toc];
         }
-        View::render('campaigns/docs', ['title' => 'Materi dan panduan', 'active' => 'campaign', 'campaign' => $campaign, 'docs' => $docs, 'files' => CampaignDoc::files($id)], 'app');
+        View::render('campaigns/docs', ['title' => 'Kit posting', 'active' => 'campaign', 'campaign' => $campaign, 'docs' => $docs, 'files' => CampaignDoc::files($id), 'joined' => (bool) $joined, 'link' => $link, 'linked' => $link && $link['link_verified_at'] !== null], 'app');
     }
 
     public function file(int $id): void
     {
         $file = CampaignDoc::file($id) ?? throw new HttpException(404, 'Berkas tidak ditemukan.');
         $this->campaign((int) $file['campaign_id']);
+        $account = ThreadsAccount::forUser((int) Auth::user()['id']);
+        if (!$account || !Participation::find((int) $account['id'], (int) $file['campaign_id'])) throw new HttpException(403, 'Ikut campaign ini untuk mengunduh asetnya.');
         if (!is_file(ProofFile::path($file['file']))) throw new HttpException(404, 'Berkas tidak ditemukan.');
         ProofFile::send($file['file'], $file['name']);
     }

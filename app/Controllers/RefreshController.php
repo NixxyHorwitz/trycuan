@@ -13,7 +13,7 @@ use App\Models\ThreadsAccount;
 use App\Services\AutoCredit;
 use App\Services\LinkVerifier;
 use App\Services\Threads\ThreadsException;
-use App\Services\Threads\ThreadsScraper;
+use App\Services\Threads\DemoSource;
 use App\Services\VerificationException;
 use App\Services\ViewRefresher;
 
@@ -34,7 +34,7 @@ final class RefreshController
             return;
         }
         try {
-            (new LinkVerifier(new ThreadsScraper()))->check($account);
+            (new LinkVerifier(DemoSource::make()))->check($account);
         } catch (VerificationException | ThreadsException) {
             // Status link tampil di card; gagal membaca profil tidak mengubahnya.
         }
@@ -53,7 +53,7 @@ final class RefreshController
             $this->json(['result' => 'wait'], 429);
             return;
         }
-        $result = (new ViewRefresher(new ThreadsScraper()))->refresh($submission, $account);
+        $result = (new ViewRefresher(DemoSource::make()))->refresh($submission, $account);
         if ($result === 'ok') AutoCredit::run((int) $submission['participation_id']);
         $this->json(['result' => $result]);
     }

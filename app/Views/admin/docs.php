@@ -20,9 +20,9 @@ $id = (int) $campaign['id'];
     <?php endforeach ?></ul></section>
   <?php endforeach ?>
   </div>
-  <section class="card"><h2>Berkas unduhan</h2>
+  <section class="card"><h2>Aset kit posting</h2>
     <form method="post" action="/admin/campaign/<?= $id ?>/berkas" enctype="multipart/form-data" data-once="Mengunggah..."><?= csrf_field() ?>
-      <div class="field"><label for="berkas">Tambah berkas</label><div class="file"><input id="berkas" name="berkas" type="file" data-max="8388608" accept="image/jpeg,image/png,image/webp,application/pdf" required><?= icon('upload') ?><span><strong data-file="Pilih atau seret berkas">Pilih atau seret berkas</strong><span class="hint">Gambar atau PDF, maksimal 8 MB.</span></span></div><?php if (!empty($errors['berkas'])): ?><p class="error"><?= e($errors['berkas']) ?></p><?php endif ?></div>
+      <div class="field"><label for="berkas">Tambah berkas</label><div class="file"><input id="berkas" name="berkas" type="file" data-max="8388608" accept="image/jpeg,image/png,image/webp,application/pdf" required><?= icon('upload') ?><span><strong data-file="Pilih atau seret berkas">Pilih atau seret berkas</strong><span class="hint">Aset untuk peserta: gambar postingan, screenshot pendukung, atau PDF. Maksimal 8 MB.</span></span></div><?php if (!empty($errors['berkas'])): ?><p class="error"><?= e($errors['berkas']) ?></p><?php endif ?></div>
       <button class="btn primary" type="submit">Unggah</button></form>
     <ul class="list mt-4"><?php foreach ($files as $f): ?>
       <li><div><a class="title" href="/admin/materi/<?= (int) $f['id'] ?>" target="_blank" rel="noopener"><?= e($f['name']) ?></a><p class="hint"><?= angka((int) ceil($f['size'] / 1024)) ?> KB. Sisipkan dengan <code>![ket](berkas:<?= (int) $f['id'] ?>)</code></p></div><form class="bare" method="post" action="/admin/materi/<?= (int) $f['id'] ?>" data-confirm="Hapus berkas ini? Gambar di dokumen ikut hilang."><?= csrf_field() ?><button class="icon-btn" aria-label="Hapus <?= e($f['name']) ?>"><?= icon('trash') ?></button></form></li>

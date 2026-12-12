@@ -103,7 +103,7 @@ final class TeamController
         $old = ['title' => Validate::cleanName(post('title')), 'body' => trim(post('body')), 'level' => post('level')];
         $errors = array_filter([
             'title' => mb_strlen($old['title']) >= 3 && mb_strlen($old['title']) <= 120 ? null : 'Judul 3 sampai 120 karakter.',
-            'body' => mb_strlen($old['body']) >= 3 && mb_strlen($old['body']) <= 2000 ? null : 'Isi 3 sampai 2.000 karakter.',
+            'body' => mb_strlen($old['body']) >= 3 && mb_strlen($old['body']) <= 10000 ? null : 'Isi 3 sampai 10.000 karakter.',
             'level' => in_array($old['level'], ['info', 'penting'], true) ? null : 'Pilih jenis.',
         ]);
         if ($errors) {
@@ -151,6 +151,6 @@ final class TeamController
 
     private function notices(array $errors = [], array $old = []): void
     {
-        View::render('admin/announcements', ['title' => 'Pengumuman', 'active' => 'announce', 'rows' => Announcement::all(), 'errors' => $errors, 'old' => $old], 'admin', $errors ? 422 : 200);
+        View::render('admin/announcements', ['title' => 'Pengumuman', 'active' => 'announce', 'rows' => Announcement::all(), 'members' => (int) User::counts()['active'], 'errors' => $errors, 'old' => $old], 'admin', $errors ? 422 : 200);
     }
 }

@@ -125,7 +125,8 @@ try {
     $check('Campaign utama wajib aktif', $saveSettings('campaign', ['campaign_mode' => 'focus', 'campaign_focus' => (string) $draft]) === 422 && $saveSettings('campaign', ['campaign_mode' => 'focus', 'campaign_focus' => '0']) === 422);
     Setting::set('campaign_mode', 'focus');
     Setting::set('campaign_focus', $two);
-    $check('Mode fokus hanya menawarkan campaign utama', !str_contains($guest->get('/program')->body, "Satu $run") && str_contains($guest->body, "Dua $run") && str_contains($free->get('/campaign')->body, "Satu $run") && $guest->get("/program/$one")->status === 404);
+    $check('Mode fokus langsung ke campaign utama', $guest->get('/program')->status === 303 && str_contains($guest->headers, "/program/$two") && $free->get('/campaign')->status === 303 && str_contains($free->headers, "/campaign/$two") && $guest->get("/program/$one")->status === 404);
+    $check('Campaign yang sudah diikuti tetap terbuka', $free->get("/campaign/$one")->status === 200);
     $check('Mode fokus tetap satu per akun', $error(fn () => $m->join($acc, $two)) !== '');
     Setting::set('campaign_mode', 'multi');
     $check('Mode multi boleh ikut lagi', $error(fn () => $m->join($acc, $two)) === '' && count(Participation::running((int) $acc['id'])) === 2);

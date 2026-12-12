@@ -56,7 +56,7 @@ final class Router
         if ($access === 'guest' && $user) redirect(Area::home());
         if (in_array($access, ['auth', 'admin'], true) && !$user) {
             // Jalur sudah dinormalkan, jadi tidak bisa mengarah ke situs lain.
-            if ($method === 'GET' && !preg_match('~/(ekspor|bukti|cari|materi/\d+)$~', $page)) $_SESSION['to'] = $page;
+            if ($method === 'GET' && !preg_match('~/(ekspor|bukti|cari|langsung|materi/\d+)$~', $page)) $_SESSION['to'] = $page;
             redirect(Area::login());
         }
         if ($access === 'admin' && $user['role'] !== 'admin') throw new HttpException(403, 'Halaman ini khusus admin.');

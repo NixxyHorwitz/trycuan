@@ -22,7 +22,7 @@ final class Setting
                 'site_name' => ['text', 'Nama situs', 'TryCuan', ['min' => 2, 'max' => 40]],
                 'site_logo' => ['image', 'Logo', '', ['hint' => 'PNG, JPG, atau WebP persegi. Kosong: ikon bawaan.']],
                 'accent' => ['select', 'Warna utama', 'oranye', ['options' => ['oranye' => 'Oranye', 'biru' => 'Biru', 'hijau' => 'Hijau', 'ungu' => 'Ungu', 'merah' => 'Merah muda']]],
-                'theme_default' => ['select', 'Tema awal', 'light', ['options' => ['light' => 'Terang', 'dark' => 'Gelap'], 'hint' => 'Untuk pengunjung yang belum memilih tema.']],
+                'theme_default' => ['select', 'Tema awal', 'dark', ['options' => ['light' => 'Terang', 'dark' => 'Gelap'], 'hint' => 'Untuk pengunjung yang belum memilih tema.']],
                 'contact_email' => ['email', 'Email kontak', '', []],
                 'contact_url' => ['url', 'Link bantuan', '', ['hint' => 'Misalnya https://wa.me/62...']],
                 'footer_text' => ['text', 'Teks kaki halaman', '', ['max' => 160]],

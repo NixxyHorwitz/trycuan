@@ -7,6 +7,7 @@ use App\Core\Auth;
 use App\Core\HttpException;
 use App\Core\View;
 use App\Models\Announcement;
+use App\Models\Banner;
 use App\Models\Campaign;
 use App\Models\Setting;
 use App\Services\Markdown;
@@ -30,6 +31,7 @@ final class HomeController
     public function programs(): void
     {
         $this->ensurePublic();
+        if ($focus = Campaign::focus()) redirect("/program/$focus");
         View::render('programs', ['title' => Setting::str('seo_program_title'), 'seo' => Seo::page('program', '/program') + ['crumbs' => ['Campaign' => '/program']], 'campaigns' => Campaign::visible(null)]);
     }
 
@@ -52,12 +54,26 @@ final class HomeController
         // Dibaca sebelum ditandai, supaya label Baru masih tampil sekali.
         $rows = Announcement::published();
         Announcement::markSeen((int) $user['id']);
-        View::render('announcements', ['title' => 'Pengumuman', 'active' => 'notice', 'rows' => $rows, 'seen' => (int) $user['seen_announcement']], 'app');
+        View::render('announcements', ['title' => 'Pengumuman', 'active' => 'notice', 'rows' => $rows, 'seen' => (int) $user['seen_announcement'], 'read' => Announcement::readBy((int) $user['id'])], 'app');
+    }
+
+    public function announcement(int $id): void
+    {
+        $note = Announcement::find($id) ?? throw new HttpException(404, 'Pengumuman tidak ditemukan.');
+        Announcement::view($id, (int) Auth::user()['id']);
+        $markdown = new Markdown('n-');
+        View::render('announcement', ['title' => $note['title'], 'active' => 'notice', 'note' => $note, 'html' => $markdown->render($note['body']), 'others' => array_values(array_filter(Announcement::published(6), static fn (array $r): bool => (int) $r['id'] !== $id))], 'app');
     }
 
     public function privacy(): void
     {
         View::render('privacy', ['title' => 'Privasi', 'seo' => ['path' => '/privasi', 'description' => 'Data yang dicatat, kegunaannya, dan berapa lama disimpan.']]);
+    }
+
+    /** Klik banner dicatat lalu diteruskan. */
+    public function banner(int $id): void
+    {
+        redirect(Banner::click($id) ?? '/');
     }
 
     private function ensurePublic(): void

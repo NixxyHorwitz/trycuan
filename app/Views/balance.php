@@ -57,7 +57,7 @@ $methodErrors = array_intersect_key($errors, array_flip(['provider', 'account_na
 </dialog>
 <?php endif ?>
 <section class="card gap" data-filter-group>
-  <div class="card-head"><h2>Riwayat</h2></div>
+  <div class="card-head"><div class="head"><span class="tile violet"><?= icon('history') ?></span><div><h2>Riwayat</h2><p>Mutasi saldo terbaru</p></div></div></div>
   <?php if (!$entries): ?><p class="hint">Belum ada mutasi.</p><?php else: ?>
   <div class="chips mx-0! px-0!"><?php foreach (['' => 'Semua', 'fee' => 'Fee', 'withdrawal' => 'Penarikan', 'refund' => 'Dikembalikan'] as $key => $label): ?><button class="chip" type="button" data-filter="<?= $key ?>" aria-pressed="<?= $key === '' ? 'true' : 'false' ?>"><?= $label ?></button><?php endforeach ?></div>
   <p class="hint" data-none hidden>Tidak ada mutasi jenis ini.</p>
