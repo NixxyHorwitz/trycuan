@@ -203,6 +203,20 @@ try {
     $check('Kosong mempertahankan secret', $saveSettings('google', ['google_on' => '1']) === 303 && Setting::secret('google_secret') === "rahasia-$run");
     $start = $guest->get('/masuk/google');
     $check('Diarahkan ke Google dengan PKCE', $start->status === 303 && str_contains($start->headers, 'https://accounts.google.com/') && str_contains($start->headers, 'code_challenge_method=S256') && !str_contains($start->headers, "rahasia-$run"));
+    // Login Google mengikuti "Tetap masuk": bawaan ya, supaya cookie tidak hilang saat browser HP ditutup.
+    $flag = static function (Client $c) use ($db): ?string {
+        // ID sesi dari Set-Cookie respons, dicocokkan ke baris sessions lewat hash-nya.
+        if (!preg_match('/trycuan_session=([^;\s]+)/', $c->headers, $m)) return null;
+        $st = $db->prepare('SELECT data FROM sessions WHERE id = ?');
+        $st->execute([App\Core\DbSessionHandler::key($m[1])]);
+        return preg_match('/google_remember\|b:([01])/', (string) $st->fetchColumn(), $m) ? $m[1] : null;
+    };
+    $remember = new Client($base);
+    $remember->get('/masuk/google');
+    $check('Google tanpa pilihan: tetap masuk', $flag($remember) === '1');
+    $forget = new Client($base);
+    $forget->get('/masuk/google?ingat=0');
+    $check('Google dengan centang dilepas: tidak tetap masuk', $flag($forget) === '0');
     $check('State palsu ditolak', $guest->get('/masuk/google/selesai?state=x&code=y')->status === 303 && str_contains($guest->get('/masuk')->body, 'berakhir') && $guest->get('/dashboard')->status === 303);
     [, $flow] = GoogleLogin::begin(null);
     $claims = ['iss' => 'https://accounts.google.com', 'aud' => $id, 'exp' => time() + 600, 'nonce' => $flow['nonce'], 'sub' => "9$run", 'email' => "Google-$run@example.test", 'email_verified' => true, 'name' => 'Nama Google'];

@@ -21,6 +21,12 @@ document.addEventListener('turbo:visit', () => loading(true));
 document.addEventListener('turbo:submit-start', () => loading(true));
 document.addEventListener('turbo:submit-end', () => loading(false));
 document.addEventListener('turbo:load', () => loading(false));
+// Login Google ikut centang "Tetap masuk" di form yang sama.
+document.addEventListener('change', (e) => {
+  if (!e.target.matches?.('input[name="remember"]')) return;
+  document.querySelectorAll('a.google[href^="/masuk/google"]').forEach((a) => { a.href = `/masuk/google?ingat=${e.target.checked ? 1 : 0}`; });
+});
+
 // Data manager: tombol hapus baru aktif setelah kata konfirmasi diketik persis.
 const dmSync = (input) => {
   const go = input.form?.querySelector('[data-dm-go]');

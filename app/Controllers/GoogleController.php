@@ -21,6 +21,8 @@ final class GoogleController
         $user = Auth::user();
         [$url, $flow] = GoogleLogin::begin($user ? (int) $user['id'] : null);
         $_SESSION['google'] = $flow;
+        // Mengikuti centang "Tetap masuk" di halaman masuk (bawaan: ya). Tanpa ini cookie hilang saat browser HP ditutup.
+        $_SESSION['google_remember'] = query('ingat') !== '0';
         redirect($url);
     }
 
@@ -28,7 +30,8 @@ final class GoogleController
     {
         if (!GoogleLogin::enabled()) throw new HttpException(404, 'Login Google sedang tidak aktif.');
         $flow = $_SESSION['google'] ?? null;
-        unset($_SESSION['google']);
+        $remember = (bool) ($_SESSION['google_remember'] ?? true);
+        unset($_SESSION['google'], $_SESSION['google_remember']);
         $user = Auth::user();
         $linking = is_array($flow) && $flow['link'] !== null;
         $back = $user ? '/profil/keamanan' : '/masuk';
@@ -44,7 +47,7 @@ final class GoogleController
                 redirect('/profil/keamanan');
             }
             $row = GoogleLogin::resolve($google);
-            Auth::login($row);
+            Auth::login($row, $remember);
             User::touchLogin((int) $row['id']);
         } catch (VerificationException $error) {
             $_SESSION['notice'] = $error->getMessage();
