@@ -1,6 +1,22 @@
 <?php
 require ROOT . '/app/Views/partials/head.php';
-$todo = ['insight' => App\Models\ViewReport::pendingCount(), 'reviews' => App\Models\Submission::pendingCount(), 'withdrawals' => App\Models\Withdrawal::pendingCount(), 'chat' => App\Controllers\Admin\ChatController::counts()['menunggu'] + App\Controllers\Admin\ChatController::counts()['antrean']];
+// Lencana menu tidak boleh menjatuhkan seluruh panel, misalnya saat migrasi belum dijalankan.
+$count = static function (callable $read): int {
+    try {
+        return (int) $read();
+    } catch (\PDOException $error) {
+        error_log('Lencana menu admin gagal: ' . $error->getMessage());
+        return 0;
+    }
+};
+try {
+    $chatCounts = App\Controllers\Admin\ChatController::counts();
+} catch (\PDOException $error) {
+    error_log('Lencana live chat gagal: ' . $error->getMessage());
+    $chatCounts = [];
+}
+$todo = ['insight' => $count([App\Models\ViewReport::class, 'pendingCount']), 'reviews' => $count([App\Models\Submission::class, 'pendingCount']), 'withdrawals' => $count([App\Models\Withdrawal::class, 'pendingCount']), 'chat' => ($chatCounts['menunggu'] ?? 0) + ($chatCounts['antrean'] ?? 0)];
+$pendingMigrations = App\Core\Migrations::pending();
 $menu = [
     '' => [['overview', '/admin', 'grid', 'Ringkasan']],
     'Operasional' => [['reviews', '/admin/utas', 'file', 'Review utas'], ['insight', '/admin/insight', 'eye', 'Setoran views'], ['fees', '/admin/fee', 'coins', 'Pencairan fee'], ['withdrawals', '/admin/penarikan', 'bank', 'Penarikan'], ['providers', '/admin/pencairan', 'wallet', 'Metode pencairan'], ['chat', '/admin/chat', 'send', 'Live chat']],
@@ -39,6 +55,7 @@ $side = static function () use ($menu, $active, $todo): void {
         <?php require ROOT . '/app/Views/partials/user_menu.php' ?>
       </header>
       <main class="content full" data-kicker="Admin">
+        <?php if ($pendingMigrations): ?><div class="notice warn" role="alert"><?= icon('alert') ?><span><strong><?= count($pendingMigrations) ?> migrasi database belum dijalankan</strong> (<?= e(implode(', ', $pendingMigrations)) ?>). Beberapa fitur bisa error sampai kamu menjalankan <code>php database/migrate.php</code> di server.</span></div><?php endif ?>
         <?php require ROOT . '/app/Views/partials/flash.php' ?>
         <?= $content ?>
       </main>
