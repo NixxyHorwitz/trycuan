@@ -101,7 +101,7 @@ final class GoogleLogin
     private static function request(array $fields): array
     {
         $curl = curl_init(self::TOKEN);
-        curl_setopt_array($curl, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => http_build_query($fields), CURLOPT_RETURNTRANSFER => true, CURLOPT_PROTOCOLS_STR => 'https', CURLOPT_CONNECTTIMEOUT => 6, CURLOPT_TIMEOUT => 12]);
+        curl_setopt_array($curl, \App\Core\Http::curlHttpsOnly() + [CURLOPT_POST => true, CURLOPT_POSTFIELDS => http_build_query($fields), CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 6, CURLOPT_TIMEOUT => 12]);
         $body = curl_exec($curl);
         $data = is_string($body) ? json_decode($body, true) : null;
         if (curl_getinfo($curl, CURLINFO_RESPONSE_CODE) !== 200 || !is_array($data)) {

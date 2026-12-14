@@ -66,8 +66,7 @@ final class PostLink
     private static function request(string $path): array
     {
         $curl = curl_init("https://www.threads.com$path");
-        curl_setopt_array($curl, [
-            CURLOPT_PROTOCOLS_STR => 'https',
+        curl_setopt_array($curl, \App\Core\Http::curlHttpsOnly() + [
             CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_CONNECTTIMEOUT => 8,
             CURLOPT_TIMEOUT => 12,

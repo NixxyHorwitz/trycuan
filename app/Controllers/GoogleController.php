@@ -49,6 +49,11 @@ final class GoogleController
         } catch (VerificationException $error) {
             $_SESSION['notice'] = $error->getMessage();
             redirect($back);
+        } catch (\Throwable $error) {
+            // Kesalahan tak terduga (misalnya cURL atau database di server): dicatat lengkap, user tetap dapat pesan yang jelas.
+            error_log('Login Google gagal: ' . $error);
+            $_SESSION['notice'] = 'Login Google sedang bermasalah. Coba lagi beberapa saat, atau masuk dengan email dan password.';
+            redirect($back);
         }
         redirect(Auth::intended());
     }
