@@ -1915,3 +1915,52 @@ select:not(.tomselected) { appearance: none; }
   }
   @media (prefers-reduced-motion: reduce) { .msg, .chat-typing i { animation: none; } }
 }
+
+/* ---------- Menu HP berwarna, tombol chat melayang, sakelar suara ---------- */
+@layer components {
+  .sheet-tile { @apply gap-1.5 rounded-2xl border-transparent py-2.5; background: transparent; }
+  .sheet-tile > i { @apply relative grid size-11 place-items-center rounded-[14px]; color: #fff;
+    background: linear-gradient(145deg, color-mix(in srgb, var(--h) 78%, #fff), var(--h)); box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--h) 70%, transparent), inset 0 1px 0 rgb(255 255 255 / .35); }
+  .sheet-tile > i .icon { width: 20px; height: 20px; color: #fff; }
+  .sheet-tile:nth-child(3n+2) > i { border-radius: 50%; }
+  .sheet-tile:nth-child(4n+3) > i { border-radius: 14px 14px 14px 4px; }
+  .sheet-tile[aria-current] { border-color: transparent; background: var(--c-tint); color: var(--c-ink); }
+  .sheet-tile[aria-current] > i { outline: 2px solid var(--c-surface); box-shadow: 0 0 0 4px var(--h); }
+  .sheet-tile[aria-current] .icon { color: #fff; }
+  .sheet-tile b { top: 2px; right: 10%; box-shadow: 0 0 0 2px var(--c-surface); background: var(--c-bad); color: #fff; }
+  .hue-orange { --h: #f26b1d; } .hue-violet { --h: #7c5cf0; } .hue-blue { --h: #2f7cf6; } .hue-teal { --h: #0ea59a; }
+  .hue-pink { --h: #e5487f; } .hue-green { --h: #16a35b; } .hue-amber { --h: #e39a0b; } .hue-ink { --h: #3d4452; }
+  :root[data-theme="dark"] .hue-ink { --h: #5b6475; }
+
+  .sheet-feature { @apply relative mb-3 flex items-center gap-3 overflow-hidden rounded-2xl px-3.5 py-3 no-underline;
+    color: #fff; background: radial-gradient(120% 140% at 100% 0%, #ffb347 0%, transparent 55%), linear-gradient(120deg, #e2470c, #f26b1d 55%, #ff8f3c);
+    box-shadow: 0 10px 24px -12px #e2470c; }
+  .sheet-feature::after { content: ""; @apply absolute -right-6 -bottom-10 size-28 rounded-full; background: rgb(255 255 255 / .12); }
+  .sheet-feature > span.min-w-0 { @apply grid flex-1; }
+  .sheet-feature strong { @apply text-[15px] leading-tight font-semibold; }
+  .sheet-feature small { @apply text-[12px] opacity-90; }
+  .sheet-feature > .icon { width: 18px; height: 18px; position: relative; z-index: 1; }
+  .sheet-feature > b { @apply relative z-1 grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-[12px]; background: #fff; color: #e2470c; }
+  .sheet-feature-ic { @apply relative grid size-11 flex-none place-items-center rounded-full; background: rgb(255 255 255 / .2); }
+  .sheet-feature-ic .icon { width: 22px; height: 22px; }
+  .sheet-feature-ic i { @apply absolute top-1 right-1 size-2.5 rounded-full; background: #4ade80; box-shadow: 0 0 0 2px #f26b1d; animation: live-pulse 2s infinite; }
+  .sheet-feature:active { transform: scale(.98); }
+  @keyframes live-pulse { 50% { box-shadow: 0 0 0 2px #f26b1d, 0 0 0 6px rgb(74 222 128 / .35); } }
+
+  .chat-fab { @apply fixed right-4 z-40 flex h-[52px] items-center gap-2 rounded-full pr-5 pl-4 text-[14px] font-semibold no-underline;
+    bottom: calc(76px + env(safe-area-inset-bottom)); color: #fff; background: linear-gradient(135deg, #f26b1d, #e2470c);
+    box-shadow: 0 12px 28px -10px #e2470c, inset 0 1px 0 rgb(255 255 255 / .3); transition: transform .2s; }
+  .chat-fab:hover { transform: translateY(-2px); }
+  .chat-fab:active { transform: scale(.95); }
+  .chat-fab .icon { width: 22px; height: 22px; }
+  .chat-fab b { @apply absolute -top-1 -right-1 grid h-5.5 min-w-5.5 place-items-center rounded-full px-1.5 text-[11px]; background: var(--c-bad); color: #fff; box-shadow: 0 0 0 2px var(--c-bg); }
+  .chat-fab.ping { animation: fab-ping .6s cubic-bezier(.3, 1.6, .5, 1) 2; }
+  @keyframes fab-ping { 50% { transform: scale(1.12) rotate(-6deg); } }
+  @media (min-width: 1024px) { .chat-fab { bottom: 24px; right: 24px; } }
+  @media (max-width: 420px) { .chat-fab { width: 54px; height: 54px; padding: 0; justify-content: center; } .chat-fab span { display: none; } .chat-fab .icon { width: 24px; height: 24px; } }
+
+  [data-sound-toggle][aria-pressed="false"] { opacity: .6; }
+  [data-sound-toggle][aria-pressed="false"] .icon path:not(:first-child) { display: none; }
+  .chat-sound { @apply flex-none; }
+  @media (prefers-reduced-motion: reduce) { .sheet-feature-ic i, .chat-fab.ping { animation: none; } }
+}

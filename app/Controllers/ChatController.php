@@ -19,13 +19,15 @@ final class ChatController
     {
         $user = Auth::user();
         $session = LiveChat::current((int) $user['id']);
+        $messages = $session ? LiveChat::messages((int) $session['id']) : [];
+        if ($messages) LiveChat::markUserSeen((int) $session['id'], (int) end($messages)['id']);
         View::render('chat', [
             'title' => 'Live chat', 'active' => 'chat',
             'enabled' => LiveChat::enabled() || $session !== null,
             'blocked' => (int) ($user['can_chat'] ?? 1) !== 1 && $session === null,
             'modes' => LiveChat::modes(),
             'session' => $session,
-            'messages' => $session ? array_map([self::class, 'present'], LiveChat::messages((int) $session['id'])) : [],
+            'messages' => array_map([self::class, 'present'], $messages),
             'offline' => Setting::str('lc_offline_msg'),
         ], 'app');
     }
@@ -81,7 +83,15 @@ final class ChatController
             self::json(['ok' => true, 'status' => 'closed', 'messages' => $id ? array_map([self::class, 'present'], LiveChat::messages($id, $after, 50)) : []]);
         }
         if (random_int(1, 20) === 1) LiveChat::maintain();
-        self::json(['ok' => true, 'status' => 'open', 'mode' => $session['mode'], 'messages' => array_map([self::class, 'present'], LiveChat::messages((int) $session['id'], $after, 50))]);
+        $messages = LiveChat::messages((int) $session['id'], $after, 50);
+        if ($messages) LiveChat::markUserSeen((int) $session['id'], (int) end($messages)['id']);
+        self::json(['ok' => true, 'status' => 'open', 'mode' => $session['mode'], 'messages' => array_map([self::class, 'present'], $messages)]);
+    }
+
+    /** Untuk tombol chat mengambang: jumlah balasan admin yang belum dilihat. */
+    public function notif(): void
+    {
+        self::json(['ok' => true] + LiveChat::unreadForUser((int) Auth::user()['id']));
     }
 
     public function mode(): void

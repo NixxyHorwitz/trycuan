@@ -68,12 +68,18 @@ try {
     $w = new Client($base);
     $w->post('/admin/masuk', ['email' => $mail('adm'), 'password' => $password], '/admin/masuk');
     $check('Kotak masuk: menunggu balasan', $w->get('/admin/chat')->status === 200 && str_contains($w->body, "Chat a $run") && str_contains($w->body, 'unread'));
+    $notifA = $json($w->get('/admin/chat/notif?setelah=0'));
+    $check('Notif admin: hitung menunggu, garis dasar tanpa item', ($notifA['waiting'] ?? 0) >= 1 && ($notifA['items'] ?? null) === [] && ($notifA['last'] ?? 0) > 0);
+    $notifB = $json($w->get('/admin/chat/notif?setelah=' . ((int) $notifA['last'] - 1)));
+    $check('Notif admin: pesan baru terdaftar', in_array('Tolong cek akun saya', array_column($notifB['items'] ?? [], 'text'), true));
+    $check('Shell admin memasang pemantau notif', $w->get('/admin/chat')->status === 200 && str_contains($w->body, 'data-notify-role="admin"') && str_contains($w->body, 'data-sound-toggle'));
     $check('Halaman percakapan admin', $w->get("/admin/chat/$session")->status === 200 && str_contains($w->body, 'data-chat="admin"'));
     $token = preg_match('/data-csrf="(\w+)"/', $w->body, $m) ? $m[1] : '';
     $reply = $w->post("/admin/chat/$session", ['tindakan' => 'balas', 'pesan' => 'Sudah kami cek ya', '_csrf' => $token]);
     $check('Balasan admin lewat form biasa', $reply->status === 303);
     $poll = $json($a->get('/chat/pesan?setelah=0'));
     $check('Freelancer menerima balasan admin', in_array('Sudah kami cek ya', array_column($poll['messages'] ?? [], 'text'), true) && ($poll['mode'] ?? '') === 'admin');
+    $check('Notif freelancer: balasan terbaca setelah chat dibuka', ($json($a->get('/chat/notif'))['unread'] ?? 0) === 0);
     $check('Kotak masuk: tidak lagi menunggu', !str_contains($w->get('/admin/chat?tab=menunggu')->body, "Chat a $run"));
 
     // Lampiran
@@ -146,6 +152,11 @@ try {
     ChatTelegram::handle(['message' => ['chat' => ['id' => -100123456789], 'message_thread_id' => 777, 'from' => ['first_name' => 'Rina'], 'text' => 'Dibalas dari Telegram']]);
     $rows = LiveChat::messages((int) $tg['id']);
     $check('Balasan Telegram masuk sebagai admin dan mengambil alih', end($rows)['sender'] === 'admin' && end($rows)['admin_name'] === 'Rina' && LiveChat::find((int) $tg['id'])['mode'] === 'admin');
+    // Grup biasa (bukan forum): admin me-reply pesan bot yang memuat #ID sesi.
+    ChatTelegram::handle(['message' => ['chat' => ['id' => -100123456789], 'from' => ['first_name' => 'Rina'], 'text' => 'Balas lewat reply', 'reply_to_message' => ['from' => ['is_bot' => true], 'text' => "Chat baru #{$tg['id']}
+Halo AI"]]]);
+    $rows = LiveChat::messages((int) $tg['id']);
+    $check('Reply pesan bot di grup tanpa topik ikut masuk', end($rows)['message'] === 'Balas lewat reply');
     ChatTelegram::handle(['callback_query' => ['id' => 'cb1', 'data' => 'lc:close:' . $tg['id'], 'from' => ['id' => 5, 'first_name' => 'Rina'], 'message' => ['chat' => ['id' => -100123456789]]]]);
     $check('Tombol Tutup di Telegram menutup sesi', LiveChat::find((int) $tg['id'])['status'] === 'closed' && in_array('closeForumTopic', $calls, true));
     ChatTelegram::$fake = null;

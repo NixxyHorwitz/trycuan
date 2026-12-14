@@ -58,6 +58,7 @@ return static function (Router $r): void {
     $r->add('POST', '/chat/antrean/batal', [ChatController::class, 'cancel'], 'auth');
     $r->add('POST', '/chat/kirim', [ChatController::class, 'send'], 'auth');
     $r->add('GET', '/chat/pesan', [ChatController::class, 'poll'], 'auth');
+    $r->add('GET', '/chat/notif', [ChatController::class, 'notif'], 'auth');
     $r->add('POST', '/chat/mode', [ChatController::class, 'mode'], 'auth');
     $r->add('POST', '/chat/tutup', [ChatController::class, 'close'], 'auth');
     $r->add('GET', '/chat/lampiran/{id}', [ChatController::class, 'file'], 'auth');
@@ -144,6 +145,7 @@ return static function (Router $r): void {
     $r->add('GET', '/admin', [OverviewController::class, 'index'], 'admin');
     $r->add('GET', '/admin/chat', [AdminChatController::class, 'index'], 'admin');
     $r->add('POST', '/admin/chat', [AdminChatController::class, 'bulk'], 'admin');
+    $r->add('GET', '/admin/chat/notif', [AdminChatController::class, 'notif'], 'admin');
     $r->add('GET', '/admin/chat/{id}', [AdminChatController::class, 'view'], 'admin');
     $r->add('POST', '/admin/chat/{id}', [AdminChatController::class, 'action'], 'admin');
     $r->add('GET', '/admin/chat/{id}/pesan', [AdminChatController::class, 'poll'], 'admin');

@@ -12,6 +12,7 @@ $data = ['session' => $session ? (int) $session['id'] : null, 'mode' => $session
   <header class="chat-head">
     <span class="chat-ava"><img src="<?= e(asset('favicon.svg')) ?>" alt=""></span>
     <div class="min-w-0"><strong>Live chat</strong><span data-chat-sub>Tim <?= e(setting('site_name')) ?></span></div>
+    <button class="icon-btn chat-sound" type="button" data-sound-toggle="user" aria-pressed="true" aria-label="Suara notifikasi"><?= icon('volume') ?></button>
     <?php if (count($modes) > 1): ?>
     <div class="chat-modes" role="group" aria-label="Mode chat" data-chat-modes hidden>
       <button type="button" data-chat-mode="ai"><?= icon('spark') ?>AI</button>

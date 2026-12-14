@@ -48,7 +48,7 @@ final class ChatTelegram
         $thread = $topic['result']['message_thread_id'] ?? null;
         if ($thread) Database::pdo()->prepare('UPDATE chat_sessions SET tg_thread_id = ? WHERE id = ?')->execute([$thread, $session['id']]);
         $intro = "💬 Sesi chat baru #{$session['id']}\n👤 {$session['name']}\n✉️ {$session['email']}\n🤖 Mode: " . ($session['mode'] === 'admin' ? 'Admin' : 'Asisten AI')
-            . "\n\nBalas di topik ini untuk menjawab sebagai admin.";
+            . ($thread ? "\n\nBalas di topik ini untuk menjawab sebagai admin." : "\n\nGrup ini tidak memakai Topik: reply pesan yang berawalan #{$session['id']} untuk menjawab.");
         self::api('sendMessage', array_filter(['chat_id' => $chat, 'message_thread_id' => $thread, 'text' => $intro, 'reply_markup' => self::keyboard((int) $session['id'])]));
     }
 
@@ -102,10 +102,20 @@ final class ChatTelegram
             self::panel($thread);
             return;
         }
-        if (!$thread || str_starts_with($text, '/')) return;
-        $st = Database::pdo()->prepare("SELECT id FROM chat_sessions WHERE tg_thread_id = ? AND status = 'open' ORDER BY id DESC LIMIT 1");
-        $st->execute([$thread]);
-        $session = ($id = (int) $st->fetchColumn()) ? LiveChat::find($id) : null;
+        if (str_starts_with($text, '/')) return;
+        $session = null;
+        if ($thread) {
+            $st = Database::pdo()->prepare("SELECT id FROM chat_sessions WHERE tg_thread_id = ? AND status = 'open' ORDER BY id DESC LIMIT 1");
+            $st->execute([$thread]);
+            $session = ($id = (int) $st->fetchColumn()) ? LiveChat::find($id) : null;
+        }
+        // Grup tanpa topik (atau topik umum): admin me-reply pesan bot yang memuat nomor sesi, misalnya "#123".
+        $quoted = $msg['reply_to_message'] ?? null;
+        if (!$session && is_array($quoted) && !empty($quoted['from']['is_bot'])
+            && preg_match('/#(\d{1,18})\b/', (string) ($quoted['text'] ?? $quoted['caption'] ?? ''), $m)) {
+            $found = LiveChat::find((int) $m[1]);
+            $session = $found && $found['status'] === 'open' ? $found : null;
+        }
         if (!$session) return;
         $file = self::download($msg);
         if ($text === '' && !$file) return;

@@ -131,6 +131,16 @@ final class ChatController
         }
     }
 
+    /** Untuk bunyi notifikasi di semua halaman admin: pesan freelancer baru dan isi antrean. */
+    public function notif(): void
+    {
+        $after = ctype_digit(query('setelah')) ? (int) query('setelah') : 0;
+        $new = LiveChat::newForAdmin($after);
+        $counts = self::counts();
+        self::json(['ok' => true, 'last' => $new['last'], 'waiting' => $counts['menunggu'], 'queue' => $counts['antrean'],
+            'items' => array_map(static fn (array $m): array => ['session' => (int) $m['session_id'], 'name' => $m['name'], 'text' => mb_strimwidth($m['message'] !== '' ? $m['message'] : '📎 ' . $m['attachment_name'], 0, 80, '…')], $new['items'])]);
+    }
+
     public function file(int $id): void
     {
         $row = LiveChat::attachment($id) ?? throw new HttpException(404, 'Lampiran tidak ditemukan.');

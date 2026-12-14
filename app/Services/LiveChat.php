@@ -215,6 +215,37 @@ final class LiveChat
         self::admit();
     }
 
+    /** Freelancer sudah melihat pesan sampai ID ini. */
+    public static function markUserSeen(int $sessionId, int $messageId): void
+    {
+        if ($messageId > 0) Database::pdo()->prepare('UPDATE chat_sessions SET user_seen_id = GREATEST(user_seen_id, ?) WHERE id = ?')->execute([$messageId, $sessionId]);
+    }
+
+    /** @return array{unread: int, last: int} balasan admin yang belum dilihat freelancer */
+    public static function unreadForUser(int $userId): array
+    {
+        $st = Database::pdo()->prepare("SELECT COUNT(m.id) AS unread, COALESCE(MAX(m.id), 0) AS last FROM chat_sessions s
+            LEFT JOIN chat_messages m ON m.session_id = s.id AND m.sender = 'admin' AND m.id > s.user_seen_id
+            WHERE s.user_id = ? AND s.status = 'open'");
+        $st->execute([$userId]);
+        return array_map('intval', $st->fetch() ?: ['unread' => 0, 'last' => 0]);
+    }
+
+    /**
+     * Pesan freelancer baru sejak ID tertentu, untuk bunyi notifikasi admin.
+     * @return array{last: int, items: list<array>}
+     */
+    public static function newForAdmin(int $after): array
+    {
+        $db = Database::pdo();
+        $last = (int) $db->query("SELECT COALESCE(MAX(id), 0) FROM chat_messages WHERE sender = 'user'")->fetchColumn();
+        if ($after <= 0 || $last <= $after) return ['last' => $last, 'items' => []];
+        $st = $db->prepare("SELECT m.id, m.session_id, m.message, m.attachment_name, u.name FROM chat_messages m JOIN chat_sessions s ON s.id = m.session_id JOIN users u ON u.id = s.user_id
+            WHERE m.sender = 'user' AND m.id > ? ORDER BY m.id DESC LIMIT 5");
+        $st->execute([$after]);
+        return ['last' => $last, 'items' => $st->fetchAll()];
+    }
+
     public static function openCount(): int
     {
         return (int) Database::pdo()->query("SELECT COUNT(*) FROM chat_sessions WHERE status = 'open'")->fetchColumn();

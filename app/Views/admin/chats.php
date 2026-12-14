@@ -7,7 +7,7 @@ $ago = static function (string $at): string {
 };
 ?>
 <div class="page-head row"><div><h1>Live chat</h1><p><?= App\Services\LiveChat::enabled() ? 'Buka' : 'Sedang ditutup' ?> · <?= $counts['aktif'] ?> sesi aktif</p></div>
-  <div class="actions"><a class="btn outline" href="/admin/pengaturan?grup=livechat"><?= icon('settings') ?>Pengaturan</a></div></div>
+  <div class="actions"><button class="btn outline" type="button" data-sound-toggle="admin" aria-pressed="true"><?= icon('volume') ?><span data-sound-label>Suara nyala</span></button><a class="btn outline" href="/admin/pengaturan?grup=livechat"><?= icon('settings') ?>Pengaturan</a></div></div>
 <nav class="chips" aria-label="Kelompok chat"><?php foreach (ChatController::TABS as $key => $label): ?><a class="chip" href="/admin/chat?tab=<?= $key ?>"<?= $tab === $key ? ' aria-current="true"' : '' ?>><?= e($label) ?> <b><?= (int) $counts[$key] ?></b></a><?php endforeach ?></nav>
 
 <?php if ($tab === 'antrean'): ?>

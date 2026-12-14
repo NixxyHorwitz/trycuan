@@ -19,7 +19,7 @@ $todo = ['insight' => $count([App\Models\ViewReport::class, 'pendingCount']), 'r
 $pendingMigrations = App\Core\Migrations::pending();
 $menu = [
     '' => [['overview', '/admin', 'grid', 'Ringkasan']],
-    'Operasional' => [['reviews', '/admin/utas', 'file', 'Review utas'], ['insight', '/admin/insight', 'eye', 'Setoran views'], ['fees', '/admin/fee', 'coins', 'Pencairan fee'], ['withdrawals', '/admin/penarikan', 'bank', 'Penarikan'], ['providers', '/admin/pencairan', 'wallet', 'Metode pencairan'], ['chat', '/admin/chat', 'send', 'Live chat']],
+    'Operasional' => [['reviews', '/admin/utas', 'file', 'Review utas'], ['insight', '/admin/insight', 'eye', 'Setoran views'], ['fees', '/admin/fee', 'coins', 'Pencairan fee'], ['withdrawals', '/admin/penarikan', 'bank', 'Penarikan'], ['providers', '/admin/pencairan', 'wallet', 'Metode pencairan'], ['chat', '/admin/chat', 'chat', 'Live chat']],
     'Kelola' => [['campaign', '/admin/campaign', 'campaign', 'Campaign'], ['users', '/admin/user', 'users', 'Freelancer'], ['banner', '/admin/banner', 'layers', 'Banner'], ['announce', '/admin/pengumuman', 'bell', 'Pengumuman']],
     'Pertumbuhan' => [['seo', '/admin/seo', 'search', 'SEO'], ['traffic', '/admin/trafik', 'chart', 'Trafik']],
     'Pengawasan' => [['clicks', '/admin/klik', 'click', 'Log klik'], ['scraper', '/admin/scraper', 'activity', 'Scraper'], ['audit', '/admin/audit', 'history', 'Audit']],
@@ -36,7 +36,7 @@ $side = static function () use ($menu, $active, $todo): void {
 };
 ?>
 <body>
-  <div class="shell">
+  <div class="shell" data-notify="/admin/chat/notif" data-notify-role="admin" data-notify-base="/admin/chat">
     <aside class="sidebar">
       <a class="brand" href="/admin"><?= brand('Admin') ?></a>
       <nav class="side-nav" aria-label="Menu admin"><?php $side() ?></nav>

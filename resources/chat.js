@@ -1,3 +1,5 @@
+import { ding } from './notify.js';
+
 /* ---------- Live chat: dipakai halaman freelancer (data-chat="user") dan admin (data-chat="admin") ---------- */
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -59,7 +61,7 @@ export function initChat(toast) {
     return '';
   };
 
-  const add = (m) => {
+  const add = (m, live = false) => {
     if (seen.has(m.id)) return;
     seen.add(m.id);
     last = Math.max(last, m.id);
@@ -78,6 +80,8 @@ export function initChat(toast) {
       : `${who ? `<small class="who">${esc(who)}</small>` : ''}<div class="msg-body">${file}${m.text ? format(m.text) : ''}</div><time>${esc(m.time)}</time>`;
     log.append(el);
     log.scrollTop = log.scrollHeight;
+    // Pesan masuk dari pihak lain berbunyi; pesan lama yang dimuat di awal tidak.
+    if (live && !mine && m.sender !== 'system' && m.sender !== 'ai') ding(role);
   };
 
   const setMode = (next) => {
@@ -119,7 +123,7 @@ export function initChat(toast) {
       if (document.hidden || busy) return;
       const json = await request(`/pesan?setelah=${last}`).catch(() => null);
       if (!json?.ok) return;
-      (json.messages || []).forEach(add);
+      (json.messages || []).forEach((m) => add(m, true));
       if (json.mode && json.mode !== mode) setMode(json.mode);
       if (json.status === 'closed') closed();
     };
