@@ -2165,3 +2165,44 @@ select:not(.tomselected) { appearance: none; }
     .dm-stats small { @apply text-[9.5px]; }
   }
 }
+
+/* Permintaan ganti tujuan pencairan di halaman Saldo. */
+@layer components {
+  .wd-change { @apply mb-3 grid gap-2.5 rounded-2xl border border-dashed p-3; border-color: color-mix(in srgb, var(--c-warn) 50%, var(--c-line)); background: var(--c-warn-tint); }
+  .wd-change-head { @apply flex items-center justify-between gap-2; }
+  .wd-change-head .tag { @apply inline-flex items-center gap-1; }
+  .wd-change-head .tag .icon { width: 12px; height: 12px; }
+  .wd-change-head small { @apply text-[11.5px] text-soft; }
+  .wd-change .wd-current { background: var(--c-surface); }
+  .wd-change form .btn { @apply justify-self-start; }
+}
+
+/* Admin: permintaan ganti rekening. */
+@layer components {
+  .pc-list { @apply grid gap-3 lg:grid-cols-2; }
+  .pc-card { @apply grid gap-3; }
+  .pc-head { @apply flex flex-wrap items-center gap-3; }
+  .pc-head > div.min-w-0 { @apply grid flex-1; }
+  .pc-head a { color: var(--c-ink); text-decoration: none; }
+  .pc-head small { @apply truncate text-xs text-soft; }
+  .pc-head .tags { @apply flex flex-wrap gap-1.5; }
+  .pc-swap { @apply grid grid-cols-[1fr_auto_1fr] items-stretch gap-2; }
+  .pc-side { @apply grid content-start gap-0.5 rounded-xl border border-line p-3 text-[13px]; }
+  .pc-side small { @apply text-[10.5px] font-semibold tracking-wider uppercase text-soft; }
+  .pc-side strong { @apply font-semibold; }
+  .pc-side span { @apply text-soft; overflow-wrap: anywhere; }
+  .pc-side code { @apply mt-1 justify-self-start rounded-md px-1.5 py-0.5 font-mono text-[13px] font-bold; background: var(--c-sunken); overflow-wrap: anywhere; }
+  .pc-side.old { opacity: .75; }
+  .pc-side.new { border-color: color-mix(in srgb, var(--c-accent) 45%, var(--c-line)); background: var(--c-tint); }
+  .pc-arrow { @apply grid place-items-center text-soft; }
+  .pc-arrow .icon { width: 18px; height: 18px; }
+  .pc-actions { @apply flex flex-wrap items-start gap-2; }
+  .pc-reject { @apply grid gap-2; }
+  .pc-reject summary { @apply cursor-pointer; list-style: none; }
+  .pc-reject summary::-webkit-details-marker { display: none; }
+  .pc-reject form { @apply mt-1 grid gap-2 sm:min-w-80; }
+  @media (max-width: 639px) {
+    .pc-swap { @apply grid-cols-1; }
+    .pc-arrow { transform: rotate(90deg); }
+  }
+}

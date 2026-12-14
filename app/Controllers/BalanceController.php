@@ -10,6 +10,7 @@ use App\Core\Session;
 use App\Core\Validate;
 use App\Core\View;
 use App\Models\Ledger;
+use App\Models\PayoutChange;
 use App\Models\PayoutMethod;
 use App\Models\PayoutProvider;
 use App\Models\Setting;
@@ -44,16 +45,34 @@ final class BalanceController
             'account_no' => PayoutProvider::isEwallet($provider)
                 ? (preg_match('/^(\+?62|0)8\d{7,12}$/D', $number) ? null : 'Isi nomor HP yang terdaftar di e-wallet, misalnya 081234567890.')
                 : (preg_match('/^\d{6,20}$/D', $number) ? null : 'Nomor rekening harus 6 sampai 20 angka.'),
-            // Rekening adalah tujuan uang, jadi sesi yang terbuka saja tidak cukup.
-            'password' => password_verify(post('password'), $user['password_hash']) ? null : 'Password salah.',
         ]);
         if ($errors) {
             $this->show($errors, $old);
             return;
         }
-        PayoutMethod::save($id, $provider, $name, $number);
-        Session::flash('Tujuan pencairan disimpan.');
-        redirect('/saldo');
+        $current = PayoutMethod::forUser($id);
+        if (!$current) {
+            // Tujuan pertama langsung dipakai.
+            PayoutMethod::save($id, $provider, $name, $number);
+            Session::flash('Tujuan pencairan disimpan.');
+            redirect('/saldo#metode');
+        }
+        if ($current['provider'] === $provider && $current['account_name'] === $name && PayoutChange::number($current) === $number) {
+            PayoutChange::cancel($id);
+            Session::flash('Tujuan ini sama dengan yang sedang dipakai.');
+            redirect('/saldo#metode');
+        }
+        // Mengganti tujuan uang butuh persetujuan admin; sampai itu penarikan tetap ke tujuan lama.
+        PayoutChange::request($id, $provider, $name, $number);
+        Session::flash('Permintaan ganti tujuan dikirim ke admin. Tujuan lama tetap dipakai sampai disetujui.');
+        redirect('/saldo#metode');
+    }
+
+    public function cancelChange(): void
+    {
+        $done = PayoutChange::cancel((int) Auth::user()['id']);
+        Session::flash($done ? 'Permintaan ganti tujuan dibatalkan.' : 'Tidak ada permintaan yang menunggu.');
+        redirect('/saldo#metode');
     }
 
     public function withdraw(): void
@@ -130,6 +149,8 @@ final class BalanceController
             'active' => 'balance',
             'balance' => Ledger::balance($id),
             'method' => PayoutMethod::forUser($id),
+            'change' => PayoutChange::pendingFor($id),
+            'lastChange' => PayoutChange::lastFor($id),
             'pending' => Withdrawal::pendingFor($id),
             'entries' => Ledger::forUser($id),
             'flow' => \App\Services\FeeFlow::forUser($id),

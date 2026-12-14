@@ -9,6 +9,7 @@ use App\Core\RateLimiter;
 use App\Models\Campaign;
 use App\Models\Ledger;
 use App\Models\Participation;
+use App\Models\PayoutChange;
 use App\Models\PayoutMethod;
 use App\Models\PayoutProvider;
 use App\Models\Submission;
@@ -229,15 +230,29 @@ try {
     $wa->post('/masuk', ['email' => "pay-a-$run@example.test", 'password' => $password], '/masuk');
     $check('Halaman saldo', $wa->get('/saldo')->status === 200 && str_contains($wa->body, '90.000') && str_contains($wa->body, 'wallet-grid') && !str_contains($wa->body, '081234567890'));
     $check('Nomor e-wallet harus nomor HP', $wa->post('/saldo/rekening', ['provider' => 'GOPAY', 'account_name' => 'Tes', 'account_no' => '1234567', 'password' => $password], '/saldo')->status === 422 && PayoutMethod::forUser($ids['a'])['provider'] === 'DANA');
-    $check('Rekening butuh password', $wa->post('/saldo/rekening', ['provider' => 'BCA', 'account_name' => 'Tes', 'account_no' => '111122223333', 'password' => 'salah'], '/saldo')->status === 422 && PayoutMethod::forUser($ids['a'])['provider'] === 'DANA');
+    $check('Ganti rekening tanpa password jadi permintaan', $wa->post('/saldo/rekening', ['provider' => 'BCA', 'account_name' => 'Tes', 'account_no' => '111122223333'], '/saldo')->status === 303 && PayoutMethod::forUser($ids['a'])['provider'] === 'DANA' && (PayoutChange::pendingFor($ids['a'])['provider'] ?? '') === 'BCA');
+    $check('Permintaan tampil di Saldo dan bisa dibatalkan', str_contains($wa->get('/saldo')->body, 'Menunggu admin') && $wa->post('/saldo/rekening/batal', [], '/saldo')->status === 303 && PayoutChange::pendingFor($ids['a']) === null);
+    $check('Halaman Saldo tidak meminta password', !str_contains($wa->get('/saldo')->body, 'name="password"'));
     $check('Nomor bukan angka ditolak', $wa->post('/saldo/rekening', ['provider' => 'BCA', 'account_name' => 'Tes', 'account_no' => '12ab5678', 'password' => $password], '/saldo')->status === 422);
-    $check('Rekening bisa diganti', $wa->post('/saldo/rekening', ['provider' => 'BRI', 'account_name' => 'Tes', 'account_no' => '1111-2222 3333', 'password' => $password], '/saldo')->status === 303 && PayoutMethod::masked(PayoutMethod::forUser($ids['a'])) === '•••• 3333');
+    $check('Ganti rekening menunggu admin', $wa->post('/saldo/rekening', ['provider' => 'BRI', 'account_name' => 'Tes', 'account_no' => '1111-2222 3333'], '/saldo')->status === 303 && PayoutMethod::forUser($ids['a'])['provider'] === 'DANA');
+    $wa->post('/saldo/rekening', ['provider' => 'BRI', 'account_name' => 'Tes', 'account_no' => '1111-2222 4444'], '/saldo');
+    $check('Permintaan baru menggantikan yang lama', (int) $db->query("SELECT COUNT(*) FROM payout_method_changes WHERE user_id = {$ids['a']} AND status = 'pending'")->fetchColumn() === 1 && PayoutChange::number(PayoutChange::pendingFor($ids['a'])) === '111122224444');
+    $check('Freelancer tidak bisa membuka halaman ganti rekening admin', $wa->get('/admin/rekening')->status === 303);
     $check('Penarikan kedua lewat web ditolak', $wa->post('/saldo/tarik', ['amount' => '50000', 'token' => $tok()], '/saldo')->status === 422);
     foreach (['-50000', '1e9', '50000.5', ''] as $bad) $check("Nominal ditolak: $bad", $wa->post('/saldo/tarik', ['amount' => $bad, 'token' => $tok()], '/saldo')->status === 422);
     $check('Admin khusus', $wa->get('/admin/fee')->status === 303 && $wa->get('/admin/penarikan')->status === 303 && $wa->post("/admin/penarikan/$w2", ['keputusan' => 'tolak', 'alasan' => 'abc'], '/saldo')->status === 403);
 
     $wc = new Client($base);
     $wc->post('/admin/masuk', ['email' => "pay-admin-$run@example.test", 'password' => $password], '/admin/masuk');
+    $change = (int) PayoutChange::pendingFor($ids['a'])['id'];
+    $check('Admin melihat permintaan beserta nomor lengkap', $wc->get('/admin/rekening')->status === 200 && str_contains($wc->body, '111122224444') && str_contains($wc->body, 'Tujuan lama'));
+    $check('Tolak tanpa alasan ditolak', $wc->post("/admin/rekening/$change", ['keputusan' => 'tolak', 'alasan' => ''], '/admin/rekening')->status === 422 && PayoutChange::pendingFor($ids['a']) !== null);
+    $check('Setujui: tujuan baru langsung dipakai', $wc->post("/admin/rekening/$change", ['keputusan' => 'setujui'], '/admin/rekening')->status === 303 && PayoutMethod::forUser($ids['a'])['provider'] === 'BRI' && PayoutMethod::masked(PayoutMethod::forUser($ids['a'])) === '•••• 4444');
+    $check('Permintaan yang sudah diputuskan tidak bisa diputuskan lagi', $wc->post("/admin/rekening/$change", ['keputusan' => 'setujui'], '/admin/rekening')->status === 422);
+    $wa->post('/saldo/rekening', ['provider' => 'DANA', 'account_name' => 'Tes', 'account_no' => '081234567890'], '/saldo');
+    $reject = (int) PayoutChange::pendingFor($ids['a'])['id'];
+    $check('Tolak dengan alasan: freelancer melihat alasannya', $wc->post("/admin/rekening/$reject", ['keputusan' => 'tolak', 'alasan' => 'Nama pemilik beda'], '/admin/rekening')->status === 303
+        && PayoutMethod::forUser($ids['a'])['provider'] === 'BRI' && str_contains($wa->get('/saldo')->body, 'Nama pemilik beda'));
     PayoutMethod::save($ids['b'], 'BCA', 'Tes B', '1234567890');
     $check('Admin melihat nomor dan peringatan rekening sama', $wc->get('/admin/penarikan')->status === 200 && str_contains($wc->body, '1234567890') && str_contains($wc->body, 'Rekening dipakai user lain'));
     $send = static function (string $content, string $name, string $type) use ($wc, $w2): int {

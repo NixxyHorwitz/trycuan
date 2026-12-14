@@ -4,11 +4,11 @@
  * Variabel: $user, $sheetMenu (grup => [[kunci, href, ikon, label]]), $sheetBadges (kunci => angka), $active,
  * $sheetSub (teks di bawah nama), $sheetLogout (action form keluar).
  */
-$short = ['Profil dan keamanan' => 'Profil', 'Akun Threads' => 'Threads', 'Metode pencairan' => 'Metode', 'Pencairan fee' => 'Fee', 'Setoran views' => 'Setoran', 'Review utas' => 'Review', 'Threads demo' => 'Demo', 'Sesi login' => 'Sesi', 'Tim admin' => 'Tim', 'Data manager' => 'Data'];
+$short = ['Profil dan keamanan' => 'Profil', 'Akun Threads' => 'Threads', 'Metode pencairan' => 'Metode', 'Pencairan fee' => 'Fee', 'Setoran views' => 'Setoran', 'Review utas' => 'Review', 'Threads demo' => 'Demo', 'Sesi login' => 'Sesi', 'Tim admin' => 'Tim', 'Data manager' => 'Data', 'Ganti rekening' => 'Rekening'];
 // Satu kisi rata tanpa judul grup: lebih ringkas di layar kecil.
 $grouped = false;
 // Warna ikon per menu supaya kisi tidak monoton; menu lain bergiliran memakai palet.
-$hues = ['dashboard' => 'orange', 'overview' => 'orange', 'campaign' => 'violet', 'posts' => 'blue', 'reviews' => 'blue', 'views' => 'teal', 'insight' => 'pink', 'account' => 'ink', 'demo' => 'ink', 'balance' => 'green', 'fees' => 'green', 'withdrawals' => 'amber', 'providers' => 'teal', 'profile' => 'violet', 'tutorial' => 'amber', 'guide' => 'blue', 'notice' => 'pink', 'users' => 'violet', 'banner' => 'pink', 'announce' => 'amber', 'seo' => 'teal', 'traffic' => 'blue', 'settings' => 'ink', 'data' => 'pink', 'sessions' => 'teal', 'team' => 'violet', 'audit' => 'amber', 'clicks' => 'orange', 'scraper' => 'green'];
+$hues = ['dashboard' => 'orange', 'overview' => 'orange', 'campaign' => 'violet', 'posts' => 'blue', 'reviews' => 'blue', 'views' => 'teal', 'insight' => 'pink', 'account' => 'ink', 'demo' => 'ink', 'balance' => 'green', 'fees' => 'green', 'withdrawals' => 'amber', 'providers' => 'teal', 'profile' => 'violet', 'tutorial' => 'amber', 'guide' => 'blue', 'notice' => 'pink', 'users' => 'violet', 'banner' => 'pink', 'announce' => 'amber', 'seo' => 'teal', 'traffic' => 'blue', 'settings' => 'ink', 'data' => 'pink', 'changes' => 'blue', 'sessions' => 'teal', 'team' => 'violet', 'audit' => 'amber', 'clicks' => 'orange', 'scraper' => 'green'];
 $palette = ['orange', 'violet', 'blue', 'teal', 'pink', 'green', 'amber'];
 // Live chat ditarik keluar dari kisi dan dipajang sebagai kartu utama.
 $feature = null;

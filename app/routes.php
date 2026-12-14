@@ -94,6 +94,7 @@ return static function (Router $r): void {
     $r->add('GET', '/saldo', [BalanceController::class, 'index'], 'auth');
     $r->add('GET', '/saldo/rekening', [BalanceController::class, 'index'], 'auth');
     $r->add('POST', '/saldo/rekening', [BalanceController::class, 'method'], 'auth');
+    $r->add('POST', '/saldo/rekening/batal', [BalanceController::class, 'cancelChange'], 'auth');
     $r->add('GET', '/saldo/tarik', [BalanceController::class, 'index'], 'auth');
     $r->add('POST', '/saldo/tarik', [BalanceController::class, 'withdraw'], 'auth');
     $r->add('POST', '/saldo/klaim', [BalanceController::class, 'claim'], 'auth');
@@ -172,6 +173,8 @@ return static function (Router $r): void {
     $r->add('GET', '/admin/pencairan', [ProviderController::class, 'index'], 'admin');
     $r->add('POST', '/admin/pencairan', [ProviderController::class, 'action'], 'admin');
     $r->add('GET', '/admin/penarikan/ekspor', [PayoutController::class, 'export'], 'admin');
+    $r->add('GET', '/admin/rekening', [PayoutController::class, 'changes'], 'admin');
+    $r->add('POST', '/admin/rekening/{id}', [PayoutController::class, 'decideChange'], 'admin');
     $r->add('GET', '/admin/akun/{id}', [AdminAccountController::class, 'detail'], 'admin');
     $r->add('POST', '/admin/akun/{id}', [AdminAccountController::class, 'clicks'], 'admin');
     $r->add('GET', '/admin/user', [UserController::class, 'index'], 'admin');

@@ -10,7 +10,7 @@ $field = static function (string $key, string $label, string $type, array $more 
     require ROOT . '/app/Views/partials/field.php';
 };
 $minimum = Setting::int('min_withdrawal');
-$methodErrors = array_intersect_key($errors, array_flip(['provider', 'account_name', 'account_no', 'password']));
+$methodErrors = array_intersect_key($errors, array_flip(['provider', 'account_name', 'account_no']));
 $fill = $minimum ? min(100, max(0, $balance) / $minimum * 100) : 100;
 $maximum = Setting::int('max_withdrawal');
 $eta = Setting::str('withdraw_eta');
@@ -105,11 +105,24 @@ $info = array_values(array_filter(array_map('trim', explode("\n", Setting::str('
   </section>
   </div>
   <section class="card flush wd-side" id="metode">
-    <div class="card-head"><div class="head"><span class="tile blue"><?= icon('wallet') ?></span><div><h2>Tujuan pencairan</h2><p><?= $method ? 'Bisa diganti kapan saja' : 'Belum diatur' ?></p></div></div></div>
+    <div class="card-head"><div class="head"><span class="tile blue"><?= icon('wallet') ?></span><div><h2>Tujuan pencairan</h2><p><?= $method ? ($change ? 'Ada permintaan ganti' : 'Tersimpan · ganti perlu persetujuan admin') : 'Belum diatur' ?></p></div></div></div>
     <div class="p-4 sm:p-5">
       <?php if ($method): ?><div class="wd-current mb-3"><?php $provider = $method['provider']; require ROOT . '/app/Views/partials/wallet_logo.php' ?><div><strong><?= e($providerName($method['provider'])) ?></strong><span><?= e($method['account_name']) ?> · <?= e(PayoutMethod::masked($method)) ?></span></div></div><?php endif ?>
+      <?php if ($change): ?>
+      <div class="wd-change">
+        <div class="wd-change-head"><span class="tag wait"><?= icon('clock') ?>Menunggu admin</span><small>Diajukan <?= e(date('d/m H:i', strtotime($change['created_at']))) ?></small></div>
+        <div class="wd-current"><?php $provider = $change['provider']; require ROOT . '/app/Views/partials/wallet_logo.php' ?><div><strong><?= e($providerName($change['provider'])) ?></strong><span><?= e($change['account_name']) ?> · <?= e(PayoutMethod::masked($change)) ?></span></div></div>
+        <p class="hint">Penarikan tetap dikirim ke tujuan lama sampai permintaan ini disetujui.</p>
+        <form class="bare" method="post" action="/saldo/rekening/batal" data-once><?= csrf_field() ?><button class="btn ghost small" type="submit"><?= icon('close') ?>Batalkan permintaan</button></form>
+      </div>
+      <?php elseif ($lastChange && $lastChange['status'] === 'rejected'): ?>
+      <div class="notice bad mb-3" role="status"><?= icon('alert') ?><span><strong>Permintaan ganti tujuan ditolak.</strong> <?= e((string) $lastChange['reason']) ?></span></div>
+      <?php elseif ($lastChange && $lastChange['status'] === 'approved' && strtotime((string) $lastChange['reviewed_at']) > time() - 3 * 86400): ?>
+      <div class="notice ok mb-3" role="status"><?= icon('check') ?><span>Tujuan baru sudah disetujui admin dan dipakai untuk penarikan berikutnya.</span></div>
+      <?php endif ?>
       <details<?= !$method || $methodErrors ? ' open' : '' ?>>
-        <summary><?= $method ? 'Ganti tujuan' : 'Atur tujuan pencairan' ?><?= icon('down') ?></summary>
+        <summary><?= $method ? ($change ? 'Ubah permintaan' : 'Ajukan ganti tujuan') : 'Atur tujuan pencairan' ?><?= icon('down') ?></summary>
+        <?php if ($method): ?><p class="hint mt-2"><?= icon('shield') ?> Demi keamanan saldo, tujuan baru aktif setelah dicek admin.</p><?php endif ?>
         <form method="post" action="/saldo/rekening" data-once>
           <?= csrf_field() ?>
           <fieldset class="wallet-pick">
@@ -122,9 +135,8 @@ $info = array_values(array_filter(array_map('trim', explode("\n", Setting::str('
           <?php
           $field('account_name', 'Nama pemilik akun', 'text', ['attrs' => 'minlength="2" maxlength="80"', 'auto' => 'name', 'hint' => 'Sesuai nama di e-wallet atau rekening.']);
           $field('account_no', $wallets && $banks ? 'Nomor HP atau rekening' : ($banks ? 'Nomor rekening' : 'Nomor HP e-wallet'), 'text', ['attrs' => 'maxlength="26" inputmode="numeric" data-pattern="^[\d\s.\-]{6,26}$" data-pattern-text="Nomor hanya angka, minimal 6 digit."', 'hint' => ($wallets ? 'E-wallet: nomor HP yang terdaftar, misalnya 0812.... ' : '') . 'Disimpan terenkripsi.']);
-          $field('password', 'Password akun', 'password', ['auto' => 'current-password']);
           ?>
-          <button class="btn primary block" type="submit">Simpan tujuan</button>
+          <button class="btn primary block" type="submit"><?= $method ? 'Kirim ke admin' : 'Simpan tujuan' ?></button>
         </form>
       </details>
     </div>

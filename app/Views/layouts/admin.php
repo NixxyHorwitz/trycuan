@@ -15,11 +15,11 @@ try {
     error_log('Lencana live chat gagal: ' . $error->getMessage());
     $chatCounts = [];
 }
-$todo = ['insight' => $count([App\Models\ViewReport::class, 'pendingCount']), 'reviews' => $count([App\Models\Submission::class, 'pendingCount']), 'withdrawals' => $count([App\Models\Withdrawal::class, 'pendingCount']), 'chat' => ($chatCounts['menunggu'] ?? 0) + ($chatCounts['antrean'] ?? 0)];
+$todo = ['insight' => $count([App\Models\ViewReport::class, 'pendingCount']), 'reviews' => $count([App\Models\Submission::class, 'pendingCount']), 'withdrawals' => $count([App\Models\Withdrawal::class, 'pendingCount']), 'changes' => $count([App\Models\PayoutChange::class, 'pendingCount']), 'chat' => ($chatCounts['menunggu'] ?? 0) + ($chatCounts['antrean'] ?? 0)];
 $pendingMigrations = App\Core\Migrations::pending();
 $menu = [
     '' => [['overview', '/admin', 'grid', 'Ringkasan']],
-    'Operasional' => [['reviews', '/admin/utas', 'file', 'Review utas'], ['insight', '/admin/insight', 'eye', 'Setoran views'], ['fees', '/admin/fee', 'coins', 'Pencairan fee'], ['withdrawals', '/admin/penarikan', 'bank', 'Penarikan'], ['providers', '/admin/pencairan', 'wallet', 'Metode pencairan'], ['chat', '/admin/chat', 'chat', 'Live chat']],
+    'Operasional' => [['reviews', '/admin/utas', 'file', 'Review utas'], ['insight', '/admin/insight', 'eye', 'Setoran views'], ['fees', '/admin/fee', 'coins', 'Pencairan fee'], ['withdrawals', '/admin/penarikan', 'bank', 'Penarikan'], ['changes', '/admin/rekening', 'wallet', 'Ganti rekening'], ['providers', '/admin/pencairan', 'wallet', 'Metode pencairan'], ['chat', '/admin/chat', 'chat', 'Live chat']],
     'Kelola' => [['campaign', '/admin/campaign', 'campaign', 'Campaign'], ['users', '/admin/user', 'users', 'Freelancer'], ['banner', '/admin/banner', 'layers', 'Banner'], ['announce', '/admin/pengumuman', 'bell', 'Pengumuman']],
     'Pertumbuhan' => [['seo', '/admin/seo', 'search', 'SEO'], ['traffic', '/admin/trafik', 'chart', 'Trafik']],
     'Pengawasan' => [['clicks', '/admin/klik', 'click', 'Log klik'], ['scraper', '/admin/scraper', 'activity', 'Scraper'], ['audit', '/admin/audit', 'history', 'Audit']],

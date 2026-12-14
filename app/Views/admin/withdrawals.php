@@ -1,5 +1,6 @@
 <?php use App\Core\Crypto; use App\Models\PayoutMethod; ?>
 <div class="page-head row"><div><h1>Penarikan</h1><p>Transfer manual dulu, lalu unggah buktinya.</p></div><a class="btn outline" href="/admin/penarikan/ekspor" data-turbo="false"><?= icon('download') ?>Ekspor CSV</a></div>
+<?php if ($changes = App\Models\PayoutChange::pendingCount()): ?><a class="doc-banner mb-3" href="/admin/rekening"><span class="bubble out"><?= icon('wallet') ?></span><span><strong><?= $changes ?> permintaan ganti rekening</strong><small>Setujui atau tolak sebelum freelancer menarik ke tujuan baru</small></span><?= icon('chevron') ?></a><?php endif ?>
 <div class="chips"><?php foreach (['pending' => 'Menunggu', 'paid' => 'Dibayar', 'rejected' => 'Ditolak'] as $key => $label): ?><a class="chip" href="/admin/penarikan<?= $key === 'pending' ? '' : "?status=$key" ?>"<?= $tab === $key ? ' aria-current="true"' : '' ?>><?= $label ?> <b><?= (int) $counts[$key] ?></b></a><?php endforeach ?></div>
 <?php if (!$rows): ?><section class="empty"><?= icon('bank') ?><h2>Tidak ada penarikan</h2><p>Permintaan dari freelancer akan muncul di sini.</p></section><?php endif ?>
 <div class="cards wide">

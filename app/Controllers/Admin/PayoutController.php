@@ -8,6 +8,7 @@ use App\Core\HttpException;
 use App\Core\Session;
 use App\Core\View;
 use App\Models\Audit;
+use App\Models\PayoutChange;
 use App\Models\PayoutMethod;
 use App\Models\Withdrawal;
 use App\Services\Csv;
@@ -101,6 +102,37 @@ final class PayoutController
         Csv::send('penarikan', ['ID', 'Nama', 'Threads', 'Nominal', 'Tujuan', 'Nomor', 'Pemilik', 'Status', 'Diajukan', 'Diproses', 'Alasan'], array_map(static fn (array $w): array => [
             $w['id'], $w['name'], $w['username'], $w['amount'], \App\Models\PayoutProvider::name($w['provider']), PayoutMethod::masked($w), $w['account_name'], $w['status'], $w['created_at'], $w['processed_at'], $w['reason'],
         ], $rows));
+    }
+
+    /** Permintaan ganti tujuan pencairan dari freelancer. */
+    public function changes(?array $errors = null, int $status = 200): void
+    {
+        $tab = query('status');
+        if (!isset(PayoutChange::STATUS[$tab])) $tab = 'pending';
+        View::render('admin/payout_changes', ['title' => 'Ganti rekening', 'active' => 'changes', 'tab' => $tab, 'rows' => PayoutChange::list($tab), 'counts' => PayoutChange::counts(), 'errors' => $errors ?? []], 'admin', $errors ? $status : 200);
+    }
+
+    public function decideChange(int $id): void
+    {
+        $admin = (int) Auth::user()['id'];
+        try {
+            switch (post('keputusan')) {
+                case 'setujui':
+                    $row = PayoutChange::approve($id, $admin);
+                    Session::flash('Tujuan pencairan baru disetujui dan langsung dipakai.');
+                    break;
+                case 'tolak':
+                    $row = PayoutChange::reject($id, $admin, self::reason());
+                    Session::flash('Permintaan ditolak. Freelancer melihat alasannya di halaman Saldo.');
+                    break;
+                default:
+                    throw new HttpException(400, 'Keputusan tidak dikenal.');
+            }
+        } catch (PayoutException $error) {
+            $this->changes([$id => $error->getMessage()], 422);
+            return;
+        }
+        redirect('/admin/rekening');
     }
 
     private static function reason(): string

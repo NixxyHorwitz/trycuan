@@ -42,7 +42,7 @@ final class DataManager
         'scraper' => ['scrape_logs'],
         'audit' => ['audit_logs'],
         'demo' => ['demo_posts', 'demo_accounts'],
-        'freelancer' => ['ledger', 'withdrawals', 'view_snapshots', 'view_reports', 'submissions', 'fee_holds', 'participations', 'short_links', 'threads_accounts', 'payout_methods', 'user_notes'],
+        'freelancer' => ['ledger', 'withdrawals', 'view_snapshots', 'view_reports', 'submissions', 'fee_holds', 'participations', 'short_links', 'threads_accounts', 'payout_methods', 'payout_method_changes', 'user_notes'],
         'campaign' => ['campaigns', 'campaign_docs', 'campaign_images', 'campaign_files'],
     ];
 
