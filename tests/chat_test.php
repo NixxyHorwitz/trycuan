@@ -157,6 +157,15 @@ try {
 Halo AI"]]]);
     $rows = LiveChat::messages((int) $tg['id']);
     $check('Reply pesan bot di grup tanpa topik ikut masuk', end($rows)['message'] === 'Balas lewat reply');
+    $saved = ChatTelegram::$fake;
+    ChatTelegram::clearErrors();
+    ChatTelegram::$fake = static fn (string $method, array $params): array => ['ok' => false, 'description' => 'Bad Request: the chat is not a forum'];
+    ChatTelegram::openTopic(LiveChat::find((int) $tg['id']));
+    $check('Gagal buat topik tercatat di log admin', (ChatTelegram::errors()[0]['method'] ?? '') === 'sendMessage' && in_array('createForumTopic', array_column(ChatTelegram::errors(), 'method'), true));
+    $diag = ChatTelegram::diagnose();
+    $check('Cek koneksi berhenti di token yang ditolak', count($diag) === 1 && $diag[0][0] === false);
+    ChatTelegram::clearErrors();
+    ChatTelegram::$fake = $saved;
     ChatTelegram::handle(['callback_query' => ['id' => 'cb1', 'data' => 'lc:close:' . $tg['id'], 'from' => ['id' => 5, 'first_name' => 'Rina'], 'message' => ['chat' => ['id' => -100123456789]]]]);
     $check('Tombol Tutup di Telegram menutup sesi', LiveChat::find((int) $tg['id'])['status'] === 'closed' && in_array('closeForumTopic', $calls, true));
     ChatTelegram::$fake = null;

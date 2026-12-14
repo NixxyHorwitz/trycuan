@@ -8,7 +8,7 @@ const names = {
   eyeoff: 'eye-off', click: 'mouse-pointer-click', coins: 'coins', clock: 'clock', download: 'download', copy: 'copy', external: 'external-link',
   plus: 'plus', chevron: 'chevron-right', down: 'chevron-down', pause: 'pause', play: 'play', file: 'file-text', activity: 'activity',
   history: 'history', settings: 'settings', threads: 'at-sign', send: 'send', bank: 'landmark', upload: 'upload', up: 'arrow-up-right',
-  in: 'arrow-down-left', target: 'target', calendar: 'calendar', key: 'key-round', archive: 'archive', filter: 'list-filter', lock: 'lock', star: 'trophy', spark: 'sparkles', mail: 'mail', book: 'book-open', layers: 'layers', list: 'list', trash: 'trash-2', chart: 'chart-column', heading: 'heading', bold: 'bold', numbers: 'list-ordered', quote: 'quote', 'chevron-up': 'chevron-up',
+  in: 'arrow-down-left', target: 'target', calendar: 'calendar', key: 'key-round', archive: 'archive', filter: 'list-filter', lock: 'lock', star: 'trophy', spark: 'sparkles', mail: 'mail', book: 'book-open', layers: 'layers', list: 'list', trash: 'trash-2', chart: 'chart-column', heading: 'heading', bold: 'bold', numbers: 'list-ordered', quote: 'quote', 'chevron-up': 'chevron-up', phone: 'smartphone', monitor: 'monitor', chat: 'message-circle', volume: 'volume-2',
 };
 const lines = Object.entries(names).map(([key, file]) => {
   const svg = readFileSync(new URL(`../node_modules/lucide-static/icons/${file}.svg`, import.meta.url), 'utf8');

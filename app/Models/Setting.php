@@ -44,6 +44,9 @@ final class Setting
                 'campaign_focus' => ['campaign', 'Campaign utama', 0, ['hint' => 'Dipakai hanya pada mode satu campaign utama.']],
                 'insight_open' => ['bool', 'Setor views dengan screenshot', 1, []],
             ]],
+            'akun-threads' => ['Akun Threads', 'threads', 'Cara freelancer menghubungkan akun Threads.', [
+                'threads_verify_bio' => ['bool', 'Wajib verifikasi kode di bio', 1, ['hint' => 'Nonaktif: akun langsung terhubung setelah username dicek ada dan publik, tanpa menempel kode. Lebih cepat, tetapi tidak membuktikan akun itu milik freelancer.']],
+            ]],
             'fee' => ['Fee dan saldo', 'coins', 'Perubahan masa tahan langsung berlaku untuk fee yang sedang ditahan.', [
                 'auto_credit' => ['bool', 'Kredit otomatis akun wajar', 0, ['hint' => 'Nonaktif: semua fee menunggu persetujuan admin.']],
                 'hold_days' => ['int', 'Masa tahan fee (hari)', 3, ['min' => 1, 'max' => 30]],

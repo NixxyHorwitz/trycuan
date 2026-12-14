@@ -30,6 +30,24 @@ final class AccountVerifier
             ->execute([$userId, $username, $code, time() + self::TTL]);
     }
 
+    /** Verifikasi kode di bio bisa dimatikan admin di Pengaturan, grup Akun Threads. */
+    public static function needsBio(): bool
+    {
+        return \App\Models\Setting::int('threads_verify_bio') === 1;
+    }
+
+    /**
+     * Tanpa kode bio: akun langsung terhubung bila profilnya ada, publik, dan belum dipakai user lain.
+     *
+     * @throws VerificationException|\App\Services\Threads\ThreadsException
+     */
+    public function connect(int $userId, string $username): void
+    {
+        if (ThreadsAccount::forUser($userId)) throw new VerificationException('Akun Threads kamu sudah terverifikasi.');
+        $profile = $this->source->profile($username);
+        $this->link($userId, $profile, null);
+    }
+
     public function cancel(int $userId): void
     {
         Database::pdo()->prepare('DELETE FROM threads_verifications WHERE user_id = ?')->execute([$userId]);
@@ -46,6 +64,13 @@ final class AccountVerifier
         if (!self::contains($profile->biography, $pending['code'])) {
             throw new VerificationException('Kode belum ditemukan di bio @' . $pending['username'] . '. Simpan bio, tunggu sekitar satu menit, lalu coba lagi.');
         }
+        $this->link($userId, $profile, $pending['code']);
+    }
+
+    /** Menyimpan akun terverifikasi. Dengan kode: kode dihapus dalam transaksi yang sama. */
+    private function link(int $userId, \App\Services\Threads\ProfileData $profile, ?string $code): void
+    {
+        if ($profile->isPrivate) throw new VerificationException('Akun masih privat. Ubah menjadi publik supaya utas bisa dihitung.');
         if (($owner = ThreadsAccount::forPk($profile->pk)) && (int) $owner['user_id'] !== $userId) {
             throw new VerificationException('Akun Threads ini sudah terhubung ke user lain.');
         }
@@ -53,14 +78,18 @@ final class AccountVerifier
         $db = Database::pdo();
         $db->beginTransaction();
         try {
-            // Kode bisa diganti atau dibatalkan dari tab lain selama profil diambil.
-            $st = $db->prepare('DELETE FROM threads_verifications WHERE user_id = ? AND code = ?');
-            $st->execute([$userId, $pending['code']]);
-            if ($st->rowCount() !== 1) throw new VerificationException('Kode sudah berubah. Muat ulang halaman lalu coba lagi.');
+            if ($code !== null) {
+                // Kode bisa diganti atau dibatalkan dari tab lain selama profil diambil.
+                $st = $db->prepare('DELETE FROM threads_verifications WHERE user_id = ? AND code = ?');
+                $st->execute([$userId, $code]);
+                if ($st->rowCount() !== 1) throw new VerificationException('Kode sudah berubah. Muat ulang halaman lalu coba lagi.');
+            } else {
+                $db->prepare('DELETE FROM threads_verifications WHERE user_id = ?')->execute([$userId]);
+            }
             $db->prepare('INSERT INTO threads_accounts (user_id, threads_pk, username) VALUES (?, ?, ?)')
                 ->execute([$userId, $profile->pk, $profile->username]);
-            $db->prepare("INSERT INTO audit_logs (actor_id, action, target) VALUES (?, 'threads.verified', ?)")
-                ->execute([$userId, 'pk:' . $profile->pk]);
+            $db->prepare("INSERT INTO audit_logs (actor_id, action, target) VALUES (?, ?, ?)")
+                ->execute([$userId, $code === null ? 'threads.connected' : 'threads.verified', 'pk:' . $profile->pk]);
             $db->commit();
         } catch (\Throwable $error) {
             $db->rollBack();

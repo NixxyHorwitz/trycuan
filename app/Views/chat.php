@@ -10,9 +10,12 @@ $data = ['session' => $session ? (int) $session['id'] : null, 'mode' => $session
 <section class="chat" data-chat="user" data-base="/chat" data-csrf="<?= e(App\Core\Csrf::token()) ?>" data-attach="<?= App\Services\LiveChat::attachments() ? '1' : '0' ?>">
   <script type="application/json" data-chat-data><?= json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
   <header class="chat-head">
-    <span class="chat-ava"><img src="<?= e(asset('favicon.svg')) ?>" alt=""></span>
-    <div class="min-w-0"><strong>Live chat</strong><span data-chat-sub>Tim <?= e(setting('site_name')) ?></span></div>
-    <button class="icon-btn chat-sound" type="button" data-sound-toggle="user" aria-pressed="true" aria-label="Suara notifikasi"><?= icon('volume') ?></button>
+    <span class="chat-ava" aria-hidden="true"><?= icon('chat') ?><i></i></span>
+    <div class="min-w-0"><strong>Live chat</strong><span data-chat-sub>Bantuan <?= e(setting('site_name')) ?></span></div>
+    <div class="chat-tools">
+      <button class="icon-btn chat-sound" type="button" data-sound-toggle="user" aria-pressed="true" aria-label="Suara notifikasi"><?= icon('volume') ?></button>
+      <button class="chat-end" type="button" data-chat-end aria-label="Akhiri chat" title="Akhiri chat"<?= $session ? '' : ' hidden' ?>><?= icon('close') ?><span>Akhiri</span></button>
+    </div>
     <?php if (count($modes) > 1): ?>
     <div class="chat-modes" role="group" aria-label="Mode chat" data-chat-modes hidden>
       <button type="button" data-chat-mode="ai"><?= icon('spark') ?>AI</button>
@@ -50,6 +53,5 @@ $data = ['session' => $session ? (int) $session['id'] : null, 'mode' => $session
     <button class="chat-send" type="submit" aria-label="Kirim"><?= icon('send') ?></button>
   </form>
   <div class="chat-closed" data-chat-closed hidden><?= icon('lock') ?><span>Sesi chat sudah ditutup.</span><button class="btn primary small" type="button" data-chat-new>Chat baru</button></div>
-  <?php if ($session): ?><button class="chat-end" type="button" data-chat-end>Akhiri chat</button><?php else: ?><button class="chat-end" type="button" data-chat-end hidden>Akhiri chat</button><?php endif ?>
 </section>
 <?php endif ?>

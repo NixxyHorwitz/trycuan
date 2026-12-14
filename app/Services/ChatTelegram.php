@@ -226,7 +226,11 @@ final class ChatTelegram
 
     private static function api(string $method, array $params, bool $multipart = false): array
     {
-        if (self::$fake) return (self::$fake)($method, $params);
+        if (self::$fake) {
+            $data = (self::$fake)($method, $params);
+            if (empty($data['ok'])) self::log($method, (string) ($data['description'] ?? 'tidak ada jawaban'));
+            return $data;
+        }
         $token = Setting::secret('lc_tg_token');
         if ($token === '') return ['ok' => false];
         $curl = curl_init("https://api.telegram.org/bot$token/$method");
@@ -237,7 +241,77 @@ final class ChatTelegram
         ]);
         $raw = curl_exec($curl);
         $data = is_string($raw) ? json_decode($raw, true) : null;
-        if (!is_array($data) || empty($data['ok'])) error_log("Telegram $method gagal: " . mb_substr((string) ($data['description'] ?? curl_error($curl)), 0, 120));
-        return is_array($data) ? $data : ['ok' => false];
+        if (!is_array($data) || empty($data['ok'])) {
+            $why = (string) ($data['description'] ?? (curl_error($curl) ?: 'tidak ada jawaban'));
+            error_log("Telegram $method gagal: " . mb_substr($why, 0, 120));
+            self::log($method, $why);
+        }
+        return is_array($data) ? $data : ['ok' => false, 'description' => curl_error($curl) ?: 'Tidak ada jawaban dari Telegram'];
+    }
+
+    private const LOG_KEY = 'lc_tg_log';
+
+    /** Menyimpan 20 kegagalan terakhir supaya terlihat di Pengaturan, grup Telegram. */
+    public static function log(string $method, string $error): void
+    {
+        try {
+            $rows = self::errors();
+            array_unshift($rows, ['at' => time(), 'method' => $method, 'error' => mb_substr($error, 0, 300)]);
+            Database::pdo()->prepare('INSERT INTO settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)')
+                ->execute([self::LOG_KEY, json_encode(array_slice($rows, 0, 20), JSON_UNESCAPED_UNICODE)]);
+        } catch (\PDOException) {
+            // Log gagal disimpan tidak boleh menggagalkan chat.
+        }
+    }
+
+    /** @return list<array{at:int, method:string, error:string}> */
+    public static function errors(): array
+    {
+        $st = Database::pdo()->prepare('SELECT setting_value FROM settings WHERE setting_key = ?');
+        $st->execute([self::LOG_KEY]);
+        $rows = json_decode((string) $st->fetchColumn(), true);
+        return is_array($rows) ? $rows : [];
+    }
+
+    public static function clearErrors(): void
+    {
+        Database::pdo()->prepare('DELETE FROM settings WHERE setting_key = ?')->execute([self::LOG_KEY]);
+    }
+
+    /**
+     * Memeriksa setiap syarat topik satu per satu, termasuk membuat lalu menghapus topik uji.
+     *
+     * @return list<array{0:bool, 1:string, 2:string}> [lulus, syarat, keterangan]
+     */
+    public static function diagnose(): array
+    {
+        $out = [];
+        $me = self::api('getMe', []);
+        $out[] = [!empty($me['ok']), 'Token bot', !empty($me['ok']) ? '@' . ($me['result']['username'] ?? '?') : (string) ($me['description'] ?? 'Token ditolak')];
+        if (empty($me['ok'])) return $out;
+        $chatId = Setting::str('lc_tg_chat_id');
+        $chat = self::api('getChat', ['chat_id' => $chatId]);
+        $out[] = [!empty($chat['ok']), 'Grup ditemukan', !empty($chat['ok']) ? (string) ($chat['result']['title'] ?? $chatId) : (string) ($chat['description'] ?? 'Bot belum ada di grup atau ID salah') . '. ID grup harus diawali -100.'];
+        if (empty($chat['ok'])) return $out;
+        $forum = !empty($chat['result']['is_forum']);
+        $out[] = [$forum, 'Topik aktif di grup', $forum ? 'Grup forum' : 'Aktifkan Topics di pengaturan grup. Tanpa topik, admin membalas dengan reply pesan bot.'];
+        $member = self::api('getChatMember', ['chat_id' => $chatId, 'user_id' => $me['result']['id']]);
+        $m = $member['result'] ?? [];
+        $admin = in_array($m['status'] ?? '', ['administrator', 'creator'], true);
+        $out[] = [$admin, 'Bot menjadi admin', $admin ? 'Ya' : 'Jadikan bot admin grup.'];
+        $manage = ($m['status'] ?? '') === 'creator' || !empty($m['can_manage_topics']);
+        if ($admin) $out[] = [$manage, 'Izin kelola topik', $manage ? 'Ya' : 'Edit admin bot, nyalakan Manage Topics.'];
+        if ($forum && $admin && $manage) {
+            $topic = self::api('createForumTopic', ['chat_id' => $chatId, 'name' => 'Tes koneksi TryCuan']);
+            $id = $topic['result']['message_thread_id'] ?? null;
+            $out[] = [(bool) $id, 'Membuat topik uji', $id ? 'Berhasil, topik uji langsung dihapus.' : (string) ($topic['description'] ?? 'Gagal')];
+            if ($id) self::api('deleteForumTopic', ['chat_id' => $chatId, 'message_thread_id' => $id]);
+        }
+        $hook = self::api('getWebhookInfo', []);
+        $url = (string) ($hook['result']['url'] ?? '');
+        $hookOk = $url === self::webhookUrl();
+        $last = (string) ($hook['result']['last_error_message'] ?? '');
+        $out[] = [$hookOk && $last === '', 'Webhook', $hookOk ? ($last !== '' ? 'Terpasang, error terakhir: ' . $last : 'Terpasang') : ($url === '' ? 'Belum dipasang' : 'Mengarah ke alamat lain: ' . $url)];
+        return $out;
     }
 }

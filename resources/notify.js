@@ -57,9 +57,8 @@ let timer = 0;
 export function startNotifier(toast) {
   paintToggle();
   if (timer) return;
-  // Notyf menulis pesan sebagai HTML: nama dan isi chat dari pengguna wajib dibersihkan.
   const say = (message, url, kind) => {
-    const note = toast.success({ message: message.replace(/[<>&"']/g, ''), duration: 7000, dismissible: true });
+    const note = toast.info({ message, duration: 8000 });
     if (url) note.on('click', () => (window.Turbo ? window.Turbo.visit(url) : location.assign(url)));
     ding(kind);
   };

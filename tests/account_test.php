@@ -160,6 +160,21 @@ try {
     $check('Akun terverifikasi tampil', str_contains($w2->get('/akun-threads')->body, '@nama.baru') && str_contains($w2->get('/dashboard')->body, '@nama.baru'));
     $w2->post('/akun-threads', ['username' => 'lain', '_csrf' => $w2->get('/dashboard')->csrf()]);
     $check('Akun terverifikasi tidak bisa diganti lewat POST', $w2->status === 303 && ThreadsAccount::pending($a) === null);
+
+    // Verifikasi bio dimatikan admin: tanpa kode, akun langsung terhubung.
+    test_settings(['threads_verify_bio' => '0']);
+    $check('Mode tanpa kode: halaman tanpa langkah kode', str_contains($w->get('/akun-threads')->body, 'Hubungkan akun') && !str_contains($w->body, 'Kode di bio'));
+    $check('Mode tanpa kode: rute verifikasi kode dialihkan', $w->post('/akun-threads/verifikasi', [], '/akun-threads')->status === 303);
+    $src->next = $bio('bio bebas', true, (string) random_int(10 ** 15, 10 ** 16));
+    $check('Mode tanpa kode: akun privat ditolak', str_contains($error(fn () => $v->connect($c, 'nama.baru')), 'privat') && !ThreadsAccount::forUser($c));
+    $src->next = $bio('bio bebas');
+    $check('Mode tanpa kode: akun milik user lain ditolak', str_contains($error(fn () => $v->connect($c, 'nama.baru')), 'user lain'));
+    $fresh = (string) random_int(10 ** 15, 10 ** 16);
+    $src->next = $bio('bio bebas', false, $fresh);
+    $check('Mode tanpa kode: akun publik langsung terhubung', $error(fn () => $v->connect($c, 'nama.baru')) === '' && ThreadsAccount::forUser($c)['threads_pk'] === $fresh);
+    $log = $db->prepare("SELECT COUNT(*) FROM audit_logs WHERE actor_id = ? AND action = 'threads.connected'");
+    $log->execute([$c]);
+    $check('Mode tanpa kode tercatat di audit', (int) $log->fetchColumn() === 1);
 } finally {
     $clear();
     $in = implode(',', array_map('intval', $ids));

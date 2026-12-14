@@ -126,6 +126,18 @@ final class ChatController
                     Session::flash(!empty($result['ok']) ? 'Webhook Telegram terpasang.' : 'Telegram menolak: ' . mb_substr((string) ($result['description'] ?? 'tidak ada jawaban'), 0, 150));
                 }
                 redirect('/admin/pengaturan?grup=livechat-tg');
+            case 'tes-telegram':
+                if (!ChatTelegram::enabled()) {
+                    Session::flash('Isi token bot dan ID grup dulu.');
+                } else {
+                    // Hasil cek ditampilkan sekali di halaman pengaturan Telegram.
+                    $_SESSION['tg_diag'] = ['at' => time(), 'rows' => ChatTelegram::diagnose()];
+                }
+                redirect('/admin/pengaturan?grup=livechat-tg#tg-cek');
+            case 'hapus-log-telegram':
+                ChatTelegram::clearErrors();
+                Session::flash('Log error Telegram dikosongkan.');
+                redirect('/admin/pengaturan?grup=livechat-tg#tg-log');
             default:
                 throw new HttpException(400, 'Tindakan tidak dikenal.');
         }

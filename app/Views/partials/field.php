@@ -10,7 +10,7 @@ $common = 'id="' . e($key) . '" name="' . e($key) . '" autocomplete="' . e($auto
     . ($type === 'password' ? ' data-password' : '') . (isset($strong) ? ' data-strong data-min="' . (int) $strong . '" data-rules="' . implode(',', App\Core\PasswordPolicy::rules()) . '"' : '')
     . (isset($again) ? ' data-again="' . e($again) . '"' : '') . (isset($match) ? ' data-match="' . e($match) . '"' : '')
     . ($type === 'password' && !isset($strong) && !isset($match) ? ' data-novalid' : '');
-$lead = ['email' => 'mail', 'password' => 'lock'][$type] ?? ($key === 'name' ? 'user' : null);
+$lead = $leadIcon ?? ['email' => 'mail', 'password' => 'lock'][$type] ?? ($key === 'name' ? 'user' : null);
 ?>
 <div class="field">
   <div class="label-row"><label for="<?= e($key) ?>"><?= e($label) ?></label><?php if (isset($strong)): ?><button class="text-btn" type="button" data-generate="<?= e($key) ?>"><?= icon('spark') ?>Buatkan</button><?php endif ?></div>

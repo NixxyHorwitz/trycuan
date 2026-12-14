@@ -30,7 +30,6 @@ export function initChat(toast) {
   const input = $('[data-chat-input]');
   const fileInput = $('[data-chat-file]');
   const chip = $('[data-chat-chip]');
-  const typing = $('[data-chat-typing]');
   const seen = new Set();
   let session = data.session;
   let mode = data.mode;
@@ -61,8 +60,8 @@ export function initChat(toast) {
     return '';
   };
 
-  const add = (m, live = false) => {
-    if (seen.has(m.id)) return;
+  const add = (m, live = false, slot = null) => {
+    if (seen.has(m.id)) { slot?.remove(); return; }
     seen.add(m.id);
     last = Math.max(last, m.id);
     const mine = role === 'admin' ? m.sender === 'admin' : m.sender === 'user';
@@ -78,7 +77,8 @@ export function initChat(toast) {
     el.innerHTML = m.sender === 'system'
       ? `<span>${esc(m.text)}</span>`
       : `${who ? `<small class="who">${esc(who)}</small>` : ''}<div class="msg-body">${file}${m.text ? format(m.text) : ''}</div><time>${esc(m.time)}</time>`;
-    log.append(el);
+    // Gelembung sementara diganti di tempat, tanpa animasi ulang, supaya tidak berkedip.
+    if (slot?.isConnected) { el.classList.add('settled'); slot.replaceWith(el); } else log.append(el);
     log.scrollTop = log.scrollHeight;
     // Pesan masuk dari pihak lain berbunyi; pesan lama yang dimuat di awal tidak.
     if (live && !mine && m.sender !== 'system' && m.sender !== 'ai') ding(role);
@@ -177,14 +177,38 @@ export function initChat(toast) {
     if (role === 'admin') fd.append('tindakan', 'balas');
     input.value = '';
     resize();
+    // Gelembung langsung muncul; jam diganti ikon putar sampai server menjawab.
+    const pending = document.createElement('div');
+    pending.className = 'msg mine pending';
+    pending.innerHTML = `<div class="msg-body">${file ? `<span class="att">📎 ${esc(file.name)}</span>` : ''}${text ? format(text) : ''}</div><time><i class="spin" aria-hidden="true"></i>Mengirim</time>`;
+    log.append(pending);
     clearFile();
-    if (role === 'user' && mode === 'ai' && typing) { typing.hidden = false; log.scrollTop = log.scrollHeight; }
+    // Mode AI: gelembung balasan dengan titik bergerak sampai jawabannya datang.
+    let thinking = null;
+    if (role === 'user' && mode === 'ai') {
+      thinking = document.createElement('div');
+      thinking.className = 'msg theirs ai thinking';
+      thinking.innerHTML = '<small class="who">Asisten AI</small><div class="msg-body" aria-label="Asisten AI sedang mengetik"><span class="dots"><i></i><i></i><i></i></span></div>';
+      log.append(thinking);
+    }
+    log.scrollTop = log.scrollHeight;
     const json = await request(role === 'admin' ? '' : '/kirim', fd).catch(() => ({ ok: false, error: 'Koneksi terputus. Coba lagi.' }));
-    if (typing) typing.hidden = true;
     busy = false;
     button.disabled = false;
-    if (!json.ok) { if (!json.closed) { input.value = text; resize(); } toast.error(json.error || 'Pesan gagal dikirim.'); return; }
-    (json.messages || []).forEach(add);
+    if (!json.ok) {
+      pending.remove();
+      thinking?.remove();
+      if (!json.closed && !input.value) { input.value = text; resize(); }
+      toast.error(json.error || 'Pesan gagal dikirim.');
+      return;
+    }
+    const own = role === 'admin' ? 'admin' : 'user';
+    let ownSlot = pending;
+    (json.messages || []).forEach((m) => {
+      if (m.sender === own && ownSlot) { add(m, false, ownSlot); ownSlot = null; } else if (m.sender === 'ai' && thinking) { add(m, false, thinking); thinking = null; } else add(m);
+    });
+    pending.remove();
+    thinking?.remove();
     if (role === 'admin' && json.messages?.some((m) => m.sender === 'system')) setMode('admin');
     input.focus({ preventScroll: true });
   });

@@ -78,6 +78,19 @@ $field = static function (string $key, array $spec) use ($errors, $old, $campaig
       <form class="mt-3" method="post" action="/admin/chat"><?= csrf_field() ?><button class="btn outline" name="tindakan" value="webhook" type="submit"><?= icon('send') ?><span>Pasang webhook</span></button></form>
       <?php if (!str_starts_with(App\Services\ChatTelegram::webhookUrl(), 'https://')): ?><p class="hint mt-2">Telegram hanya menerima alamat https, jadi webhook hanya bisa dipasang di situs online.</p><?php endif ?>
     </section>
+    <?php $diag = $_SESSION['tg_diag'] ?? null; unset($_SESSION['tg_diag']); $tgErrors = App\Services\ChatTelegram::errors(); ?>
+    <section class="card" id="tg-cek"><div class="card-head"><h2>Cek koneksi</h2>
+      <form class="bare" method="post" action="/admin/chat" data-once="Memeriksa..."><?= csrf_field() ?><button class="btn primary small" name="tindakan" value="tes-telegram" type="submit"><?= icon('activity') ?><span>Cek sekarang</span></button></form></div>
+      <?php if ($diag): ?>
+      <ul class="tg-diag"><?php foreach ($diag['rows'] as [$ok, $label, $note]): ?><li class="<?= $ok ? 'ok' : 'bad' ?>"><?= icon($ok ? 'check' : 'alert') ?><div><strong><?= e($label) ?></strong><small><?= e($note) ?></small></div></li><?php endforeach ?></ul>
+      <?php else: ?><p class="hint">Memeriksa token, grup, Topics, izin bot, membuat topik uji, dan webhook. Pakai ini kalau topik tidak terbuat.</p><?php endif ?>
+    </section>
+    <section class="card" id="tg-log"><div class="card-head"><h2>Log error Telegram</h2>
+      <?php if ($tgErrors): ?><form class="bare" method="post" action="/admin/chat"><?= csrf_field() ?><button class="btn ghost small" name="tindakan" value="hapus-log-telegram" type="submit"><?= icon('trash') ?><span>Kosongkan</span></button></form><?php endif ?></div>
+      <?php if (!$tgErrors): ?><p class="hint">Belum ada error. Kegagalan kirim pesan atau membuat topik akan tercatat di sini.</p><?php else: ?>
+      <ul class="tg-log"><?php foreach ($tgErrors as $row): ?><li><code><?= e($row['method']) ?></code><span><?= e($row['error']) ?></span><small><?= e(date('d/m H:i', (int) $row['at'])) ?></small></li><?php endforeach ?></ul>
+      <?php endif ?>
+    </section>
     <?php elseif (in_array($group, ['livechat', 'livechat-ai'], true)): ?>
     <a class="doc-banner" href="/admin/chat"><span class="bubble out"><?= icon('send') ?></span><span><strong>Kotak masuk live chat</strong><small>Balas freelancer, kelola antrean, dan sesi yang selesai</small></span><?= icon('chevron') ?></a>
     <?php elseif ($group === 'penarikan'): ?>

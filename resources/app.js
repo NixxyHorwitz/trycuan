@@ -1,6 +1,6 @@
 import './app.css';
 import * as Turbo from '@hotwired/turbo';
-import { Notyf } from 'notyf';
+import { createToast } from './toast.js';
 import { startRefresh } from './refresh.js';
 import { prepare, validate } from './validate.js';
 import { initChat } from './chat.js';
@@ -10,12 +10,7 @@ import { startNotifier } from './notify.js';
 Turbo.config.drive.progressBarDelay = 1e9;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const number = new Intl.NumberFormat('id-ID');
-const toast = new Notyf({
-  duration: 4000,
-  position: { x: 'center', y: 'top' },
-  dismissible: true,
-  types: [{ type: 'success', background: '#0d7a43' }, { type: 'error', background: '#c42b2b' }],
-});
+const toast = createToast({ duration: 4000 });
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
@@ -139,10 +134,9 @@ document.addEventListener('turbo:render', () => {
   if (!document.documentElement.hasAttribute('data-turbo-preview')) init();
 });
 
-// Notyf menempel wadahnya ke <body> sekali saja. Turbo mengganti <body> setiap pindah halaman,
-// jadi wadah itu dipindah ke body baru; tanpa ini semua toast setelah navigasi tidak terlihat.
+// Turbo mengganti <body> setiap pindah halaman: wadah toast dipindah ke body baru supaya tetap terlihat.
 document.addEventListener('turbo:before-render', (event) => {
-  event.detail.newBody.append(toast.view.container, toast.view.a11yContainer);
+  toast.mount(event.detail.newBody);
   keepScroll(event.detail.newBody);
 });
 
@@ -182,7 +176,7 @@ document.addEventListener('turbo:before-cache', () => {
   $$('.menu[open]').forEach((m) => { m.open = false; });
   $$('select').forEach((el) => el.tomselect?.destroy());
   $$('.busy').forEach(idle);
-  $$('.notyf__toast').forEach((t) => t.remove());
+  toast.clear();
 });
 
 /* ---------- Interaksi ---------- */

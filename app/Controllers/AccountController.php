@@ -39,6 +39,24 @@ final class AccountController
             $this->show(['username' => 'Terlalu banyak membuat kode. Coba lagi dalam satu jam.'], $input, 429);
             return;
         }
+        if (!AccountVerifier::needsBio()) {
+            // Tanpa kode bio: profil langsung dicek, jadi batas percobaannya sama dengan tombol Verifikasi.
+            if (!RateLimiter::hit("verify-gap:$id", 1, 10)) {
+                $this->show(['username' => 'Tunggu 10 detik sebelum mencoba lagi.'], $input, 429);
+                return;
+            }
+            try {
+                $this->verifier()->connect($id, $username);
+            } catch (VerificationException $error) {
+                $this->show(['username' => $error->getMessage()], $input);
+                return;
+            } catch (ThreadsException $error) {
+                $this->show(['username' => $error->outcome->message()], $input);
+                return;
+            }
+            Session::flash('Akun Threads terhubung.');
+            redirect('/akun-threads');
+        }
         try {
             $this->verifier()->start($id, $username);
         } catch (VerificationException) {
@@ -51,7 +69,7 @@ final class AccountController
     public function verify(): void
     {
         $id = $this->userId();
-        if (ThreadsAccount::forUser($id)) redirect('/akun-threads');
+        if (ThreadsAccount::forUser($id) || !AccountVerifier::needsBio()) redirect('/akun-threads');
         if (!RateLimiter::hit("verify-gap:$id", 1, 10)) {
             $this->show(['form' => 'Tunggu 10 detik sebelum mencoba lagi.'], '', 429);
             return;
@@ -121,7 +139,9 @@ final class AccountController
     {
         $id = $this->userId();
         $account = ThreadsAccount::forUser($id);
-        $pending = $account ? null : ThreadsAccount::pending($id);
+        // Verifikasi bio dimatikan admin: kode yang tersisa tidak dipakai lagi.
+        $bio = AccountVerifier::needsBio();
+        $pending = $account || !$bio ? null : ThreadsAccount::pending($id);
         $expired = $pending && (int) $pending['expires_at'] <= time();
         $link = $account ? ShortLink::forAccount((int) $account['id']) : null;
         $campaign = $account ? Participation::current((int) $account['id']) : null;
@@ -145,6 +165,7 @@ final class AccountController
             'account' => $account,
             'pending' => $expired ? null : $pending,
             'expired' => $expired,
+            'bio' => $bio,
             'errors' => $errors,
             'old' => ['username' => $username ?: ($pending['username'] ?? '')],
         ], 'app', $errors ? $errorStatus : 200);

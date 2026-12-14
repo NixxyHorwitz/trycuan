@@ -13,7 +13,7 @@ final class UserDossier
         'user.active' => 'Blokir dibuka', 'user.blocked' => 'Diblokir', 'user.updated' => 'Data diri diubah admin', 'user.role' => 'Peran diubah',
         'user.sessions_ended' => 'Dikeluarkan dari semua perangkat', 'user.reset_sent' => 'Link reset password dikirim', 'user.balance_adjusted' => 'Saldo disesuaikan admin',
         'user.note_added' => 'Catatan admin ditambah', 'user.note_deleted' => 'Catatan admin dihapus',
-        'threads.verified' => 'Akun Threads terverifikasi', 'threads.renamed' => 'Username Threads diganti', 'threads.detached' => 'Akun Threads dilepas',
+        'threads.verified' => 'Akun Threads terverifikasi', 'threads.connected' => 'Akun Threads terhubung tanpa kode bio', 'threads.renamed' => 'Username Threads diganti', 'threads.detached' => 'Akun Threads dilepas',
         'google.linked' => 'Login Google dihubungkan', 'google.unlinked' => 'Login Google dilepas', 'google.registered' => 'Daftar lewat Google',
         'password.reset' => 'Password diatur ulang', 'session.cleared' => 'Perangkat lain dikeluarkan', 'session.ended' => 'Sesi diakhiri',
         'fee.credited' => 'Fee masuk saldo', 'fee.secured' => 'Klaim awal dikunci', 'fee.forced' => 'Fee di-acc paksa', 'fee.claimed' => 'Klaim awal',
