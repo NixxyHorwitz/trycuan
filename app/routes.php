@@ -9,6 +9,7 @@ use App\Controllers\Admin\CampaignImageController;
 use App\Controllers\Admin\ChatController as AdminChatController;
 use App\Controllers\ChatController;
 use App\Controllers\Admin\ClickController;
+use App\Controllers\Admin\DataController;
 use App\Controllers\Admin\DemoController;
 use App\Controllers\Admin\DocController as AdminDocController;
 use App\Controllers\Admin\SiteController;
@@ -123,6 +124,9 @@ return static function (Router $r): void {
     $r->add('POST', '/admin/masuk', [AdminAuthController::class, 'login'], 'guest');
     $r->add('POST', '/admin/keluar', [AdminAuthController::class, 'logout'], 'admin');
     $r->add('GET', '/admin/cari', [TeamController::class, 'search'], 'admin');
+    $r->add('GET', '/admin/data', [DataController::class, 'index'], 'admin');
+    $r->add('POST', '/admin/data', [DataController::class, 'clean'], 'admin');
+    $r->add('GET', '/admin/data/cadangan', [DataController::class, 'backup'], 'admin');
     $r->add('GET', '/admin/sesi', [SessionController::class, 'index'], 'admin');
     $r->add('POST', '/admin/sesi', [SessionController::class, 'action'], 'admin');
     $r->add('GET', '/admin/tim', [TeamController::class, 'index'], 'admin');

@@ -21,6 +21,24 @@ document.addEventListener('turbo:visit', () => loading(true));
 document.addEventListener('turbo:submit-start', () => loading(true));
 document.addEventListener('turbo:submit-end', () => loading(false));
 document.addEventListener('turbo:load', () => loading(false));
+// Data manager: tombol hapus baru aktif setelah kata konfirmasi diketik persis.
+const dmSync = (input) => {
+  const go = input.form?.querySelector('[data-dm-go]');
+  if (go) go.disabled = input.value.trim() !== input.dataset.dmWord;
+};
+document.addEventListener('input', (e) => { if (e.target.matches?.('[data-dm-word]')) dmSync(e.target); });
+document.addEventListener('turbo:load', () => document.querySelectorAll('[data-dm-word]').forEach(dmSync));
+
+// Halaman sebelumnya di situs ini, untuk tombol Kembali di live chat (Turbo tidak memperbarui document.referrer).
+// Dicatat sesaat sebelum pindah, jadi sudah benar saat halaman baru dirender.
+const rememberPage = () => {
+  const now = location.pathname + location.search;
+  if (/^\/(chat|masuk|daftar|keluar|lupa-password|reset)/.test(location.pathname)) return;
+  try { sessionStorage.setItem('nav-prev', now); } catch { /* diblokir */ }
+};
+document.addEventListener('turbo:before-visit', rememberPage);
+document.addEventListener('turbo:submit-start', rememberPage);
+addEventListener('pagehide', rememberPage);
 
 /* ---------- Tiap halaman ---------- */
 

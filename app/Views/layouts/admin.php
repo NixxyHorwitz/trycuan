@@ -24,7 +24,7 @@ $menu = [
     'Pertumbuhan' => [['seo', '/admin/seo', 'search', 'SEO'], ['traffic', '/admin/trafik', 'chart', 'Trafik']],
     'Pengawasan' => [['clicks', '/admin/klik', 'click', 'Log klik'], ['scraper', '/admin/scraper', 'activity', 'Scraper'], ['audit', '/admin/audit', 'history', 'Audit']],
     // Disambung dengan array_merge: kunci angka tidak boleh menimpa menu lain.
-    'Sistem' => array_merge([['team', '/admin/tim', 'shield', 'Tim admin'], ['sessions', '/admin/sesi', 'lock', 'Sesi login'], ['settings', '/admin/pengaturan', 'settings', 'Pengaturan']], App\Services\DemoThreads::enabled() ? [['demo', '/admin/threads-demo', 'threads', 'Threads demo']] : []),
+    'Sistem' => array_merge([['team', '/admin/tim', 'shield', 'Tim admin'], ['sessions', '/admin/sesi', 'lock', 'Sesi login'], ['data', '/admin/data', 'archive', 'Data manager'], ['settings', '/admin/pengaturan', 'settings', 'Pengaturan']], App\Services\DemoThreads::enabled() ? [['demo', '/admin/threads-demo', 'threads', 'Threads demo']] : []),
 ];
 $side = static function () use ($menu, $active, $todo): void {
     foreach ($menu as $group => $items) {

@@ -238,6 +238,13 @@ export function initChat(toast) {
     $('[data-chat-start]').hidden = false;
   });
 
+  // Kembali ke halaman sebelumnya di situs ini; sesi chat tetap terbuka dan notifikasi tetap jalan.
+  const back = $('[data-chat-back]');
+  try {
+    const prev = sessionStorage.getItem('nav-prev');
+    if (back && prev && prev.startsWith('/') && !prev.startsWith('//') && !prev.startsWith('/chat')) back.href = prev;
+  } catch { /* penyimpanan diblokir: tetap ke beranda */ }
+
   $('[data-chat-end]')?.addEventListener('click', async () => {
     if (!window.confirm('Akhiri chat ini?')) return;
     await request('/tutup', {});

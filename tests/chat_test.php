@@ -42,7 +42,7 @@ $json = static fn (Client $c): array => json_decode($c->body, true) ?: [];
 try {
     $a = new Client($base);
     $a->post('/masuk', ['email' => $mail('a'), 'password' => $password], '/masuk');
-    $check('Halaman chat', $a->get('/chat')->status === 200 && str_contains($a->body, 'data-chat="user"') && str_contains($a->body, 'Butuh bantuan?'));
+    $check('Halaman chat', $a->get('/chat')->status === 200 && str_contains($a->body, 'data-chat="user"') && str_contains($a->body, 'Butuh bantuan?') && str_contains($a->body, 'data-chat-back'));
     $csrf = $a->csrf();
     // Halaman offline atau dibatasi tidak memuat panel chat, jadi token diambil dari form lain di halaman itu.
     $post = static fn (Client $c, string $path, array $data) => $c->post($path, $data + ['_csrf' => preg_match('/data-csrf="(\w+)"/', $c->get('/chat')->body, $m) ? $m[1] : $c->csrf()]);

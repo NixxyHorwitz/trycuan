@@ -10,6 +10,7 @@ $data = ['session' => $session ? (int) $session['id'] : null, 'mode' => $session
 <section class="chat" data-chat="user" data-base="/chat" data-csrf="<?= e(App\Core\Csrf::token()) ?>" data-attach="<?= App\Services\LiveChat::attachments() ? '1' : '0' ?>">
   <script type="application/json" data-chat-data><?= json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
   <header class="chat-head">
+    <a class="icon-btn chat-back" href="/dashboard" data-chat-back aria-label="Kembali tanpa mengakhiri chat" title="Kembali"><?= icon('back') ?></a>
     <span class="chat-ava" aria-hidden="true"><?= icon('chat') ?><i></i></span>
     <div class="min-w-0"><strong>Live chat</strong><span data-chat-sub>Bantuan <?= e(setting('site_name')) ?></span></div>
     <div class="chat-tools">
