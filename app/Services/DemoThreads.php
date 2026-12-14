@@ -23,7 +23,7 @@ final class DemoThreads
 
     public static function accounts(): array
     {
-        return Database::pdo()->query('SELECT d.*, a.id AS account_id, u.id AS user_id, u.name, u.email,
+        return Database::pdo()->query('SELECT d.*, a.id AS account_id, u.id AS user_id, u.name, u.email, (SELECT l.link_verified_at FROM short_links l WHERE l.account_id = a.id) AS link_at,
             (SELECT COUNT(*) FROM demo_posts p WHERE p.demo_account_id = d.id) AS posts
             FROM demo_accounts d LEFT JOIN threads_accounts a ON a.threads_pk = d.threads_pk LEFT JOIN users u ON u.id = a.user_id ORDER BY d.id DESC')->fetchAll();
     }

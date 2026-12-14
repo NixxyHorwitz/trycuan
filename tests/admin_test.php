@@ -209,7 +209,7 @@ try {
     $check('Freelancer ditolak di login admin', $w->status === 422 && $w->get('/admin')->status === 303);
     $w->post('/admin/masuk', ['email' => "adm-6-$run@example.test", 'password' => $password], '/admin/masuk');
     $check('Admin masuk ke panel', $w->status === 303 && str_contains($w->headers, 'trycuan_admin') && stripos($w->headers, 'path=/admin') !== false && $w->get('/dashboard')->status === 303);
-    foreach (['/admin' => 'Fee siap', '/admin/user' => "Adm $run", '/admin/fee' => 'Pencairan', '/admin/scraper' => 'Request 24 jam', '/admin/audit' => 'clicks.accepted', '/admin/pengaturan?grup=fee' => 'Masa tahan', '/admin/pengaturan' => 'Nama situs', '/admin/pengaturan?grup=google' => 'Redirect URI', '/admin/seo' => 'Kesiapan', '/admin/seo?grup=seo-sosial' => 'Gambar berbagi', '/admin/trafik' => 'Sedang online', "/admin/campaign/$campaign/dokumen" => 'Aset kit posting', "/admin/campaign/$campaign/dokumen/baru" => 'Isi dokumen', '/admin/tim' => 'Tambah admin', '/admin/akun-saya' => 'Password baru', '/admin/pengumuman' => 'Tulis pengumuman', '/admin/banner' => 'Tambah banner', '/admin/klik' => 'Log klik', '/admin/utas' => 'Menunggu', '/admin/penarikan' => 'Penarikan', "/admin/campaign/$campaign/ringkasan" => 'Peringkat akun', "/admin/campaign/$campaign/duplikat" => '(salinan)', "/admin/akun/$p0" => 'Median', "/admin/user/{$ids[0]}" => 'Tindakan'] as $path => $text) {
+    foreach (['/admin' => 'Fee siap', '/admin/user' => "Adm $run", '/admin/fee' => 'Pencairan', '/admin/scraper' => 'Request 24 jam', '/admin/audit' => 'clicks.accepted', '/admin/pengaturan?grup=fee' => 'Masa tahan', '/admin/pengaturan' => 'Nama situs', '/admin/pengaturan?grup=google' => 'Redirect URI', '/admin/seo' => 'Kesiapan', '/admin/seo?grup=seo-sosial' => 'Gambar berbagi', '/admin/trafik' => 'Sedang online', "/admin/campaign/$campaign/dokumen" => 'Aset kit posting', "/admin/campaign/$campaign/dokumen/baru" => 'Isi dokumen', '/admin/tim' => 'Tambah admin', '/admin/akun-saya' => 'Password baru', '/admin/pengumuman' => 'Tulis pengumuman', '/admin/banner' => 'Tambah banner', '/admin/klik' => 'Log klik', '/admin/utas' => 'Menunggu', '/admin/penarikan' => 'Penarikan', "/admin/campaign/$campaign/ringkasan" => 'Peringkat akun', "/admin/campaign/$campaign/duplikat" => '(salinan)', "/admin/akun/$p0" => 'Median', "/admin/user/{$ids[0]}" => 'Data diri'] as $path => $text) {
         $check("Halaman $path", $w->get($path)->status === 200 && str_contains($w->body, $text));
     }
     $check('Pencarian', str_contains($w->get('/admin/user?cari=' . urlencode("ganti.$run"))->body, "Adm $run 0") && str_contains($w->get('/admin/user?cari=%25%25zzz')->body, 'Tidak ada user'));
@@ -223,10 +223,29 @@ try {
     $check('Link user diblokir mati', $w->get('/' . ShortLink::forAccount((int) $accounts[3]['id'])['code'])->status === 404);
     $check('Alasan audit di-escape', str_contains($w->get('/admin/audit')->body, 'uji &lt;b&gt;'));
     $check('Buka blokir', $w->post("/admin/user/{$ids[3]}", ['tindakan' => 'buka', 'alasan' => 'uji'], '/admin/pengaturan')->status === 303 && User::find($ids[3])['status'] === 'active');
-    $check('Admin tidak bisa memblokir diri', $w->post("/admin/user/{$ids[6]}", ['tindakan' => 'blokir', 'alasan' => 'uji'], '/admin/pengaturan')->status === 422);
-    $ok = ['auto_credit' => '0', 'hold_days' => '5', 'min_withdrawal' => '75000', 'trust_min_views' => '5000', 'trust_min_peers' => '5', 'withdraw_open' => '1'];
+    $check('Admin tidak bisa memblokir diri', $w->post("/admin/user/{$ids[6]}", ['tindakan' => 'blokir', 'alasan' => 'uji'], '/admin/pengaturan')->status === 404 && User::find($ids[6])['status'] === 'active');
+    $ok = ['auto_credit' => '0', 'hold_days' => '5', 'trust_min_views' => '5000', 'trust_min_peers' => '5'];
     $check('Pengaturan di luar batas ditolak', $w->post('/admin/pengaturan?grup=fee', ['hold_days' => '0'] + $ok, '/admin/pengaturan')->status === 422 && $w->post('/admin/pengaturan?grup=fee', ['auto_credit' => '2'] + $ok, '/admin/pengaturan')->status === 422);
-    $check('Pengaturan tersimpan', $w->post('/admin/pengaturan?grup=fee', $ok, '/admin/pengaturan')->status === 303 && $db->query("SELECT setting_value FROM settings WHERE setting_key = 'min_withdrawal'")->fetchColumn() === '75000');
+    $check('Pengaturan tersimpan', $w->post('/admin/pengaturan?grup=fee', $ok, '/admin/pengaturan')->status === 303 && $db->query("SELECT setting_value FROM settings WHERE setting_key = 'hold_days'")->fetchColumn() === '5');
+    $wd = ['withdraw_open' => '1', 'payout_ewallet' => '1', 'payout_bank' => '1', 'min_withdrawal' => '75000', 'max_withdrawal' => '0', 'withdraw_daily' => '0', 'withdraw_need_refresh' => '1', 'withdraw_eta' => '1 sampai 3 jam', 'withdraw_info' => ''];
+    $check('Penarikan tanpa tujuan ditolak', $w->post('/admin/pengaturan?grup=penarikan', ['payout_ewallet' => '0', 'payout_bank' => '0'] + $wd, '/admin/pengaturan')->status === 422);
+    $check('Maksimum di bawah minimum ditolak', $w->post('/admin/pengaturan?grup=penarikan', ['max_withdrawal' => '20000'] + $wd, '/admin/pengaturan')->status === 422);
+    $check('Aturan penarikan tersimpan', $w->post('/admin/pengaturan?grup=penarikan', $wd, '/admin/pengaturan')->status === 303 && $db->query("SELECT setting_value FROM settings WHERE setting_key = 'min_withdrawal'")->fetchColumn() === '75000');
+    // Metode pencairan
+    $check('Halaman metode pencairan', $w->get('/admin/pencairan')->status === 200 && str_contains($w->body, 'GoPay') && str_contains($w->body, 'Bank Jago'));
+    $code = strtoupper("Tes$run");
+    $new = ['tindakan' => 'simpan', 'kode' => '', 'nama' => "Tes $run", 'kind' => 'ewallet', 'enabled' => '1', 'color' => '#112233'];
+    $check('Warna rusak ditolak', $w->post('/admin/pencairan', ['color' => 'red'] + $new, '/admin/pencairan')->status === 422);
+    $check('Tambah e-wallet', $w->post('/admin/pencairan', $new, '/admin/pencairan')->status === 303 && $db->query("SELECT kind FROM payout_providers WHERE code = '$code'")->fetchColumn() === 'ewallet');
+    $check('Nama kembar ditolak', $w->post('/admin/pencairan', $new, '/admin/pencairan')->status === 422);
+    $check('Nonaktifkan e-wallet', $w->post('/admin/pencairan', ['tindakan' => 'status', 'kode' => $code, 'nilai' => '0'], '/admin/pencairan')->status === 303 && $db->query("SELECT enabled FROM payout_providers WHERE code = '$code'")->fetchColumn() === 0);
+    $check('Ubah jadi bank', $w->post('/admin/pencairan', ['kode' => $code, 'kind' => 'bank'] + $new, '/admin/pencairan')->status === 303 && $db->query("SELECT kind FROM payout_providers WHERE code = '$code'")->fetchColumn() === 'bank');
+    $check('Tutup bank', $w->post('/admin/pencairan', ['tindakan' => 'jenis', 'jenis' => 'bank', 'nilai' => '0'], '/admin/pencairan')->status === 303 && $db->query("SELECT setting_value FROM settings WHERE setting_key = 'payout_bank'")->fetchColumn() === '0');
+    $check('Tidak bisa tutup keduanya', $w->post('/admin/pencairan', ['tindakan' => 'jenis', 'jenis' => 'ewallet', 'nilai' => '0'], '/admin/pencairan')->status === 422);
+    $w->post('/admin/pencairan', ['tindakan' => 'jenis', 'jenis' => 'bank', 'nilai' => '1'], '/admin/pencairan');
+    $check('Kode tidak dikenal 404', $w->post('/admin/pencairan', ['tindakan' => 'status', 'kode' => 'NOPE', 'nilai' => '1'], '/admin/pencairan')->status === 404);
+    $check('Hapus e-wallet', $w->post('/admin/pencairan', ['tindakan' => 'hapus', 'kode' => $code], '/admin/pencairan')->status === 303 && !$db->query("SELECT 1 FROM payout_providers WHERE code = '$code'")->fetchColumn());
+    $check('Freelancer ditolak metode pencairan', $f->get('/admin/pencairan')->status === 303 && $f->post('/admin/pencairan', ['tindakan' => 'jenis', 'jenis' => 'bank', 'nilai' => '0'], '/profil')->status === 403);
     $db->exec('UPDATE scrape_state SET failures = 7, open_until = ' . (time() + 500) . ' WHERE id = 1');
     $check('Scraper dijeda terlihat', str_contains($w->get('/admin/scraper')->body, 'Dijeda') && str_contains($w->get('/admin')->body, 'Scraper dijeda'));
     $check('Jeda bisa dibuka', $w->post('/admin/scraper', [], '/admin/scraper')->status === 303 && (int) $db->query('SELECT open_until FROM scrape_state WHERE id = 1')->fetchColumn() === 0);
@@ -247,6 +266,12 @@ try {
     $check('Massal tanpa pilihan ditolak', $w->post('/admin/utas', ['keputusan' => 'setujui'], '/admin/utas')->status === 422);
     $check('Massal tolak tanpa alasan ditolak', $w->post('/admin/utas', ['keputusan' => 'tolak', 'ids' => [$subs[0]]], '/admin/utas')->status === 422 && $state2($subs[0]) === 'pending');
     $check('Massal menyetujui pilihan saja', $w->post('/admin/utas', ['keputusan' => 'setujui', 'ids' => [$subs[0], $subs[1], 'x']], '/admin/utas')->status === 303 && $state2($subs[0]) === 'approved' && $state2($subs[2]) === 'pending');
+    // Gagal menolak karena alasan kosong: daftar tetap di tab status utas itu, tidak tercampur.
+    $form = static fn (int $id): string => "action=\"/admin/utas/$id\"";
+    $r = $w->post("/admin/utas/{$subs[2]}", ['keputusan' => 'tolak', 'alasan' => ''], '/admin/utas');
+    $check('Tolak tanpa alasan tetap di tab menunggu', $r->status === 422 && str_contains($r->body, $form($subs[2])) && !str_contains($r->body, $form($subs[0])));
+    $r = $w->post("/admin/utas/{$subs[0]}", ['keputusan' => 'tolak', 'alasan' => ''], '/admin/utas?status=approved');
+    $check('Tolak tanpa alasan tetap di tab disetujui', $r->status === 422 && str_contains($r->body, $form($subs[0])) && !str_contains($r->body, $form($subs[2])) && $state2($subs[0]) === 'approved');
     $check('Massal tidak mengubah yang sudah diputus', $w->post('/admin/utas', ['keputusan' => 'tolak', 'alasan' => 'uji', 'ids' => [$subs[0], $subs[2]]], '/admin/utas')->status === 303 && $state2($subs[0]) === 'approved' && $state2($subs[2]) === 'rejected');
     $db->exec('DELETE FROM submissions WHERE id IN (' . implode(',', $subs) . ')');
     $check('Jeda dan lanjut campaign', $w->post("/admin/campaign/$campaign/status", ['tindakan' => 'jeda'], '/admin/pengaturan')->status === 303 && Campaign::find($campaign)['status'] === 'paused'
@@ -276,6 +301,7 @@ try {
     $w->post('/admin/masuk', ['email' => "adm-6-$run@example.test", 'password' => $password], '/admin/masuk');
     $check('Keputusan klik tanpa alasan ditolak', $w->post("/admin/akun/$p0", ['keputusan' => 'terima', 'alasan' => ''], '/admin/pengaturan')->status === 422);
 } finally {
+    $db->exec("DELETE FROM payout_providers WHERE code = '" . strtoupper("Tes$run") . "'");
     $clear();
     $db->exec('DELETE FROM settings');
     foreach ($settings as $k => $x) $db->prepare('INSERT INTO settings VALUES (?, ?)')->execute([$k, $x]);

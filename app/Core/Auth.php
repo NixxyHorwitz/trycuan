@@ -7,9 +7,6 @@ use App\Models\User;
 
 final class Auth
 {
-    // Batas tanpa aktivitas, dalam detik.
-    private const IDLE = ['admin' => 7200, 'freelancer' => 86400];
-    public const REMEMBER = 30 * 86400;
 
     private static array|false|null $user = null;
 
@@ -21,7 +18,7 @@ final class Auth
             // Dicek tiap request: blokir atau ganti password langsung memutus sesi lain.
             $valid = $user && $user['status'] === 'active' && (int) $user['session_version'] === ($_SESSION['sv'] ?? 0)
                 && $user['role'] === Area::role()
-                && ($_SESSION['seen'] ?? 0) > time() - (empty($_SESSION['remember']) ? self::IDLE[$user['role']] : self::REMEMBER);
+                && ($_SESSION['seen'] ?? 0) > time() - Session::ttl();
             if ($id && !$valid) unset($_SESSION['uid'], $_SESSION['sv']);
             if ($valid) $_SESSION['seen'] = time();
             self::$user = $valid ? $user : false;
@@ -33,13 +30,13 @@ final class Auth
     {
         $remember ??= !empty($_SESSION['remember']);
         session_regenerate_id(true);
-        // "Tetap masuk" hanya untuk freelancer; sesi admin selalu pendek.
-        $_SESSION['remember'] = $remember = $remember && $user['role'] === 'freelancer';
-        if ($remember) Session::persist(self::REMEMBER);
-        unset($_SESSION['csrf'], $_SESSION['device_day']);
+        // "Tetap masuk" hanya untuk freelancer; admin selalu memakai batas tanpa aktivitas dari pengaturan.
+        $_SESSION['remember'] = $remember && $user['role'] === 'freelancer';
+        unset($_SESSION['csrf'], $_SESSION['device_day'], $_SESSION['cookie_until']);
         $_SESSION['uid'] = (int) $user['id'];
         $_SESSION['seen'] = $_SESSION['login_at'] = time();
         $_SESSION['sv'] = (int) $user['session_version'];
+        if (Session::lasting()) Session::persist(Session::ttl());
         self::$user = null;
     }
 

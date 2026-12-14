@@ -38,7 +38,8 @@ $field = static function (string $key, string $label, string $type, array $more 
       <?php if (!$posts): ?><p class="hint p-5">Belum ada utas. Buat lewat form di bawah.</p><?php endif ?>
       <ul class="demo-posts"><?php foreach ($posts as $p): $url = 'https://www.threads.com/@' . $current['username'] . '/post/' . $p['code']; $pid = (int) $p['id']; ?>
         <li>
-          <div class="row"><p class="line-clamp-2 font-medium"><?= e($p['text']) ?></p><span class="pill<?= $p['removed'] ? ' warn' : ' good' ?>"><?= $p['removed'] ? 'Dihapus' : 'Tayang' ?></span></div>
+          <div class="row"><p class="line-clamp-2 font-medium"><?= e($p['text']) ?></p><span class="tags flex-none"><?php if ($current['link_at'] && strtotime($p['posted_at']) < strtotime($current['link_at'])): ?><span class="pill warn" title="Diposting sebelum link terdeteksi">Akan ditolak</span><?php endif ?><span class="pill<?= $p['removed'] ? ' warn' : ' good' ?>"><?= $p['removed'] ? 'Dihapus' : 'Tayang' ?></span></span></div>
+          <?php if ($current['link_at'] && strtotime($p['posted_at']) < strtotime($current['link_at'])): ?><p class="hint">Diposting <?= e(date('d/m H:i', strtotime($p['posted_at']))) ?>, sebelum link terdeteksi <?= e(date('d/m H:i', strtotime($current['link_at']))) ?>. Buat utas baru supaya bisa dikirim.</p><?php endif ?>
           <div class="copy-box mt-2"><div class="row"><span>Link utas</span><button class="text-btn" type="button" data-copy="demo-<?= $pid ?>"><?= icon('copy') ?>Salin</button></div><pre id="demo-<?= $pid ?>"><?= e($url) ?></pre></div>
           <dl class="fee-facts mt-3">
             <div><dt><?= icon('eye') ?>Views sekarang</dt><dd><?= $p['hide_views'] ? 'Disembunyikan' : angka($p['views_now']) ?></dd></div>

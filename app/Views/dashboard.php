@@ -35,6 +35,10 @@ $now = array_search(false, array_column($steps, 2), true);
     </dl>
   </div>
   <div>
+    <?php if ($done === count($steps)): ?>
+    <div class="eyebrow-row"><p class="eyebrow">Langkah awal</p><b>Selesai</b></div>
+    <ol class="step-list"><li class="now"><a href="<?= $campaign ? '/campaign/' . (int) $campaign['id'] : '/campaign' ?>"><span class="num"><?= icon('check') ?></span><span class="txt"><strong>Akun siap. Lanjut posting utas</strong><span>Semakin banyak views, semakin besar fee</span></span><?= icon('chevron') ?></a></li></ol>
+    <?php else: ?>
     <div class="eyebrow-row"><p class="eyebrow">Mulai dari sini</p><b><?= $done ?> dari <?= count($steps) ?></b></div>
     <div class="steps-bar"><i data-width="<?= round($done / count($steps) * 100) ?>"></i></div>
     <ol class="step-list fold">
@@ -43,9 +47,12 @@ $now = array_search(false, array_column($steps, 2), true);
       <?php else: ?><a href="<?= $href ?>"><span class="num"><?= $ok ? icon('check') : $i + 1 ?></span><span class="txt"><strong><?= e($title) ?></strong><span><?= e($text) ?></span></span><?= icon('chevron') ?></a><?php endif ?></li>
       <?php endforeach ?>
     </ol>
-    <?php if ($done && $done < count($steps)): ?><button class="steps-more" type="button" data-steps-more aria-expanded="false"><span data-closed>Lihat <?= $done ?> langkah selesai</span><span data-opened hidden>Sembunyikan langkah selesai</span><?= icon('down') ?></button><?php endif ?>
+    <?php if ($done): ?><button class="steps-more" type="button" data-steps-more aria-expanded="false"><span data-closed>Lihat <?= $done ?> langkah selesai</span><span data-opened hidden>Sembunyikan langkah selesai</span><?= icon('down') ?></button><?php endif ?>
+    <?php endif ?>
   </div>
 </section>
+<?php require ROOT . '/app/Views/partials/claim_cta.php' ?>
+<?php if ($flow['estimate'] > 0): ?><div class="gap"><?php $compact = true; require ROOT . '/app/Views/partials/fee_flow.php' ?></div><?php endif ?>
 <?php if (count($running) > 1): ?><div class="chips gap mb-0!"><?php foreach ($running as $c): ?><a class="chip" href="/dashboard?campaign=<?= (int) $c['id'] ?>" data-turbo-action="replace"<?= $campaign && (int) $c['id'] === (int) $campaign['id'] ? ' aria-current="true"' : '' ?>><?= e($c['title']) ?></a><?php endforeach ?></div><?php endif ?>
 <div class="work gap">
   <div class="stack">
@@ -65,7 +72,7 @@ $now = array_search(false, array_column($steps, 2), true);
     </section>
     <?php endif ?>
   </div>
-  <div class="stack">
+  <div class="stack<?= $posts ? ' sm-hide' : '' ?>">
     <section class="card flush">
       <div class="card-head"><div class="head"><span class="tile blue"><?= icon('book') ?></span><div><h2>Cara kerja</h2><p>Tiga langkah</p></div></div></div>
       <ol class="how">
@@ -73,7 +80,7 @@ $now = array_search(false, array_column($steps, 2), true);
         <li><span class="ico"><?= icon('eye') ?></span><div><strong>Views dihitung</strong><p>Dibaca otomatis, atau setor screenshot insight bila belum muncul.</p></div></li>
         <li><span class="ico"><?= icon('wallet') ?></span><div><strong>Fee masuk saldo</strong><p>Setiap 1.000 views dibayar setelah pemeriksaan, lalu bisa ditarik.</p></div></li>
       </ol>
-      <div class="card-foot"><a class="more" href="/panduan">Buka panduan<?= icon('chevron') ?></a></div>
+      <div class="card-foot flex gap-4"><a class="more" href="/tutorial">Tutorial bergambar<?= icon('chevron') ?></a><a class="more" href="/panduan">Panduan<?= icon('chevron') ?></a></div>
     </section>
   </div>
 </div>

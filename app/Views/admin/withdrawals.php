@@ -14,7 +14,7 @@
   <p><strong><?= e($w['name']) ?></strong><?= $w['username'] ? ' @' . e($w['username']) : '' ?></p>
   <p class="hint">Diajukan <?= e(date('d/m/Y H:i', strtotime($w['created_at']))) ?> WIB</p>
   <dl class="facts gap">
-    <div><dt>Tujuan</dt><dd><?= e(PayoutMethod::PROVIDERS[$w['provider']] ?? $w['provider']) ?></dd></div>
+    <div><dt>Tujuan</dt><dd class="flex items-center gap-2"><?php $provider = $w['provider']; $size = 'sm'; require ROOT . '/app/Views/partials/wallet_logo.php'; unset($size) ?><?= e(App\Models\PayoutProvider::name($w['provider'])) ?></dd></div>
     <div><dt>Nomor</dt><dd><output id="rek-<?= $id ?>"><?= e($w['status'] === 'pending' ? Crypto::decrypt($w['account_enc']) : PayoutMethod::masked($w)) ?></output><?php if ($w['status'] === 'pending'): ?> <button class="hint underline" type="button" data-copy="rek-<?= $id ?>">Salin</button><?php endif ?></dd></div>
     <div><dt>Nama</dt><dd><?= e($w['account_name']) ?></dd></div>
   </dl>

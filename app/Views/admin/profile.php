@@ -6,7 +6,7 @@
   </div></section>
   <section class="card setting-block"><div><h2>Password baru</h2><p class="hint">Kosongkan bila tidak diganti. Minimal 12 karakter.</p></div><div class="stack">
   <?php
-  (function () use ($errors) { $key = 'password'; $label = 'Password baru'; $type = 'password'; $auto = 'new-password'; $error = $errors['password'] ?? null; $strong = App\Core\PasswordPolicy::ADMIN_MIN; $again = 'password_again'; $optional = true; $attrs = 'maxlength="72"'; require ROOT . '/app/Views/partials/field.php'; })();
+  (function () use ($errors) { $key = 'password'; $label = 'Password baru'; $type = 'password'; $auto = 'new-password'; $error = $errors['password'] ?? null; $strong = App\Core\PasswordPolicy::adminMin(); $again = 'password_again'; $optional = true; $attrs = 'maxlength="72"'; require ROOT . '/app/Views/partials/field.php'; })();
   (function () use ($errors) { $key = 'password_again'; $label = 'Ulangi password baru'; $type = 'password'; $auto = 'new-password'; $error = $errors['password_again'] ?? null; $match = 'password'; $optional = true; $attrs = 'maxlength="72"'; require ROOT . '/app/Views/partials/field.php'; })();
   (function () use ($errors) { $key = 'konfirmasi'; $label = 'Password saat ini'; $type = 'password'; $auto = 'current-password'; $error = $errors['konfirmasi'] ?? null; $hint = 'Hanya untuk mengganti password.'; $optional = true; $attrs = ''; require ROOT . '/app/Views/partials/field.php'; })();
   ?>

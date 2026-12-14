@@ -19,7 +19,7 @@ function csrf_field(): string
 
 function redirect(string $path): never
 {
-    header('Location: ' . $path, true, 303);
+    header('Location: ' . App\Core\AdminPath::outward($path), true, 303);
     exit;
 }
 
@@ -86,7 +86,7 @@ function avatar_of(int|string|null $userId, string $name = '?'): string
 function brand(string $label = ''): string
 {
     $logo = App\Services\SiteImage::url(setting('site_logo'));
-    return ($logo ? '<img class="mark" src="' . e($logo) . '" alt="" width="36" height="36">' : '<span class="mark">' . icon('trend') . '</span>') . '<span class="brand-name">' . e(setting('site_name')) . '</span>' . ($label ? '<small>' . e($label) . '</small>' : '');
+    return '<img class="mark" src="' . e($logo ?: asset('favicon.svg')) . '" alt="" width="36" height="36">' . '<span class="brand-name">' . e(setting('site_name')) . '</span>' . ($label ? '<small>' . e($label) . '</small>' : '');
 }
 
 function setting(string $key): string

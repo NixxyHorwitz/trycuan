@@ -15,7 +15,7 @@ use App\Services\CampaignForm;
 
 final class CampaignController
 {
-    private const FIELDS = ['title', 'brief', 'destination_url', 'required', 'banned', 'min_length', 'rate_per_1k', 'cap_per_account', 'target_countries', 'budget', 'starts_at', 'ends_at', 'status'];
+    private const FIELDS = ['title', 'brief', 'destination_url', 'required', 'banned', 'min_length', 'rate_per_1k', 'cap_per_account', 'target_countries', 'budget', 'starts_at', 'ends_at', 'status', 'early_claim', 'early_claim_min', 'early_claim_gap'];
 
     public function index(): void
     {

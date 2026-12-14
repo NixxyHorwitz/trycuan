@@ -23,8 +23,8 @@ if ($hasAccounts) unset($statuses['draft']);
   <?php
   $field('required', 'Wajib dimuat', 'textarea', ['hint' => 'Satu per baris: kata, #topik, atau @akun.', 'attrs' => 'rows="3"', 'optional' => true]);
   $field('banned', 'Dilarang dimuat', 'textarea', ['hint' => 'Satu per baris.', 'attrs' => 'rows="3"', 'optional' => true]);
-  $field('rate_per_1k', 'Fee per 1.000 views', 'text', ['money' => true, 'attrs' => 'data-minimum="1" inputmode="numeric"'] + ($hasAccounts ? ['hint' => 'Perubahan hanya untuk akun yang baru ikut.'] : []));
-  $field('cap_per_account', 'Maksimum per akun', 'text', ['money' => true, 'attrs' => 'data-minimum="1" inputmode="numeric"'] + ($hasAccounts ? ['hint' => 'Perubahan hanya untuk akun yang baru ikut.'] : []));
+  $field('rate_per_1k', 'Fee per 1.000 views', 'text', ['money' => true, 'attrs' => 'data-minimum="1" inputmode="numeric"', 'hint' => ($hasAccounts ? 'Perubahan hanya untuk akun yang baru ikut. ' : '') . 'Umumnya Rp3.000 sampai Rp10.000. Jaga di bawah sepertiga biaya iklan per 1.000 tayangan supaya tetap untung bagi brand.']);
+  $field('cap_per_account', 'Maksimum per akun', 'text', ['money' => true, 'attrs' => 'data-minimum="1" inputmode="numeric"', 'hint' => ($hasAccounts ? 'Perubahan hanya untuk akun yang baru ikut. ' : '') . 'Misalnya 50 kali fee per 1.000 views, setara 50.000 views.']);
   $field('budget', 'Anggaran campaign', 'text', ['money' => true, 'attrs' => 'data-minimum="1" inputmode="numeric"']);
   $field('target_countries', 'Negara target', 'text', ['hint' => 'Kode dua huruf, pisahkan dengan koma.', 'attrs' => 'maxlength="60"']);
   $field('min_length', 'Panjang teks minimum', 'number', ['attrs' => 'min="0" max="500" step="1" inputmode="numeric"']);
@@ -32,6 +32,17 @@ if ($hasAccounts) unset($statuses['draft']);
   $field('ends_at', 'Selesai (WIB)', 'datetime-local');
   ?>
   </div>
+  <fieldset class="claim-set">
+    <legend>Klaim awal</legend>
+    <p class="hint">Freelancer boleh mencairkan semua fee yang sudah terhitung kapan saja tanpa menunggu masa tahan, dan bisa klaim lagi saat views bertambah. Setelah masa tahan, kunci fee klaim awal di Pencairan fee. Fee klaim awal yang belum dikunci ditarik kembali dari saldo bila utasnya hilang atau ditolak.</p>
+    <div class="pair">
+    <?php
+    $field('early_claim', 'Buka klaim awal', 'select', ['options' => ['0' => 'Tidak', '1' => 'Ya']]);
+    $field('early_claim_min', 'Minimal sekali klaim', 'text', ['money' => true, 'attrs' => 'data-minimum="1000" inputmode="numeric"']);
+    $field('early_claim_gap', 'Jeda antar klaim (jam)', 'number', ['attrs' => 'min="1" max="720" step="1" inputmode="numeric"']);
+    ?>
+    </div>
+  </fieldset>
   <?php
   $field('status', 'Status', 'select', ['options' => $statuses, 'hint' => 'Draf tidak terlihat freelancer.']);
   ?>

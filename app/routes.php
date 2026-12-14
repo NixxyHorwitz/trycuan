@@ -13,7 +13,9 @@ use App\Controllers\Admin\SiteController;
 use App\Controllers\Admin\InsightController as AdminInsightController;
 use App\Controllers\Admin\OverviewController;
 use App\Controllers\Admin\PayoutController;
+use App\Controllers\Admin\ProviderController;
 use App\Controllers\Admin\ReviewController;
+use App\Controllers\Admin\SessionController;
 use App\Controllers\Admin\SystemController;
 use App\Controllers\Admin\TeamController;
 use App\Controllers\Admin\UserController;
@@ -33,12 +35,14 @@ use App\Controllers\RefreshController;
 use App\Controllers\ResetController;
 use App\Controllers\SeoController;
 use App\Controllers\StatsController;
+use App\Controllers\ViewsController;
 use App\Core\Router;
 
 return static function (Router $r): void {
     $r->add('GET', '/', [HomeController::class, 'index']);
     $r->add('GET', '/privasi', [HomeController::class, 'privacy']);
     $r->add('GET', '/panduan', [HomeController::class, 'guide']);
+    $r->add('GET', '/tutorial', [HomeController::class, 'tutorial']);
     $r->add('GET', '/program', [HomeController::class, 'programs']);
     $r->add('GET', '/program/{id}', [HomeController::class, 'program']);
     $r->add('GET', '/robots.txt', [SeoController::class, 'robots']);
@@ -47,7 +51,9 @@ return static function (Router $r): void {
     $r->add('GET', '/masuk/google', [GoogleController::class, 'start']);
     $r->add('GET', '/masuk/google/selesai', [GoogleController::class, 'finish']);
     $r->add('GET', '/utas', [PostController::class, 'index'], 'auth');
+    $r->add('POST', '/utas/kabar', [PostController::class, 'dismissNews'], 'auth');
     $r->add('GET', '/insight', [StatsController::class, 'index'], 'auth');
+    $r->add('GET', '/views', [ViewsController::class, 'index'], 'auth');
     $r->add('GET', '/insight/langsung', [StatsController::class, 'live'], 'auth');
     $r->add('GET', '/campaign/{id}/panduan', [DocController::class, 'show'], 'auth');
     $r->add('GET', '/materi/{id}', [DocController::class, 'file'], 'auth');
@@ -75,6 +81,7 @@ return static function (Router $r): void {
     $r->add('POST', '/saldo/rekening', [BalanceController::class, 'method'], 'auth');
     $r->add('GET', '/saldo/tarik', [BalanceController::class, 'index'], 'auth');
     $r->add('POST', '/saldo/tarik', [BalanceController::class, 'withdraw'], 'auth');
+    $r->add('POST', '/saldo/klaim', [BalanceController::class, 'claim'], 'auth');
     $r->add('GET', '/penarikan/{id}/bukti', [BalanceController::class, 'proof'], 'auth');
     $r->add('POST', '/segarkan', [RefreshController::class, 'account'], 'auth');
     $r->add('POST', '/utas/{id}/segarkan', [RefreshController::class, 'post'], 'auth');
@@ -102,6 +109,8 @@ return static function (Router $r): void {
     $r->add('POST', '/admin/masuk', [AdminAuthController::class, 'login'], 'guest');
     $r->add('POST', '/admin/keluar', [AdminAuthController::class, 'logout'], 'admin');
     $r->add('GET', '/admin/cari', [TeamController::class, 'search'], 'admin');
+    $r->add('GET', '/admin/sesi', [SessionController::class, 'index'], 'admin');
+    $r->add('POST', '/admin/sesi', [SessionController::class, 'action'], 'admin');
     $r->add('GET', '/admin/tim', [TeamController::class, 'index'], 'admin');
     $r->add('POST', '/admin/tim', [TeamController::class, 'create'], 'admin');
     $r->add('GET', '/admin/tim/{id}', [TeamController::class, 'index'], 'admin');
@@ -135,10 +144,13 @@ return static function (Router $r): void {
     $r->add('GET', '/admin/penarikan/{id}', [PayoutController::class, 'withdrawals'], 'admin');
     $r->add('POST', '/admin/penarikan/{id}', [PayoutController::class, 'process'], 'admin');
     $r->add('GET', '/admin/penarikan/{id}/bukti', [PayoutController::class, 'proof'], 'admin');
+    $r->add('GET', '/admin/pencairan', [ProviderController::class, 'index'], 'admin');
+    $r->add('POST', '/admin/pencairan', [ProviderController::class, 'action'], 'admin');
     $r->add('GET', '/admin/penarikan/ekspor', [PayoutController::class, 'export'], 'admin');
     $r->add('GET', '/admin/akun/{id}', [AdminAccountController::class, 'detail'], 'admin');
     $r->add('POST', '/admin/akun/{id}', [AdminAccountController::class, 'clicks'], 'admin');
     $r->add('GET', '/admin/user', [UserController::class, 'index'], 'admin');
+    $r->add('POST', '/admin/user', [UserController::class, 'bulk'], 'admin');
     $r->add('GET', '/admin/user/ekspor', [UserController::class, 'export'], 'admin');
     $r->add('GET', '/admin/user/{id}', [UserController::class, 'detail'], 'admin');
     $r->add('POST', '/admin/user/{id}', [UserController::class, 'action'], 'admin');

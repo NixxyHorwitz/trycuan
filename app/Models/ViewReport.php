@@ -30,6 +30,13 @@ final class ViewReport
         return $st->fetchAll();
     }
 
+    public static function forAccount(int $accountId): array
+    {
+        $st = Database::pdo()->prepare('SELECT r.*, s.excerpt FROM view_reports r JOIN submissions s ON s.id = r.submission_id JOIN participations p ON p.id = s.participation_id WHERE p.account_id = ? ORDER BY r.id DESC LIMIT 20');
+        $st->execute([$accountId]);
+        return $st->fetchAll();
+    }
+
     public static function forReview(string $status): array
     {
         $st = Database::pdo()->prepare("SELECT r.*, s.excerpt, s.post_code, s.views, s.view_source, s.status AS post_status, s.missing_at, a.username, a.user_id, c.title, p.id AS participation_id

@@ -33,6 +33,10 @@ final class PayoutController
                     FeeCredit::approve($id, (int) post('nominal'), $admin);
                     Session::flash('Fee masuk ke saldo freelancer.');
                     break;
+                case 'paksa':
+                    FeeCredit::force($id, (int) post('paksa_nominal'), $admin, $reason);
+                    Session::flash('Fee di-acc paksa dan masuk ke saldo freelancer.');
+                    break;
                 case 'tolak':
                     if ($reason === '') throw new PayoutException('Isi alasan, 3 sampai 300 karakter.');
                     FeeCredit::setTrust($id, 'rejected', $admin, $reason);
@@ -95,7 +99,7 @@ final class PayoutController
         $rows = Withdrawal::forAdmin('', 5000);
         Audit::add((int) Auth::user()['id'], 'withdrawal.exported', 'withdrawals', ['rows' => count($rows)]);
         Csv::send('penarikan', ['ID', 'Nama', 'Threads', 'Nominal', 'Tujuan', 'Nomor', 'Pemilik', 'Status', 'Diajukan', 'Diproses', 'Alasan'], array_map(static fn (array $w): array => [
-            $w['id'], $w['name'], $w['username'], $w['amount'], PayoutMethod::PROVIDERS[$w['provider']] ?? $w['provider'], PayoutMethod::masked($w), $w['account_name'], $w['status'], $w['created_at'], $w['processed_at'], $w['reason'],
+            $w['id'], $w['name'], $w['username'], $w['amount'], \App\Models\PayoutProvider::name($w['provider']), PayoutMethod::masked($w), $w['account_name'], $w['status'], $w['created_at'], $w['processed_at'], $w['reason'],
         ], $rows));
     }
 

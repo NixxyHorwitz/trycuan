@@ -34,6 +34,8 @@ final class InsightController
     {
         [$account, $campaign, $part] = $this->context($id);
         $old = ['url' => mb_substr(trim(post('url')), 0, 500), 'views' => (string) preg_replace('/\D/', '', post('views'))];
+        $picked = ctype_digit(post('utas')) ? Submission::owned((int) post('utas'), (int) $account['id']) : null;
+        if ($picked && (int) $picked['participation_id'] === (int) $part['id']) $old['url'] = "https://www.threads.com/@{$account['username']}/post/{$picked['post_code']}";
         $errors = [];
         if (!ViewReports::open($campaign)) {
             $errors['form'] = 'Campaign ini tidak sedang menerima setoran views.';
@@ -49,12 +51,17 @@ final class InsightController
                 $errors['url'] = PostLink::failure($error);
             }
         }
+        $back = post('kembali') === 'views';
         if ($errors) {
+            if ($back) {
+                $_SESSION['views_form'] = ['error' => implode(' ', $errors), 'utas' => (int) post('utas'), 'views' => $old['views']];
+                redirect('/views#utas-' . (int) post('utas'));
+            }
             $this->show($campaign, $part, $errors, $old);
             return;
         }
-        Session::flash('Setoran views diterima dan menunggu tinjauan admin.');
-        redirect("/campaign/$id/setor");
+        Session::flash('Screenshot terkirim. Views bertambah setelah disetujui admin.');
+        redirect($back ? '/views' : "/campaign/$id/setor");
     }
 
     public function proof(int $id): void

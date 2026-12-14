@@ -7,7 +7,8 @@ use App\Core\Database;
 
 final class Campaign
 {
-    private const FIELDS = ['title', 'brief', 'destination_url', 'rules_json', 'rate_per_1k', 'cap_per_account', 'target_countries', 'budget', 'starts_at', 'ends_at', 'status'];
+    private const FIELDS = ['title', 'brief', 'destination_url', 'rules_json', 'rate_per_1k', 'cap_per_account', 'target_countries', 'budget', 'starts_at', 'ends_at', 'status',
+        'early_claim', 'early_claim_min', 'early_claim_gap'];
 
     public static function find(int $id, bool $lock = false): ?array
     {
@@ -92,6 +93,8 @@ final class Campaign
 
     private static function values(array $data): array
     {
+        // Klaim awal tidak wajib diisi pemanggil lama: bawaannya tertutup.
+        $data += ['early_claim' => 0, 'early_claim_min' => 10000, 'early_claim_gap' => 24];
         return array_map(static fn (string $field) => $data[$field], self::FIELDS);
     }
 }

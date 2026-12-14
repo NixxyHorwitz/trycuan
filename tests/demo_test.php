@@ -60,7 +60,8 @@ try {
     $account = ThreadsAccount::forUser($ids['t']);
     $check('Verifikasi lewat bio demo', $account !== null && $account['threads_pk'] === $demo['threads_pk']);
     $t->post("/campaign/$campaign/ikut", [], "/campaign/$campaign");
-    $t->post('/akun-threads/link', [], '/akun-threads');
+    $back = $t->post('/akun-threads/link', ['campaign' => (string) $campaign], "/akun-threads?campaign=$campaign");
+    $check('Cek link dari campaign kembali ke campaign', $back->status === 303 && str_contains($back->headers, "Location: /campaign/$campaign"));
     $check('Ikut campaign dan link terdeteksi', Participation::find((int) $account['id'], $campaign) !== null && App\Models\ShortLink::forAccount((int) $account['id'])['link_verified_at'] !== null);
 
     // Utas demo dikirim sebagai tester.
@@ -69,7 +70,11 @@ try {
     $post = DemoThreads::posts($demoId)[0];
     $url = "https://www.threads.com/@demo.tes$run/post/{$post['code']}";
     $check('Link utas tampil di admin', str_contains($admin->get("/admin/threads-demo?akun=$demoId")->body, $post['code']));
-    $check('Tester mengirim utas demo', $t->post("/campaign/$campaign/utas", ['url' => $url], "/campaign/$campaign")->status === 303);
+    $bad = $t->post("/campaign/$campaign/utas", ['url' => 'https://www.threads.com/@demo.tes/post/AAAAAAAB', 'kembali' => 'utas'], '/utas');
+    $check('Gagal dari halaman Utas kembali dengan pesan', $bad->status === 303 && str_contains($bad->headers, '/utas#kirim') && str_contains($t->get('/utas')->body, 'notice bad') && !str_contains($t->get('/utas')->body, 'notice bad'));
+    sleep(5);
+    $ok = $t->post("/campaign/$campaign/utas", ['url' => $url, 'kembali' => 'utas'], '/utas');
+    $check('Tester mengirim utas dari halaman Utas', $ok->status === 303 && str_contains($ok->headers, 'Location: /utas') && str_contains($t->get('/utas')->body, $post['code']));
     $sub = $db->query("SELECT s.* FROM submissions s JOIN participations p ON p.id = s.participation_id WHERE p.campaign_id = $campaign")->fetch();
     $check('Views awal terbaca', $sub && (int) $sub['views'] === 1200 && (int) $sub['likes'] === 48);
 
@@ -87,7 +92,7 @@ try {
     $db->exec("UPDATE demo_posts SET growth_per_hour = 1000, started_at = NOW() - INTERVAL 2 HOUR WHERE id = {$post['id']}");
     $check('Views tumbuh per jam', $refresh() === 'ok' && (int) Submission::find((int) $sub['id'])['views'] === 6200);
     $admin->post("/admin/threads-demo/utas/{$post['id']}", ['tindakan' => 'sembunyikan'], '/admin/threads-demo');
-    $check('Views disembunyikan tidak dianggap nol', $refresh() === 'failed' && (int) Submission::find((int) $sub['id'])['views'] === 6200);
+    $check('Views disembunyikan tidak dianggap nol', $refresh() === 'ok' && (int) Submission::find((int) $sub['id'])['views'] === 6200);
     $admin->post("/admin/threads-demo/utas/{$post['id']}", ['tindakan' => 'hapus'], '/admin/threads-demo');
     $check('Utas dihapus terdeteksi hilang', $refresh() === 'missing' && Submission::find((int) $sub['id'])['missing_at'] !== null);
     $error = '';

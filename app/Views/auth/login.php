@@ -12,7 +12,7 @@
     (function () use ($errors, $old) { $key = 'email'; $label = 'Email'; $type = 'email'; $auto = 'username'; $value = $old['email'] ?? ''; $error = null; $attrs = 'placeholder="nama@gmail.com" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="190"'; require ROOT . '/app/Views/partials/field.php'; })();
     (function () use ($errors, $old) { $key = 'password'; $label = 'Password'; $type = 'password'; $auto = 'current-password'; $error = null; $attrs = 'placeholder="Password kamu"'; require ROOT . '/app/Views/partials/field.php'; })();
     ?>
-    <div class="row text-[13px]"><label class="check items-center"><input type="checkbox" name="remember" value="1"<?= !empty($old['remember']) ? ' checked' : '' ?>>Tetap masuk 30 hari</label><a href="/lupa-password">Lupa password?</a></div>
+    <div class="row text-[13px]"><label class="check items-center"><input type="checkbox" name="remember" value="1"<?= !isset($old['email']) || !empty($old['remember']) ? ' checked' : '' ?>>Tetap masuk <?= (int) setting('session_remember_days') ?> hari</label><a href="/lupa-password">Lupa password?</a></div>
     <button class="btn primary large block" type="submit"><span>Masuk</span></button>
   </form>
 </section>

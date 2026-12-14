@@ -29,7 +29,7 @@ $open = App\Models\Setting::int('register_open');
     <li><?= icon('send') ?><h3>Posting utas</h3><p>Ikuti syarat campaign, lalu kirim link utas untuk diperiksa.</p></li>
     <li><?= icon('wallet') ?><h3>Terima fee</h3><p>Fee cair setelah views dan kualitas klik akun lolos pemeriksaan.</p></li>
   </ol>
-  <p class="mt-5"><a href="/panduan">Baca panduan lengkap</a></p>
+  <div class="actions mt-5"><a class="btn primary" href="/tutorial"><?= icon('layers') ?>Tutorial bergambar</a><a class="btn outline" href="/panduan">Panduan lengkap</a></div>
 </section>
 <?php if ($campaigns): ?>
 <section class="section">

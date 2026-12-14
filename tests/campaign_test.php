@@ -94,8 +94,14 @@ $form = [
     'title' => 'Campaign Tes', 'brief' => 'Brief <b>tes</b> yang cukup panjang', 'destination_url' => 'https://example.com/a', 'required' => "#trycuan\r\n\r\n#trycuan",
     'banned' => 'judi', 'min_length' => '5', 'rate_per_1k' => '10000', 'cap_per_account' => '100000', 'budget' => '1000000',
     'target_countries' => 'id, MY', 'starts_at' => date('Y-m-d\TH:i', time() - 86400), 'ends_at' => date('Y-m-d\TH:i', time() + 86400), 'status' => 'active',
+    'early_claim' => '1', 'early_claim_min' => '10000', 'early_claim_gap' => '24',
 ];
 [$valid, $errs] = CampaignForm::parse($form, null, false);
+$check('Klaim awal tersimpan dari form', $valid['early_claim'] === 1 && $valid['early_claim_min'] === 10000 && $valid['early_claim_gap'] === 24);
+foreach ([['early_claim_min', '-5'], ['early_claim_min', '1000.5'], ['early_claim_min', '999'], ['early_claim_min', '200000'], ['early_claim_gap', '0'], ['early_claim_gap', '721'], ['early_claim', '2'], ['early_claim', '']] as [$key, $bad]) {
+    $check("Klaim awal $key=$bad ditolak", isset(CampaignForm::parse([$key => $bad] + $form, null, false)[1][$key]));
+}
+$check('Klaim awal bawaan tertutup', CampaignForm::parse(array_diff_key($form, ['early_claim' => 1]), null, false)[0]['early_claim'] === 0);
 $check('Form benar diterima', $errs === [] && json_decode($valid['rules_json'], true)['required'] === ['#trycuan']);
 foreach ([
     ['title', 'a'], ['target_countries', 'Indonesia'], ['target_countries', ''], ['destination_url', 'http://example.com'], ['destination_url', 'javascript:alert(1)'], ['destination_url', 'https://u:p@example.com'],
@@ -203,7 +209,7 @@ try {
     $calls = $src->calls;
     $check('Link belum terpasang ditolak tanpa request', str_contains($try(), 'Pasang') && $src->calls === $calls);
     $setLink($a, date('Y-m-d H:i:s', time() - 300));
-    $check('Posting sebelum link terpasang ditolak', str_contains($try(), 'sebelum link'));
+    $check('Posting sebelum link terpasang ditolak', str_contains($try(), 'setelah link terpasang'));
     $check('Posting setelah link terpasang lolos', $try(['postedAt' => time() - 60]) === '');
     $setLink($a, date('Y-m-d H:i:s', time() - 200000));
     $src->linked = false;

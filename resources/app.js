@@ -106,8 +106,17 @@ const init = () => {
   prepare();
   selects();
   files();
+  const formError = $('#kirim .notice.bad, [data-form-error]');
+  if (formError) { toast.error({ message: formError.textContent.trim().replace(/[<>&]/g, ''), duration: 6000 }); requestAnimationFrame(() => setTimeout(() => formError.scrollIntoView({ block: 'center' }), 60)); }
   const flash = $('[data-flash]');
   if (flash) { toast.success({ message: flash.textContent.replace(/[<>&]/g, '') }); flash.remove(); }
+  // Kabar utas diumumkan sekali per sesi; kartunya tetap di halaman sampai ditutup.
+  const news = $('[data-news]');
+  if (news) {
+    let fresh = true;
+    try { fresh = sessionStorage.getItem('news') !== news.dataset.news; sessionStorage.setItem('news', news.dataset.news); } catch { /* penyimpanan diblokir */ }
+    if (fresh && !flash) toast.success({ message: news.dataset.news, duration: 5000 });
+  }
   widths();
   sliders();
   gauges();
@@ -125,6 +134,42 @@ document.addEventListener('turbo:load', init, { once: true });
 document.addEventListener('turbo:render', () => {
   if (!document.documentElement.hasAttribute('data-turbo-preview')) init();
 });
+
+// Notyf menempel wadahnya ke <body> sekali saja. Turbo mengganti <body> setiap pindah halaman,
+// jadi wadah itu dipindah ke body baru; tanpa ini semua toast setelah navigasi tidak terlihat.
+document.addEventListener('turbo:before-render', (event) => {
+  event.detail.newBody.append(toast.view.container, toast.view.a11yContainer);
+  keepScroll(event.detail.newBody);
+});
+
+// Posisi gulir sidebar dan laci menu dipertahankan saat pindah halaman dan saat dimuat ulang.
+const scrollers = ['.sidebar', '#drawer'];
+const remember = (s, el) => {
+  // Elemen tersembunyi (laci tertutup, sidebar di HP) selalu terbaca 0: jangan timpa posisi terakhir.
+  if (!el || !el.clientHeight) return;
+  try { sessionStorage.setItem(`scroll${s}`, String(el.scrollTop)); } catch { /* penyimpanan diblokir */ }
+};
+const saveScroll = () => scrollers.forEach((s) => remember(s, $(s)));
+// Disimpan setiap kali digulir: laci bisa sudah tertutup saat halaman berganti.
+document.addEventListener('scroll', (event) => {
+  const s = event.target instanceof Element && scrollers.find((sel) => event.target.matches(sel));
+  if (s) remember(s, event.target);
+}, { capture: true, passive: true });
+const keepScroll = (root = document) => {
+  scrollers.forEach((s) => {
+    const el = $(s, root);
+    if (!el) return;
+    let top = null;
+    try { top = sessionStorage.getItem(`scroll${s}`); } catch { /* penyimpanan diblokir */ }
+    if (top !== null) el.scrollTop = Number(top);
+    if (root === document && top === null) $('[aria-current="page"]', el)?.scrollIntoView({ block: 'nearest' });
+  });
+};
+document.addEventListener('turbo:before-visit', saveScroll);
+document.addEventListener('turbo:submit-start', saveScroll);
+addEventListener('pagehide', saveScroll);
+document.addEventListener('turbo:render', () => keepScroll());
+document.addEventListener('turbo:load', () => keepScroll());
 
 document.addEventListener('turbo:before-cache', () => {
   charts.forEach((c) => c.destroy());
@@ -171,7 +216,7 @@ document.addEventListener('click', (event) => {
     el.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Lihat password');
   } else if (el.dataset.copy) copy(el);
   else if ('themeToggle' in el.dataset) theme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
-  else if (el.dataset.open) { document.getElementById(el.dataset.open).showModal(); }
+  else if (el.dataset.open) { document.getElementById(el.dataset.open).showModal(); if (el.dataset.open === 'drawer') keepScroll(); }
   else if ('close' in el.dataset) el.closest('dialog').close();
   else if ('filter' in el.dataset) {
     const group = el.closest('[data-filter-group]');
@@ -271,6 +316,11 @@ document.addEventListener('turbo:load', () => {
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshLive(); });
 
+/* Tombol Tarik di halaman campaign membuka /saldo#tarik: langsung buka formulir penarikan. */
+document.addEventListener('turbo:load', () => {
+  if (location.hash === '#tarik') document.getElementById('withdraw')?.showModal();
+});
+
 /* Lipat atau buka langkah yang sudah selesai (HP). */
 document.addEventListener('click', (event) => {
   const more = event.target.closest('[data-steps-more]');
@@ -279,6 +329,15 @@ document.addEventListener('click', (event) => {
   more.setAttribute('aria-expanded', String(open));
   $('[data-closed]', more).hidden = open;
   $('[data-opened]', more).hidden = !open;
+});
+
+/* Nominal cepat di form penarikan. */
+document.addEventListener('click', (event) => {
+  const quick = event.target.closest('[data-amount]');
+  if (!quick) return;
+  const input = quick.form.elements.namedItem('amount');
+  input.value = Number(quick.dataset.amount).toLocaleString('id-ID');
+  input.dispatchEvent(new Event('input', { bubbles: true }));
 });
 
 /* Menu akun, avatar, dan editor dokumen */
@@ -405,10 +464,15 @@ document.addEventListener('turbo:submit-end', (event) => {
   else if (response.status >= 400 && response.status < 500) {
     // Setelah halaman baru tergambar.
     document.addEventListener('turbo:render', () => {
-      const bad = $('[aria-invalid], .notice.bad');
-      bad?.scrollIntoView({ block: 'center' });
-      if (bad?.matches('input')) bad.focus({ preventScroll: true });
-      else $('.auth input[type="password"]')?.focus({ preventScroll: true });
+      // Turbo menggulir ke atas setelah render, jadi ditunggu satu bingkai.
+      requestAnimationFrame(() => setTimeout(() => {
+        const bad = $('[aria-invalid], .notice.bad');
+        const text = bad && ($('.error', bad.closest('.field') || document)?.textContent || bad.textContent || '').trim();
+        if (text && !$('.auth')) toast.error({ message: text.replace(/[<>&]/g, ''), duration: 6000 });
+        bad?.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+        if (bad?.matches('input')) bad.focus({ preventScroll: true });
+        else $('.auth input[type="password"]')?.focus({ preventScroll: true });
+      }, 60));
     }, { once: true });
   }
 });
@@ -492,3 +556,61 @@ document.addEventListener('click', (event) => {
   if (event.target.closest('.drawer a')) event.target.closest('dialog').close();
 });
 document.addEventListener('focusin', (event) => { if (event.target.id === 'palette-input' && !$('#palette-list a')) find(''); });
+
+/* ---------- Tutorial: geser satu langkah ---------- */
+const tutorial = () => {
+  const root = $('[data-tut]');
+  if (!root || root.dataset.ready) return;
+  root.dataset.ready = '1';
+  const track = $('.tut-track', root);
+  const slides = $$('.tut-slide', root);
+  const count = $('[data-tut-count]', root);
+  const fill = $('[data-tut-fill]', root);
+  const prev = $('[data-tut-prev]', root);
+  const next = $('[data-tut-next]', root);
+  const done = $('[data-tut-done]', root);
+  let current = -1;
+  // Tujuan geser dicatat sendiri: ketukan cepat saat animasi masih berjalan tetap terhitung.
+  let target = 0;
+  const go = (i) => {
+    target = Math.max(0, Math.min(slides.length - 1, i));
+    track.scrollTo({ left: target * track.clientWidth });
+  };
+  const paint = () => {
+    const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+    if (i === current) return;
+    current = i;
+    count.textContent = `${i + 1} / ${slides.length}`;
+    fill.style.width = `${((i + 1) / slides.length) * 100}%`;
+    prev.disabled = i === 0;
+    const last = i === slides.length - 1;
+    next.hidden = last;
+    done.hidden = !last;
+    const part = slides[i].dataset.tutPart;
+    $$('[data-tut-go]', root).forEach((chip) => {
+      const on = chip.dataset.tutPart === part;
+      chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (on) chip.parentElement.scrollTo({ left: chip.offsetLeft - 12, behavior: 'smooth' });
+    });
+  };
+  let raf = 0;
+  // Setelah geseran berhenti (termasuk digeser jari), tujuan disamakan dengan posisi akhir.
+  let settle = 0;
+  const sync = () => { target = Math.round(track.scrollLeft / Math.max(1, track.clientWidth)); };
+  track.addEventListener('scroll', () => {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(paint);
+    clearTimeout(settle);
+    settle = setTimeout(sync, 180);
+  }, { passive: true });
+  prev.addEventListener('click', () => go(target - 1));
+  next.addEventListener('click', () => go(target + 1));
+  $$('[data-tut-go]', root).forEach((chip) => chip.addEventListener('click', () => go(Number(chip.dataset.tutGo))));
+  track.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowRight') { event.preventDefault(); go(target + 1); }
+    if (event.key === 'ArrowLeft') { event.preventDefault(); go(target - 1); }
+  });
+  paint();
+};
+document.addEventListener('turbo:load', tutorial);
+document.addEventListener('turbo:render', tutorial);

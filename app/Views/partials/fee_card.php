@@ -18,5 +18,8 @@ $elapsed = min(100, max(0, (time() - $starts) / $length * 100));
     <div><dt><?= icon('calendar') ?>Periode</dt><dd><?= e(date('d/m', $starts)) ?> sampai <?= e(date('d/m/Y', $ends)) ?></dd></div>
     <div><dt><?= icon('clock') ?><?= $state === 'upcoming' ? 'Mulai dalam' : 'Sisa waktu' ?></dt><dd><?= $state === 'ended' ? 'Selesai' : ($state === 'upcoming' ? max(1, (int) ceil(($starts - time()) / 86400)) . ' hari' : ($daysLeft ? $daysLeft . ' hari' : 'Hari terakhir')) ?></dd></div>
   </dl>
+  <?php if (!empty($campaign['early_claim'])): ?>
+  <p class="fee-claim"><?= icon('wallet') ?><span><strong>Bisa klaim awal kapan saja,</strong> tanpa menunggu masa tahan.</span></p>
+  <?php endif ?>
   <div class="fee-time" aria-hidden="true"><div class="meter"><i data-width="<?= round($elapsed, 1) ?>"></i></div></div>
 </section>

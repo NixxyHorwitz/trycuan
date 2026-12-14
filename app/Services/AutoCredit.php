@@ -16,8 +16,9 @@ final class AutoCredit
         $st->execute([$participationId]);
         $part = $st->fetch();
         if (!$part) return false;
-        $ready = FeeCredit::eligible($part)['ready'];
-        if ($ready <= 0 || AccountTrustEvaluator::evaluate($part)['status'] !== 'wajar') return false;
+        $check = FeeCredit::eligible($part);
+        $ready = $check['ready'];
+        if (($ready <= 0 && $check['secure'] <= 0) || AccountTrustEvaluator::evaluate($part)['status'] !== 'wajar') return false;
         try {
             FeeCredit::approve($participationId, $ready, null);
         } catch (PayoutException) {

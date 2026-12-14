@@ -100,6 +100,10 @@ final class SettingsForm
             if (!preg_match('/^[a-z0-9.-]+$/iD', $v['smtp_host'])) return ['smtp_host' => 'Isi nama host saja, tanpa https://'];
             if ($v['mail_from'] === '') return ['mail_from' => 'Isi alamat pengirim.'];
         }
+        if ($group === 'penarikan') {
+            if ($v['withdraw_open'] === '1' && $v['payout_ewallet'] !== '1' && $v['payout_bank'] !== '1') return ['payout_ewallet' => 'Aktifkan e-wallet atau bank selama penarikan dibuka.'];
+            if ((int) $v['max_withdrawal'] > 0 && (int) $v['max_withdrawal'] < (int) $v['min_withdrawal']) return ['max_withdrawal' => 'Maksimum harus 0 atau tidak kurang dari minimum.'];
+        }
         if ($group === 'beranda') {
             foreach (explode("\n", $v['faq']) as $line) if (trim($line) !== '' && substr_count($line, '|') < 1) return ['faq' => 'Setiap baris butuh tanda | di antara pertanyaan dan jawaban.'];
         }

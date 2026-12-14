@@ -19,7 +19,7 @@ final class AdminTeam
 
     public static function password(string $password, array $personal = []): ?string
     {
-        return PasswordPolicy::error($password, $personal, PasswordPolicy::ADMIN_MIN);
+        return PasswordPolicy::error($password, $personal, PasswordPolicy::adminMin());
     }
 
     public static function create(string $name, string $email, string $password, ?int $actorId): int
@@ -55,6 +55,7 @@ final class AdminTeam
         // Admin yang bertindak selalu tersisa, jadi panel tidak pernah tanpa admin.
         if ($id === $actorId) throw new VerificationException('Kamu tidak bisa menonaktifkan akun sendiri.');
         Database::pdo()->prepare('UPDATE users SET status = ?, session_version = session_version + 1 WHERE id = ?')->execute([$status, $id]);
+        \App\Core\Session::endUser($id);
         Audit::add($actorId, "admin.$status", "user:$id");
     }
 

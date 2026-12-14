@@ -25,7 +25,8 @@ final class ReviewController
         $status = ['setujui' => 'approved', 'tolak' => 'rejected'][post('keputusan')] ?? throw new HttpException(400, 'Keputusan tidak dikenal.');
         $reason = trim((string) preg_replace('/[\s\p{C}]+/u', ' ', post('alasan')));
         if ($status === 'rejected' && (mb_strlen($reason) < 3 || mb_strlen($reason) > 300)) {
-            $this->show(["alasan-$id" => 'Isi alasan penolakan, 3 sampai 300 karakter.'], [$id => $reason]);
+            // Tetap di tab tempat utas ini berada, bukan mencampur semua status.
+            $this->show(["alasan-$id" => 'Isi alasan penolakan, 3 sampai 300 karakter.'], [$id => $reason], $submission['status']);
             return;
         }
         self::apply($submission, $status, $reason);
@@ -66,7 +67,7 @@ final class ReviewController
         $db = Database::pdo();
         $db->beginTransaction();
         try {
-            $db->prepare('UPDATE submissions SET status = ?, reject_reason = ?, reviewed_by = ?, reviewed_at = NOW() WHERE id = ?')
+            $db->prepare('UPDATE submissions SET status = ?, reject_reason = ?, reviewed_by = ?, reviewed_at = NOW(), decision_seen_at = NULL WHERE id = ?')
                 ->execute([$status, $status === 'rejected' ? $reason : null, $admin, $id]);
             Audit::add($admin, "submission.$status", "submission:$id", ['before' => $submission['status'], 'reason' => $status === 'rejected' ? $reason : null]);
             $db->commit();
@@ -77,15 +78,15 @@ final class ReviewController
         AccountFeeCalculator::recalculate((int) $submission['participation_id']);
     }
 
-    private function show(array $errors = [], array $old = []): void
+    private function show(array $errors = [], array $old = [], ?string $tab = null): void
     {
+        $tab ??= query('status');
         View::render('admin/reviews', [
             'title' => 'Review utas',
             'active' => 'reviews',
-            'tab' => $tab = in_array(query('status'), ['approved', 'rejected'], true) ? query('status') : 'pending',
+            'tab' => $tab = in_array($tab, ['approved', 'rejected'], true) ? $tab : 'pending',
             'counts' => Submission::counts(),
-            // Error satu utas: tampilkan semua status supaya utasnya pasti terlihat.
-            'posts' => Submission::forReview($errors && !isset($errors['form']) ? null : $tab),
+            'posts' => Submission::forReview($tab),
             'errors' => $errors,
             'old' => $old,
         ], 'admin', $errors ? 422 : 200);

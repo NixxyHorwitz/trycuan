@@ -71,6 +71,8 @@ $field = static function (string $key, array $spec) use ($errors, $old, $campaig
     <form class="card" method="post" action="/admin/pengaturan/tes-email" data-once="Mengirim..."><?= csrf_field() ?><h2>Tes pengiriman</h2><p class="hint mb-3">Mengirim satu email ke <?= e($user['email']) ?> memakai pengaturan tersimpan.</p><button class="btn outline" type="submit"><?= icon('send') ?><span>Kirim email tes</span></button></form>
     <?php elseif ($group === 'seo-sosial'): ?>
     <section class="card"><h2>Pratinjau saat dibagikan</h2><div class="share"><img src="<?= e(parse_url(App\Services\Seo::image(), PHP_URL_PATH)) ?>" alt="Gambar berbagi"><div><span><?= e(strtoupper((string) parse_url(App\Services\Seo::base(), PHP_URL_HOST))) ?></span><strong><?= e(App\Services\Seo::title(setting('seo_home_title'))) ?></strong><p><?= e(setting('seo_home_description')) ?></p></div></div></section>
+    <?php elseif ($group === 'penarikan'): ?>
+    <a class="doc-banner" href="/admin/pencairan"><span class="bubble out"><?= icon('wallet') ?></span><span><strong>Metode pencairan</strong><small>Aktifkan, urutkan, dan unggah logo bank atau e-wallet</small></span><?= icon('chevron') ?></a>
     <?php elseif ($group === 'umum' && Setting::int('maintenance')): ?><div class="notice warn"><?= icon('alert') ?><span>Mode perawatan aktif. Freelancer tidak bisa membuka situs.</span></div>
     <?php endif ?>
   </div>

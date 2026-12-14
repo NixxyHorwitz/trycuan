@@ -15,7 +15,7 @@ $google = GoogleLogin::enabled() || $user['google_sub'];
       ?>
       <div class="pair">
       <?php
-      (function () use ($errors) { $key = 'new_password'; $label = 'Password baru'; $type = 'password'; $auto = 'new-password'; $error = $errors['new_password'] ?? null; $strong = App\Core\PasswordPolicy::MIN; $again = 'new_password_again'; $attrs = 'maxlength="72"'; require ROOT . '/app/Views/partials/field.php'; })();
+      (function () use ($errors) { $key = 'new_password'; $label = 'Password baru'; $type = 'password'; $auto = 'new-password'; $error = $errors['new_password'] ?? null; $strong = App\Core\PasswordPolicy::min(); $again = 'new_password_again'; $attrs = 'maxlength="72"'; require ROOT . '/app/Views/partials/field.php'; })();
       (function () use ($errors) { $key = 'new_password_again'; $label = 'Ulangi password baru'; $type = 'password'; $auto = 'new-password'; $error = $errors['new_password_again'] ?? null; $match = 'new_password'; $attrs = 'maxlength="72"'; require ROOT . '/app/Views/partials/field.php'; })();
       ?>
       </div>

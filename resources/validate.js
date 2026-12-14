@@ -43,16 +43,19 @@ const personal = (form) => (form.dataset.personal ? JSON.parse(form.dataset.pers
   .concat($$('[name="name"], [name="email"]', form).map((el) => el.value))
   .flatMap((v) => v.toLowerCase().split('@')[0].split(/[^\p{L}\p{N}]+/u)).filter((v) => v.length >= 4);
 // Urutan dan isi sama dengan App\Core\PasswordPolicy.
-const checks = (value, min, words) => {
+// rules: aturan dari tingkat keamanan yang dipilih admin (data-rules).
+const checks = (value, min, words, rules = ['length', 'mix', 'pattern', 'personal']) => {
   const text = value.toLowerCase();
   const kinds = [/\p{Ll}/u, /\p{Lu}/u, /\d/, /[^\p{L}\d]/u].filter((r) => r.test(value)).length;
-  return {
+  const all = {
     length: [...value].length >= min,
     mix: kinds >= 3 || [...value].length >= 16,
     pattern: value !== '' && !/(.)\1{3}/u.test(text) && !runs.some((r) => text.includes(r)),
     personal: value !== '' && !words.some((w) => text.includes(w)),
   };
+  return Object.fromEntries(Object.entries(all).filter(([k]) => rules.includes(k)));
 };
+const rulesOf = (input) => (input.dataset.rules ? input.dataset.rules.split(',') : undefined);
 const messages = {
   length: (min) => `Password minimal ${min} karakter.`,
   mix: () => 'Gabungkan minimal tiga: huruf kecil, huruf besar, angka, simbol. Atau pakai 16 karakter.',
@@ -72,18 +75,20 @@ const paintStrength = async (input) => {
   const box = input.closest('.field').querySelector('[data-strength]');
   if (!box) return;
   const words = personal(input.form);
-  const state = checks(input.value, Number(input.dataset.min), words);
+  const rules = rulesOf(input) || ['length', 'mix', 'pattern', 'personal', 'common'];
+  const state = checks(input.value, Number(input.dataset.min), words, rules);
   $$('[data-rule]', box).forEach((li) => li.classList.toggle('met', state[li.dataset.rule]));
+  const total = Object.keys(state).length;
   const passed = Object.values(state).filter(Boolean).length;
   const mine = ++turn;
-  let score = input.value ? Math.min(passed - 1, 3) : -1;
+  let score = input.value ? Math.max(0, Math.min(3, Math.round((passed / total) * 4) - 1)) : -1;
   const check = input.value ? await estimator() : null;
   if (mine !== turn) return;
   const result = check ? check(input.value, words) : null;
-  if (result) score = passed === 4 ? Math.max(1, result.score) : Math.min(result.score, 1);
+  if (result) score = passed === total ? Math.max(1, result.score) : Math.min(result.score, 1);
   if (!input.value) score = -1;
   box.dataset.score = String(score);
-  const common = Boolean(result?.common);
+  const common = Boolean(result?.common) && rules.includes('common');
   const changed = common !== Boolean(input.dataset.common);
   input.dataset.common = common ? '1' : '';
   $('[data-level]', box).textContent = score < 0 ? 'Belum diisi' : (common ? 'Terlalu umum' : levels[score]);
@@ -132,7 +137,7 @@ const errorOf = (input) => {
   if (input.required && value.trim() === '') return input.dataset.required || (input.tagName === 'SELECT' ? `Pilih ${labelOf(input).toLowerCase()}.` : `${labelOf(input)} wajib diisi.`);
   if (value === '') return '';
   if ('strong' in input.dataset) {
-    const state = checks(value, Number(input.dataset.min), personal(input.form));
+    const state = checks(value, Number(input.dataset.min), personal(input.form), rulesOf(input));
     const bad = Object.keys(state).find((k) => !state[k]);
     if (bad) return messages[bad](input.dataset.min);
     if (new TextEncoder().encode(value).length > 72) return 'Password maksimal 72 byte.';

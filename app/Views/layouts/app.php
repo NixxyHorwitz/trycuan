@@ -4,24 +4,25 @@ $unread = $active === 'notice' ? 0 : App\Models\Announcement::unread($user);
 // Mode satu campaign: menu Campaign langsung ke detailnya.
 $campaignHref = ($focus = App\Models\Campaign::focus()) ? "/campaign/$focus" : '/campaign';
 $menu = [
-    'Kerja' => [['dashboard', '/dashboard', 'grid', 'Beranda'], ['campaign', $campaignHref, 'campaign', 'Campaign'], ['posts', '/utas', 'file', 'Utas'], ['insight', '/insight', 'activity', 'Insight']],
+    'Kerja' => [['dashboard', '/dashboard', 'grid', 'Beranda'], ['campaign', $campaignHref, 'campaign', 'Campaign'], ['posts', '/utas', 'file', 'Utas'], ['views', '/views', 'upload', 'Update views'], ['insight', '/insight', 'activity', 'Insight']],
     'Akun' => [['account', '/akun-threads', 'threads', 'Akun Threads'], ['balance', '/saldo', 'wallet', 'Saldo'], ['profile', '/profil', 'user', 'Profil dan keamanan']],
-    'Bantuan' => [['guide', '/panduan', 'book', 'Panduan'], ['notice', '/pengumuman', 'bell', 'Pengumuman']],
+    'Bantuan' => [['tutorial', '/tutorial', 'layers', 'Tutorial'], ['guide', '/panduan', 'book', 'Panduan'], ['notice', '/pengumuman', 'bell', 'Pengumuman']],
 ];
-$dock = [['dashboard', '/dashboard', 'grid', 'Beranda'], ['campaign', $campaignHref, 'campaign', 'Campaign'], ['posts', '/utas', 'file', 'Utas'], ['insight', '/insight', 'activity', 'Insight'], ['balance', '/saldo', 'wallet', 'Saldo']];
+$dock = [['dashboard', '/dashboard', 'grid', 'Beranda'], ['campaign', $campaignHref, 'campaign', 'Campaign'], ['posts', '/utas', 'file', 'Utas'], ['balance', '/saldo', 'wallet', 'Saldo']];
+$side = static function () use ($menu, $active, $unread): void {
+    foreach ($menu as $group => $items) {
+        echo '<p>' . e($group) . '</p>';
+        foreach ($items as [$key, $href, $ic, $label]) {
+            echo '<a href="' . $href . '"' . ($active === $key ? ' aria-current="page"' : '') . '>' . icon($ic) . '<span>' . e($label) . '</span>' . ($key === 'notice' && $unread ? '<b class="hot">' . min(99, $unread) . '</b>' : '') . '</a>';
+        }
+    }
+};
 ?>
 <body>
   <div class="shell">
     <aside class="sidebar">
       <a class="brand" href="/dashboard"><?= brand() ?></a>
-      <nav class="side-nav" aria-label="Menu utama">
-        <?php foreach ($menu as $group => $items): ?>
-        <p><?= e($group) ?></p>
-        <?php foreach ($items as [$key, $href, $ic, $label]): ?>
-        <a href="<?= $href ?>"<?= $active === $key ? ' aria-current="page"' : '' ?>><?= icon($ic) ?><span><?= e($label) ?></span><?php if ($key === 'notice' && $unread): ?><b class="hot"><?= min(99, $unread) ?></b><?php endif ?></a>
-        <?php endforeach ?>
-        <?php endforeach ?>
-      </nav>
+      <nav class="side-nav" aria-label="Menu utama"><?php $side() ?></nav>
       <div class="side-tools"><?php if (setting('contact_url') !== ''): ?><a class="text-btn" href="<?= e(setting('contact_url')) ?>" target="_blank" rel="noopener noreferrer"><?= icon('send') ?>Bantuan</a><?php else: ?><span class="mr-auto"></span><?php endif ?><?php require ROOT . '/app/Views/partials/theme.php' ?></div>
       <div class="side-user">
         <a href="/profil"><?= avatar($user) ?><span class="min-w-0"><strong><?= e($user['name']) ?></strong><small><?= e($user['email']) ?></small></span></a>
@@ -38,6 +39,7 @@ $dock = [['dashboard', '/dashboard', 'grid', 'Beranda'], ['campaign', $campaignH
       </header>
       <main class="content" data-kicker="Freelancer">
         <?php require ROOT . '/app/Views/partials/flash.php' ?>
+        <?php if ($user && $user['role'] !== 'admin') require ROOT . '/app/Views/partials/post_news.php' ?>
         <?= $content ?>
       </main>
     </div>
@@ -45,7 +47,9 @@ $dock = [['dashboard', '/dashboard', 'grid', 'Beranda'], ['campaign', $campaignH
       <?php foreach ($dock as [$key, $href, $ic, $label]): ?>
       <a href="<?= $href ?>"<?= $active === $key ? ' aria-current="page"' : '' ?>><?= icon($ic) ?><span><?= $label ?></span></a>
       <?php endforeach ?>
+      <button type="button" data-open="drawer"<?= in_array($active, array_column($dock, 0), true) ? '' : ' aria-current="page"' ?>><?= icon('menu') ?><span>Menu</span><?php if ($unread): ?><b><?= min(99, $unread) ?></b><?php endif ?></button>
     </nav>
   </div>
+  <?php $sheetMenu = $menu; $sheetBadges = ['notice' => $unread]; $sheetSub = $user['email']; $sheetLogout = '/keluar'; require ROOT . '/app/Views/partials/menu_sheet.php' ?>
 </body>
 </html>

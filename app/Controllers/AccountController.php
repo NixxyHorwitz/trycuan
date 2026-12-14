@@ -7,6 +7,7 @@ use App\Core\Auth;
 use App\Core\RateLimiter;
 use App\Core\Session;
 use App\Core\View;
+use App\Models\Campaign;
 use App\Models\Click;
 use App\Models\Participation;
 use App\Models\ShortLink;
@@ -43,6 +44,7 @@ final class AccountController
         } catch (VerificationException) {
             // Sudah terverifikasi: halaman akun menampilkan statusnya.
         }
+        Session::flash('Kode dibuat. Tempel di bio Threads, lalu tekan Verifikasi sekarang.');
         redirect('/akun-threads');
     }
 
@@ -74,6 +76,7 @@ final class AccountController
     public function cancel(): void
     {
         $this->verifier()->cancel($this->userId());
+        Session::flash('Kode dibatalkan. Isi username Threads yang benar.');
         redirect('/akun-threads');
     }
 
@@ -94,8 +97,14 @@ final class AccountController
             $this->show(['link' => $error->outcome->message()]);
             return;
         }
-        Session::flash('Link terdeteksi di profil.');
-        redirect('/akun-threads');
+        // Dari halaman campaign: kembali ke sana supaya bisa langsung kirim utas.
+        $from = post('campaign');
+        if (preg_match('/^\d{1,12}$/D', $from) && Campaign::find((int) $from)) {
+            Session::flash('Link terpasang. Sekarang posting utas, lalu kirim link-nya di sini.');
+            redirect("/campaign/$from");
+        }
+        Session::flash(Participation::current((int) $account['id']) ? 'Link terpasang. Lanjutkan ke campaign kamu.' : 'Link terpasang. Langkah berikutnya: pilih campaign.');
+        redirect('/akun-threads#lanjut');
     }
 
     private function userId(): int
@@ -116,7 +125,17 @@ final class AccountController
         $expired = $pending && (int) $pending['expires_at'] <= time();
         $link = $account ? ShortLink::forAccount((int) $account['id']) : null;
         $campaign = $account ? Participation::current((int) $account['id']) : null;
+        // Ajakan ikut campaign setelah link terpasang: campaign berjalan yang belum diikuti.
+        $offers = [];
+        if ($account && !$campaign) {
+            foreach (Campaign::visible((int) $account['id']) as $c) {
+                if (!$c['participation_id'] && Campaign::state($c) === 'open') $offers[] = $c;
+            }
+        }
+        $from = query('campaign');
         View::render('account', [
+            'offers' => array_slice($offers, 0, 3),
+            'from' => preg_match('/^\d{1,12}$/D', $from) ? Campaign::find((int) $from) : null,
             'link' => $link,
             'campaign' => $campaign,
             'clicks' => $campaign ? Click::validCount((int) $link['id'], (int) $campaign['id']) : 0,

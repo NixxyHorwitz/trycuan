@@ -7,7 +7,7 @@ $secure = (int) $user['has_password'] === 1 && ($user['google_sub'] || !GoogleLo
 $setup = [
     ['Verifikasi akun Threads', $account ? '@' . $account['username'] . ' terhubung' : 'Utas dikerjakan dari akunmu sendiri', (bool) $account, '/akun-threads'],
     ['Pasang link di bio', $linked ? 'Link terdeteksi di profil' : 'Wajib terpasang sebelum posting', $linked, '/akun-threads#link'],
-    ['Isi rekening pencairan', $method ? (PayoutMethod::PROVIDERS[$method['provider']] ?? $method['provider']) . ' tersimpan' : 'Bank atau e-wallet untuk menarik saldo', (bool) $method, '/saldo'],
+    ['Isi rekening pencairan', $method ? App\Models\PayoutProvider::name($method['provider']) . ' tersimpan' : 'Bank atau e-wallet untuk menarik saldo', (bool) $method, '/saldo'],
     ['Amankan akun', $secure ? 'Password aktif' : ((int) $user['has_password'] === 1 ? 'Hubungkan Google untuk masuk cepat' : 'Buat password cadangan'), $secure, '/profil/keamanan'],
 ];
 $done = count(array_filter(array_column($setup, 2)));

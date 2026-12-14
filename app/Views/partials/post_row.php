@@ -7,7 +7,7 @@
   </div>
   <div class="meta">
     <strong><?= $p['views'] === null ? 'Views belum ada' : number_format((int) $p['views'], 0, ',', '.') . ' views' ?></strong>
-    <?php if (!empty($p['reported'])): ?><span class="tag wait">Setoran ditinjau</span><?php elseif (!empty($reportTo) && $p['status'] !== 'rejected'): ?><a class="text-btn" href="/campaign/<?= (int) $reportTo ?>/setor?utas=<?= (int) $p['id'] ?>"><?= icon('upload') ?>Setor views</a><?php endif ?>
+    <?php if (!empty($p['reported'])): ?><span class="tag wait">Setoran ditinjau</span><?php elseif (!empty($reportTo) && $p['status'] !== 'rejected'): ?><a class="text-btn" href="/views#utas-<?= (int) $p['id'] ?>"><?= icon('upload') ?>Update views</a><?php endif ?>
     <span class="tag<?= ['approved' => ' good', 'rejected' => ' fail'][$p['status']] ?? ' wait' ?>"><?= ['pending' => 'Menunggu review', 'approved' => 'Disetujui', 'rejected' => 'Ditolak'][$p['status']] ?></span>
     <?php if (!empty($refreshRow) && $p['status'] !== 'rejected'): ?><button class="icon-btn" type="button" data-refresh-post="<?= (int) $p['id'] ?>" aria-label="Perbarui utas ini"><?= icon('refresh') ?></button><?php endif ?>
   </div>

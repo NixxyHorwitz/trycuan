@@ -22,10 +22,13 @@ final class Seo
         return ['title' => Setting::str("seo_{$key}_title"), 'description' => Setting::str("seo_{$key}_description"), 'path' => $path];
     }
 
-    public static function image(): string
+    /** Gambar berbagi bawaan. Gambar dari pengaturan admin selalu didahulukan. */
+    public static function image(?string $page = null): string
     {
         $custom = SiteImage::url(Setting::str('og_image'));
-        return self::base() . ($custom ?: '/assets/og.png');
+        if ($custom) return self::base() . $custom;
+        $file = $page && preg_match('/^og-[a-z]+$/D', $page) && is_file(ROOT . "/public/assets/$page.png") ? $page : 'og';
+        return self::base() . "/assets/$file.png";
     }
 
     public static function title(string $title): string
@@ -64,15 +67,16 @@ final class Seo
 
         $url = self::base() . ($seo['path'] === '/' ? '/' : $seo['path']);
         $full = self::title($title);
-        $image = self::image();
-        $html .= '  <link rel="canonical" href="' . e($url) . "\">\n" . '  <link rel="alternate" hreflang="id" href="' . e($url) . "\">\n"
+        $image = self::image($seo['image'] ?? null);
+        $ours = str_starts_with($image, self::base() . '/assets/og');
+        $html .= '  <link rel="canonical" href="' . e($url) . "\">\n" . '  <link rel="alternate" hreflang="id" href="' . e($url) . "\">\n" . '  <link rel="alternate" hreflang="x-default" href="' . e($url) . "\">\n"
             . $meta('property', 'og:type', $seo['type'] ?? 'website') . $meta('property', 'og:site_name', $name) . $meta('property', 'og:locale', 'id_ID')
             . $meta('property', 'og:title', $full) . $meta('property', 'og:description', $description) . $meta('property', 'og:url', $url)
-            . $meta('property', 'og:image', $image) . $meta('property', 'og:image:alt', $name)
-            . ($image === self::base() . '/assets/og.png' ? $meta('property', 'og:image:width', '1200') . $meta('property', 'og:image:height', '630') : '')
+            . $meta('property', 'og:image', $image) . $meta('property', 'og:image:alt', $full)
+            . ($ours ? $meta('property', 'og:image:type', 'image/png') . $meta('property', 'og:image:width', '1200') . $meta('property', 'og:image:height', '630') : '')
             . $meta('property', 'fb:app_id', Setting::str('fb_app_id'))
             . $meta('name', 'twitter:card', 'summary_large_image') . $meta('name', 'twitter:site', Setting::str('x_handle'))
-            . $meta('name', 'twitter:title', $full) . $meta('name', 'twitter:description', $description) . $meta('name', 'twitter:image', $image)
+            . $meta('name', 'twitter:title', $full) . $meta('name', 'twitter:description', $description) . $meta('name', 'twitter:image', $image) . $meta('name', 'twitter:image:alt', $full)
             . $meta('name', 'google-site-verification', Setting::str('verify_google')) . $meta('name', 'msvalidate.01', Setting::str('verify_bing'))
             . $meta('name', 'yandex-verification', Setting::str('verify_yandex')) . $meta('name', 'p:domain_verify', Setting::str('verify_pinterest'))
             . $meta('name', 'facebook-domain-verification', Setting::str('verify_facebook'));

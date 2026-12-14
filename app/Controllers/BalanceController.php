@@ -11,7 +11,10 @@ use App\Core\Validate;
 use App\Core\View;
 use App\Models\Ledger;
 use App\Models\PayoutMethod;
+use App\Models\PayoutProvider;
+use App\Models\Setting;
 use App\Models\Withdrawal;
+use App\Services\EarlyClaim;
 use App\Services\PayoutException;
 use App\Services\ProofFile;
 use App\Services\WithdrawalService;
@@ -36,9 +39,11 @@ final class BalanceController
             return;
         }
         $errors = array_filter([
-            'provider' => isset(PayoutMethod::PROVIDERS[$provider]) ? null : 'Pilih bank atau e-wallet.',
+            'provider' => PayoutProvider::usable($provider) ? null : 'Pilih bank atau e-wallet yang tersedia.',
             'account_name' => Validate::name($name),
-            'account_no' => preg_match('/^\d{6,20}$/D', $number) ? null : 'Nomor harus 6 sampai 20 angka.',
+            'account_no' => PayoutProvider::isEwallet($provider)
+                ? (preg_match('/^(\+?62|0)8\d{7,12}$/D', $number) ? null : 'Isi nomor HP yang terdaftar di e-wallet, misalnya 081234567890.')
+                : (preg_match('/^\d{6,20}$/D', $number) ? null : 'Nomor rekening harus 6 sampai 20 angka.'),
             // Rekening adalah tujuan uang, jadi sesi yang terbuka saja tidak cukup.
             'password' => password_verify(post('password'), $user['password_hash']) ? null : 'Password salah.',
         ]);
@@ -47,7 +52,7 @@ final class BalanceController
             return;
         }
         PayoutMethod::save($id, $provider, $name, $number);
-        Session::flash('Rekening disimpan.');
+        Session::flash('Tujuan pencairan disimpan.');
         redirect('/saldo');
     }
 
@@ -69,8 +74,34 @@ final class BalanceController
             $this->show(['amount' => $error->getMessage()], ['amount' => $raw]);
             return;
         }
-        Session::flash('Penarikan diajukan. Admin akan mentransfer secara manual.');
+        Session::flash('Penarikan diajukan. Perkiraan selesai ' . Setting::str('withdraw_eta') . '.');
         redirect('/saldo');
+    }
+
+    /** Klaim awal satu partisipasi. Nominal yang dilihat user ikut dikirim dan harus sama persis. */
+    public function claim(): void
+    {
+        $id = (int) Auth::user()['id'];
+        $part = post('participation');
+        $amount = post('amount');
+        if (!RateLimiter::hit("claim:$id", 20, 3600)) {
+            $this->show(['claim' => 'Terlalu banyak percobaan. Coba lagi dalam satu jam.'], [], 429);
+            return;
+        }
+        if (!preg_match('/^\d{1,12}$/D', $part) || !preg_match('/^\d{1,12}$/D', $amount)) {
+            $this->show(['claim' => 'Formulir tidak valid. Muat ulang halaman.']);
+            return;
+        }
+        try {
+            $got = EarlyClaim::claim($id, (int) $part, (int) $amount);
+        } catch (PayoutException $error) {
+            $this->show(['claim' => $error->getMessage()]);
+            return;
+        }
+        Session::flash(rupiah($got) . ' masuk saldo dari klaim awal.');
+        // Klaim dari halaman campaign kembali ke sana. Hanya alamat campaign sendiri, bukan URL bebas.
+        $back = post('kembali');
+        redirect(preg_match('#^/campaign/\d{1,12}$#D', $back) ? $back : '/saldo');
     }
 
     public function proof(int $id): void
@@ -84,6 +115,13 @@ final class BalanceController
         ProofFile::send($row['proof_file']);
     }
 
+    private static function sum(string $sql, int $userId): int
+    {
+        $st = \App\Core\Database::pdo()->prepare($sql);
+        $st->execute([$userId]);
+        return (int) $st->fetchColumn();
+    }
+
     private function show(array $errors = [], array $old = [], int $errorStatus = 422): void
     {
         $id = (int) Auth::user()['id'];
@@ -94,6 +132,11 @@ final class BalanceController
             'method' => PayoutMethod::forUser($id),
             'pending' => Withdrawal::pendingFor($id),
             'entries' => Ledger::forUser($id),
+            'flow' => \App\Services\FeeFlow::forUser($id),
+            'earned' => (int) self::sum("SELECT COALESCE(SUM(amount), 0) FROM ledger WHERE user_id = ? AND type IN ('fee', 'claim', 'clawback')", $id),
+            'claims' => EarlyClaim::forUser($id),
+            'paid' => (int) self::sum("SELECT COALESCE(SUM(amount), 0) FROM withdrawals WHERE user_id = ? AND status = 'paid'", $id),
+            'held' => (int) self::sum('SELECT COALESCE(SUM(IF(p.fee_total > p.fee_credited, p.fee_total - p.fee_credited, 0)), 0) FROM participations p JOIN threads_accounts a ON a.id = p.account_id WHERE a.user_id = ?', $id),
             'needsRefresh' => WithdrawalService::needsRefresh($id),
             'token' => bin2hex(random_bytes(16)),
             'errors' => $errors,

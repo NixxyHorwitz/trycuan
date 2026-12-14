@@ -108,7 +108,7 @@ try {
     $free->get('/profil');
     $check('Avatar aneh diabaikan', User::find($ids['a'])['avatar_style'] === 'blobs' && User::find($ids['a'])['avatar_seed'] === $seed);
     $check('Email tidak dikirim ke CDN', !preg_match('~dicebear[^"]*(example\.test|' . $run . ')~', $free->body));
-    $check('Menu akun dan tanpa profil di navigasi', str_contains($free->body, 'class="menu"') && !preg_match('~<nav class="dock".*?/profil.*?</nav>~s', $free->body));
+    $check('Menu akun dan tanpa profil di navigasi', str_contains($free->body, 'class="menu"') && preg_match('~<nav class="dock"(.*?)</nav>~s', $free->body, $dock) === 1 && !str_contains($dock[1], '/profil') && str_contains($free->body, 'id="drawer"'));
     $other = new Client($base);
     $other->post('/masuk', ['email' => "site-a-$run@example.test", 'password' => $password], '/masuk');
     $check('Keluarkan perangkat lain', $free->post('/profil/sesi', [], '/profil/keamanan')->status === 303 && $free->get('/dashboard')->status === 200 && $other->get('/dashboard')->status === 303);

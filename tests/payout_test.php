@@ -10,6 +10,7 @@ use App\Models\Campaign;
 use App\Models\Ledger;
 use App\Models\Participation;
 use App\Models\PayoutMethod;
+use App\Models\PayoutProvider;
 use App\Models\Submission;
 use App\Models\ThreadsAccount;
 use App\Models\User;
@@ -193,6 +194,15 @@ try {
     $db->exec("UPDATE submissions SET last_checked_at = NOW() - INTERVAL 2 HOUR, last_attempt_at = NULL WHERE id = $s");
     $check('Views lama ditolak', str_contains($req(50000), 'Refresh'));
     $db->exec("UPDATE submissions SET last_attempt_at = NOW() WHERE id = $s");
+    test_settings(['max_withdrawal' => '60000']);
+    $check('Di atas maksimum ditolak', str_contains($req(70000), 'Maksimum'));
+    test_settings(['max_withdrawal' => '0']);
+    PayoutProvider::setEnabled('BCA', false);
+    $check('Tujuan nonaktif ditolak', str_contains($req(50000), 'tidak tersedia'));
+    PayoutProvider::setEnabled('BCA', true);
+    test_settings(['payout_bank' => '0']);
+    $check('Jenis bank ditutup ditolak', str_contains($req(50000), 'tidak tersedia') && !PayoutProvider::usable('BCA') && PayoutProvider::usable('DANA'));
+    test_settings(['payout_bank' => '1']);
 
     $out = $parallel(array_map(static fn () => ['withdraw', $ids['a'], 100000, bin2hex(random_bytes(16))], range(1, 6)));
     $check('Penarikan paralel hanya satu', ($out['ok'] ?? 0) === 1 && ($out['ditolak'] ?? 0) === 5 && Ledger::balance($ids['a']) === 50000);
@@ -203,6 +213,7 @@ try {
     $out = $parallel(array_fill(0, 6, ['withdraw', $ids['a'], 60000, $same]));
     $check('Token sama paralel tetap satu penarikan', ($out['ok'] ?? 0) === 6 && Ledger::balance($ids['a']) === 90000);
     $w2 = (int) Withdrawal::pendingFor($ids['a'])['id'];
+    $check('Batas harian tidak menghitung yang ditolak', WithdrawalService::lastDay($ids['a']) === 1);
     PayoutMethod::save($ids['a'], 'DANA', 'Tes Baru', '081234567890');
     $check('Ganti rekening tidak mengubah penarikan berjalan', Crypto::decrypt(Withdrawal::find($w2)['account_enc']) === '1234567890');
     try {
@@ -216,7 +227,8 @@ try {
     $wa = new Client($base);
     $check('Saldo butuh masuk', $wa->get('/saldo')->status === 303);
     $wa->post('/masuk', ['email' => "pay-a-$run@example.test", 'password' => $password], '/masuk');
-    $check('Halaman saldo', $wa->get('/saldo')->status === 200 && str_contains($wa->body, 'Rp90.000') && !str_contains($wa->body, '081234567890'));
+    $check('Halaman saldo', $wa->get('/saldo')->status === 200 && str_contains($wa->body, '90.000') && str_contains($wa->body, 'wallet-grid') && !str_contains($wa->body, '081234567890'));
+    $check('Nomor e-wallet harus nomor HP', $wa->post('/saldo/rekening', ['provider' => 'GOPAY', 'account_name' => 'Tes', 'account_no' => '1234567', 'password' => $password], '/saldo')->status === 422 && PayoutMethod::forUser($ids['a'])['provider'] === 'DANA');
     $check('Rekening butuh password', $wa->post('/saldo/rekening', ['provider' => 'BCA', 'account_name' => 'Tes', 'account_no' => '111122223333', 'password' => 'salah'], '/saldo')->status === 422 && PayoutMethod::forUser($ids['a'])['provider'] === 'DANA');
     $check('Nomor bukan angka ditolak', $wa->post('/saldo/rekening', ['provider' => 'BCA', 'account_name' => 'Tes', 'account_no' => '12ab5678', 'password' => $password], '/saldo')->status === 422);
     $check('Rekening bisa diganti', $wa->post('/saldo/rekening', ['provider' => 'BRI', 'account_name' => 'Tes', 'account_no' => '1111-2222 3333', 'password' => $password], '/saldo')->status === 303 && PayoutMethod::masked(PayoutMethod::forUser($ids['a'])) === '•••• 3333');
@@ -254,6 +266,7 @@ try {
     $check('Halaman pencairan fee', $wc->get('/admin/fee')->status === 200);
     $check('Ledger selalu sama dengan jumlah mutasi', (int) $db->query("SELECT SUM(amount) FROM ledger WHERE user_id = {$ids['a']}")->fetchColumn() === 150000 - 60000);
 } finally {
+    PayoutProvider::setEnabled('BCA', true);
     $clear();
     foreach ($proofs as $x) if ($x) ProofFile::delete($x);
     $in = implode(',', array_map('intval', $ids));

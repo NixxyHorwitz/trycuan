@@ -6,6 +6,7 @@ namespace App\Services;
 use App\Core\Database;
 use App\Models\Ledger;
 use App\Models\PayoutMethod;
+use App\Models\PayoutProvider;
 use App\Models\Setting;
 use App\Models\Withdrawal;
 
@@ -31,10 +32,15 @@ final class WithdrawalService
             }
             $method = PayoutMethod::forUser($userId) ?? throw new PayoutException('Isi rekening pencairan dulu.');
             if (Withdrawal::pendingFor($userId)) throw new PayoutException('Masih ada penarikan yang diproses.');
+            if (!PayoutProvider::usable($method['provider'])) throw new PayoutException(PayoutProvider::name($method['provider']) . ' sedang tidak tersedia. Ganti tujuan pencairan dulu.');
             $minimum = Setting::int('min_withdrawal');
             if ($amount < $minimum) throw new PayoutException('Minimum penarikan ' . rupiah($minimum) . '.');
+            $maximum = Setting::int('max_withdrawal');
+            if ($maximum > 0 && $amount > $maximum) throw new PayoutException('Maksimum sekali tarik ' . rupiah($maximum) . '.');
             if ($amount > Ledger::balance($userId)) throw new PayoutException('Saldo tidak cukup.');
-            if (self::needsRefresh($userId)) throw new PayoutException('Buka dashboard dan tekan Refresh dulu supaya views terbaru terbaca.');
+            $daily = Setting::int('withdraw_daily');
+            if ($daily > 0 && self::lastDay($userId) >= $daily) throw new PayoutException("Batas $daily penarikan per 24 jam tercapai. Coba lagi besok.");
+            if (Setting::int('withdraw_need_refresh') && self::needsRefresh($userId)) throw new PayoutException('Buka dashboard dan tekan Refresh dulu supaya views terbaru terbaca.');
             $db->prepare('INSERT INTO withdrawals (user_id, request_token, amount, provider, account_name, account_enc, account_hash) VALUES (?, ?, ?, ?, ?, ?, ?)')
                 ->execute([$userId, $token, $amount, $method['provider'], $method['account_name'], $method['account_enc'], $method['account_hash']]);
             $id = (int) $db->lastInsertId();
@@ -52,6 +58,11 @@ final class WithdrawalService
         $proof = ProofFile::store($file);
         try {
             self::process($id, static function (array $row) use ($adminId, $proof): void {
+                // Saldo minus berarti fee klaim awal ditarik kembali setelah penarikan diajukan: uangnya tidak lagi didukung views.
+                $db = Database::pdo();
+                $db->prepare('SELECT id FROM users WHERE id = ? FOR UPDATE')->execute([$row['user_id']]);
+                $balance = Ledger::balance((int) $row['user_id']);
+                if ($balance < 0) throw new PayoutException('Saldo user minus ' . rupiah(-$balance) . ' karena fee klaim awal ditarik kembali. Tolak penarikan ini supaya dananya dikembalikan ke saldo.');
                 Database::pdo()->prepare("UPDATE withdrawals SET status = 'paid', proof_file = ?, processed_by = ?, processed_at = NOW() WHERE id = ?")->execute([$proof, $adminId, $row['id']]);
             }, $adminId, 'withdrawal.paid');
         } catch (\Throwable $error) {
@@ -66,6 +77,14 @@ final class WithdrawalService
             Database::pdo()->prepare("UPDATE withdrawals SET status = 'rejected', reason = ?, processed_by = ?, processed_at = NOW() WHERE id = ?")->execute([$reason, $adminId, $row['id']]);
             Ledger::add((int) $row['user_id'], 'refund', (int) $row['amount'], "wd-refund:{$row['id']}", null, (int) $row['id']);
         }, $adminId, 'withdrawal.rejected');
+    }
+
+    /** Pengajuan 24 jam terakhir yang tidak ditolak. */
+    public static function lastDay(int $userId): int
+    {
+        $st = Database::pdo()->prepare("SELECT COUNT(*) FROM withdrawals WHERE user_id = ? AND status <> 'rejected' AND created_at > NOW() - INTERVAL 1 DAY");
+        $st->execute([$userId]);
+        return (int) $st->fetchColumn();
     }
 
     /** Ada utas yang dihitung tetapi belum dicoba baca dalam satu jam terakhir. */

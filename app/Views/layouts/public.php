@@ -1,7 +1,7 @@
 <?php
 require ROOT . '/app/Views/partials/head.php';
 $isAdmin = App\Core\Area::isAdmin();
-$links = $isAdmin ? [] : array_filter(['/program' => App\Models\Setting::int('public_campaigns') ? 'Campaign' : null, '/panduan' => 'Panduan']);
+$links = $isAdmin ? [] : array_filter(['/program' => App\Models\Setting::int('public_campaigns') ? 'Campaign' : null, '/tutorial' => 'Tutorial', '/panduan' => 'Panduan']);
 ?>
 <body>
   <header class="topbar"><div>

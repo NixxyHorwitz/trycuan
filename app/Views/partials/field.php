@@ -7,7 +7,7 @@ $auto ??= 'off';
 $described = $error ? "$key-error" : (isset($hint) ? "$key-hint" : '');
 $common = 'id="' . e($key) . '" name="' . e($key) . '" autocomplete="' . e($auto) . '"' . (empty($optional) ? ' required ' : ' ') . ($attrs ?? '')
     . ($error ? ' aria-invalid="true"' : '') . ($described ? ' aria-describedby="' . e($described) . '"' : '')
-    . ($type === 'password' ? ' data-password' : '') . (isset($strong) ? ' data-strong data-min="' . (int) $strong . '"' : '')
+    . ($type === 'password' ? ' data-password' : '') . (isset($strong) ? ' data-strong data-min="' . (int) $strong . '" data-rules="' . implode(',', App\Core\PasswordPolicy::rules()) . '"' : '')
     . (isset($again) ? ' data-again="' . e($again) . '"' : '') . (isset($match) ? ' data-match="' . e($match) . '"' : '')
     . ($type === 'password' && !isset($strong) && !isset($match) ? ' data-novalid' : '');
 $lead = ['email' => 'mail', 'password' => 'lock'][$type] ?? ($key === 'name' ? 'user' : null);
@@ -30,7 +30,7 @@ $lead = ['email' => 'mail', 'password' => 'lock'][$type] ?? ($key === 'name' ? '
   <?php if (isset($strong)): ?>
   <div class="strength" data-strength data-score="-1" aria-live="polite">
     <div class="bars"><i></i><i></i><i></i><i></i></div><span data-level>Belum diisi</span>
-    <ul><?php foreach (['length' => "Minimal $strong karakter", 'mix' => 'Huruf besar, kecil, angka, atau simbol (minimal tiga)', 'pattern' => 'Tanpa pola seperti 12345 atau qwerty', 'personal' => 'Tanpa nama atau email kamu'] as $rule => $text): ?><li data-rule="<?= $rule ?>"><?= icon('check') ?><?= e($text) ?></li><?php endforeach ?></ul>
+    <ul><?php foreach (array_intersect_key(['length' => "Minimal $strong karakter", 'mix' => 'Huruf besar, kecil, angka, atau simbol (minimal tiga)', 'pattern' => 'Tanpa pola seperti 12345 atau qwerty', 'personal' => 'Tanpa nama atau email kamu'], array_flip(App\Core\PasswordPolicy::rules())) as $rule => $text): ?><li data-rule="<?= $rule ?>"><?= icon('check') ?><?= e($text) ?></li><?php endforeach ?></ul>
   </div>
   <?php endif ?>
   <?php if ($error): ?><p class="error" id="<?= e($key) ?>-error"><?= e($error) ?></p><?php endif ?>

@@ -1,0 +1,79 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- Kartu gambar tutorial 1080x1350. Data lewat hash JSON: img, rect [x,y,w,h] dalam px CSS layar 390x844, n, title, text, label. -->
+<style>
+@font-face { font-family: P; font-weight: 700; src: url(../public/assets/build/font-poppins-latin-700-normal.woff2); }
+@font-face { font-family: P; font-weight: 600; src: url(../public/assets/build/font-poppins-latin-600-normal.woff2); }
+@font-face { font-family: P; font-weight: 500; src: url(../public/assets/build/font-poppins-latin-500-normal.woff2); }
+* { margin: 0; box-sizing: border-box; }
+html, body { width: 1080px; height: 1350px; overflow: hidden; background: #0b0b0d; font-family: P; color: #f2f2f4; }
+.card { position: relative; width: 100%; height: 100%; overflow: hidden; padding: 72px 76px 0;
+  background: radial-gradient(70% 45% at 50% 108%, rgb(255 77 31 / .5), transparent 70%), radial-gradient(45% 35% at 100% 0, rgb(255 77 31 / .22), transparent 70%), linear-gradient(160deg, #17171c, #0c0c0f 55%); }
+.card::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 1.5px 1.5px, rgb(255 255 255 / .09) 1.5px, transparent 2.2px) 0 0 / 26px 26px; -webkit-mask-image: radial-gradient(90% 70% at 0 0, #000 10%, transparent 70%); }
+.top { position: relative; display: flex; align-items: center; justify-content: space-between; }
+.step { display: inline-flex; align-items: center; gap: 14px; font-weight: 600; font-size: 26px; color: #ffb28a; }
+.step b { display: grid; place-items: center; width: 62px; height: 62px; border-radius: 20px; font-size: 30px; color: #fff; background: linear-gradient(140deg, #ff7a3d, #e8381b); box-shadow: inset 2px 2px 0 rgb(255 255 255 / .3), 0 14px 30px -12px #ff5a1f; }
+.brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 26px; color: #c9c9d1; }
+.brand i { width: 42px; height: 42px; border-radius: 13px; background: #ff5a1f; display: grid; place-items: center; }
+.brand svg { width: 24px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+h1 { position: relative; margin-top: 40px; font-size: 62px; line-height: 1.08; letter-spacing: -.03em; font-weight: 700; }
+h1 em { font-style: normal; color: #ff7a3d; }
+p.text { position: relative; margin-top: 18px; font-size: 29px; line-height: 1.45; color: #a9a9b3; font-weight: 500; max-width: 900px; }
+.phone { position: absolute; left: 50%; bottom: -120px; width: 620px; height: 1010px; translate: -50% 0; border-radius: 70px; padding: 14px;
+  background: linear-gradient(145deg, #3a3a42, #17171b 40%, #0f0f12); box-shadow: inset 3px 3px 0 rgb(255 255 255 / .12), 0 60px 120px -40px rgb(255 90 31 / .55), 0 30px 60px -20px #000; }
+.screen { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 58px; background: #0b0b0d; }
+.screen img { position: absolute; left: 0; width: 100%; }
+.ring { position: absolute; border-radius: 26px; border: 5px solid #ff5a1f; box-shadow: 0 0 0 9999px rgb(5 5 8 / .45), 0 0 0 10px rgb(255 90 31 / .28), 0 0 50px 10px rgb(255 90 31 / .55); }
+.label { position: absolute; padding: 12px 22px; border-radius: 99px; background: #fff; color: #111114; font-weight: 600; font-size: 24px; white-space: nowrap; box-shadow: 0 16px 30px -10px #000; }
+.label::after { content: ""; position: absolute; left: 34px; bottom: -10px; width: 20px; height: 20px; background: #fff; rotate: 45deg; border-radius: 3px; }
+.label.below::after { bottom: auto; top: -10px; }
+.label.inside::after { display: none; }
+</style>
+<div class="card">
+  <div class="top"><span class="step"><b id="n">1</b><span id="part">Langkah</span></span><span class="brand"><i><svg viewBox="0 0 24 24"><path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/></svg></i>TryCuan</span></div>
+  <h1 id="title"></h1>
+  <p class="text" id="text"></p>
+  <div class="phone"><div class="screen" id="screen"><img id="img" alt=""></div></div>
+</div>
+<script>
+const d = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+document.getElementById('n').textContent = d.n;
+document.getElementById('part').textContent = d.part || 'Langkah';
+document.getElementById('title').innerHTML = d.title;
+document.getElementById('text').textContent = d.text;
+const img = document.getElementById('img');
+const screen = document.getElementById('screen');
+img.onload = () => {
+  const W = screen.clientWidth, H = screen.clientHeight;
+  const scale = W / (d.viewW || 390);
+  const fullH = img.naturalHeight / img.naturalWidth * W;
+  const [x, y, w, h] = d.rect || [0, 0, 0, 0];
+  // Fokus diletakkan sedikit di atas tengah layar ponsel.
+  let top = d.rect ? (y + h / 2) * scale - H * 0.42 : 0;
+  // Bagian bawah ponsel keluar kartu 120px, jadi fokus di dasar layar boleh digeser naik sejauh itu.
+  top = Math.max(0, Math.min(top, fullH - H + 120));
+  img.style.top = `${-top}px`;
+  if (d.rect) {
+    const pad = 10;
+    const ring = document.createElement('div');
+    ring.className = 'ring';
+    Object.assign(ring.style, { left: `${x * scale - pad}px`, top: `${y * scale - top - pad}px`, width: `${w * scale + pad * 2}px`, height: `${Math.min(h * scale + pad * 2, H - 40)}px` });
+    screen.append(ring);
+    if (d.label) {
+      const label = document.createElement('div');
+      label.className = 'label';
+      label.textContent = d.label;
+      const ringTop = y * scale - top - pad;
+      const ringH = Math.min(h * scale + pad * 2, H - 40);
+      Object.assign(label.style, { left: `${Math.max(14, x * scale)}px` });
+      screen.append(label);
+      // Di atas bila muat, di bawah bila muat, selain itu di dalam tepi atas kotak.
+      if (ringTop - label.offsetHeight - 18 > 10) label.style.top = `${ringTop - label.offsetHeight - 18}px`;
+      else if (ringTop + ringH + label.offsetHeight + 28 < H) { label.classList.add('below'); label.style.top = `${ringTop + ringH + 18}px`; }
+      else { label.classList.add('inside'); label.style.top = `${Math.max(14, ringTop + 16)}px`; label.style.left = `${Math.max(28, x * scale + 16)}px`; }
+    }
+  }
+  document.body.dataset.ready = '1';
+};
+img.src = d.img;
+</script>

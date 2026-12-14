@@ -41,6 +41,42 @@ final class SiteImage
         return $name;
     }
 
+    /** Logo bank atau e-wallet: tepi transparan dibuang, lalu dijadikan persegi 256 piksel dengan latar transparan. */
+    public static function logo(array $file): string
+    {
+        $path = $file['tmp_name'] ?? '';
+        if (!is_string($path) || ($file['error'] ?? 1) !== UPLOAD_ERR_OK || !is_uploaded_file($path) || filesize($path) > self::MAX) throw new PayoutException('Ukuran logo maksimal 3 MB.');
+        $info = @getimagesize($path);
+        if (!$info || !in_array($info[2], [IMAGETYPE_PNG, IMAGETYPE_JPEG, IMAGETYPE_WEBP], true)) throw new PayoutException('Logo harus PNG, JPG, atau WebP.');
+        if ($info[0] > 4000 || $info[1] > 4000) throw new PayoutException('Sisi logo maksimal 4.000 piksel.');
+        $image = @imagecreatefromstring((string) file_get_contents($path));
+        if (!$image) throw new PayoutException('Logo tidak bisa dibaca.');
+        $name = bin2hex(random_bytes(10)) . '.png';
+        if (!is_dir(self::dir())) mkdir(self::dir(), 0755);
+        if (!imagepng(self::square($image), self::dir() . "/$name", 8)) throw new \RuntimeException('Gagal menyimpan logo');
+        return $name;
+    }
+
+    public static function square(\GdImage $image, int $size = 256): \GdImage
+    {
+        imagepalettetotruecolor($image);
+        imagesavealpha($image, true);
+        $trimmed = @imagecropauto($image, IMG_CROP_TRANSPARENT);
+        if ($trimmed) $image = $trimmed;
+        $w = imagesx($image);
+        $h = imagesy($image);
+        $out = imagecreatetruecolor($size, $size);
+        imagealphablending($out, false);
+        imagefill($out, 0, 0, imagecolorallocatealpha($out, 0, 0, 0, 127));
+        imagesavealpha($out, true);
+        imagealphablending($out, true);
+        $scale = $size / max($w, $h);
+        $dw = (int) round($w * $scale);
+        $dh = (int) round($h * $scale);
+        imagecopyresampled($out, $image, intdiv($size - $dw, 2), intdiv($size - $dh, 2), 0, 0, $dw, $dh, $w, $h);
+        return $out;
+    }
+
     public static function delete(string $name): void
     {
         if (self::valid($name)) @unlink(self::dir() . "/$name");

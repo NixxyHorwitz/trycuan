@@ -6,20 +6,42 @@ namespace App\Core;
 /** Aturan password. Aturan yang sama ditampilkan langsung oleh resources/validate.js, tetapi keputusan selalu di sini. */
 final class PasswordPolicy
 {
-    public const MIN = 10;
-    public const ADMIN_MIN = 12;
+    /** Aturan yang dipakai tiap tingkat, sesuai urutan pemeriksaan. */
+    public const LEVELS = [
+        'longgar' => ['length'],
+        'sedang' => ['length', 'pattern', 'common'],
+        'ketat' => ['length', 'mix', 'pattern', 'personal', 'common'],
+    ];
+
+    public static function min(): int
+    {
+        return max(6, \App\Models\Setting::int('password_min'));
+    }
+
+    public static function adminMin(): int
+    {
+        return max(8, \App\Models\Setting::int('password_admin_min'));
+    }
+
+    /** @return string[] */
+    public static function rules(): array
+    {
+        return self::LEVELS[\App\Models\Setting::str('password_level')] ?? self::LEVELS['ketat'];
+    }
 
     /** @param string[] $personal nama, email, atau username yang tidak boleh dimuat */
-    public static function error(string $password, array $personal = [], int $min = self::MIN): ?string
+    public static function error(string $password, array $personal = [], ?int $min = null): ?string
     {
+        $min ??= self::min();
+        $rules = self::rules();
         if (mb_strlen($password) < $min) return "Password minimal $min karakter.";
         // bcrypt hanya membaca 72 byte pertama.
         if (strlen($password) > 72) return 'Password maksimal 72 byte.';
         if (str_contains($password, "\0")) return 'Password berisi karakter yang tidak didukung.';
-        if (mb_strlen($password) < 16 && self::classes($password) < 3) return 'Gabungkan minimal tiga: huruf kecil, huruf besar, angka, simbol. Atau pakai 16 karakter.';
-        if (self::hasPattern($password)) return 'Hindari pola seperti 12345, abcde, qwerty, atau aaaa.';
-        if (self::hasPersonal($password, $personal)) return 'Password jangan memuat nama atau email kamu.';
-        return self::isCommon($password) ? 'Password ini terlalu umum dan mudah ditebak.' : null;
+        if (in_array('mix', $rules, true) && mb_strlen($password) < 16 && self::classes($password) < 3) return 'Gabungkan minimal tiga: huruf kecil, huruf besar, angka, simbol. Atau pakai 16 karakter.';
+        if (in_array('pattern', $rules, true) && self::hasPattern($password)) return 'Hindari pola seperti 12345, abcde, qwerty, atau aaaa.';
+        if (in_array('personal', $rules, true) && self::hasPersonal($password, $personal)) return 'Password jangan memuat nama atau email kamu.';
+        return in_array('common', $rules, true) && self::isCommon($password) ? 'Password ini terlalu umum dan mudah ditebak.' : null;
     }
 
     private static function classes(string $password): int

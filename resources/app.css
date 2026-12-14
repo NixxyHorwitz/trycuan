@@ -1100,3 +1100,711 @@ select:not(.tomselected) { appearance: none; }
     .step-list.fold.open > li.ok { animation: drop .22s ease-out; }
   }
 }
+
+@layer components {
+  .views-list { @apply grid gap-3 lg:grid-cols-2 lg:items-start; }
+  .views-item { scroll-margin-top: 80px; }
+  .views-item:target { border-color: var(--c-accent); }
+  .views-now { @apply mt-3 grid grid-cols-2 gap-2; }
+  .views-now > div { @apply grid gap-0.5 rounded-2xl border border-line p-3; background: color-mix(in srgb, var(--c-sunken) 70%, transparent); box-shadow: inset 1px 1px 0 var(--hl-soft); }
+  .views-now span { @apply text-xs text-soft; }
+  .views-now strong { @apply text-lg font-semibold tabular-nums; }
+  .views-now small { @apply text-xs text-soft; }
+  .text-warn { color: var(--c-warn) !important; }
+  .text-good { color: var(--c-good) !important; }
+  .text-bad { color: var(--c-bad) !important; }
+  .views-item details > summary .icon:first-child { width: 16px; height: 16px; }
+}
+
+/* Halaman Utas: daftar di kiri, form kirim di kanan; di HP form lebih dulu. */
+@layer components {
+  .posts-layout { @apply grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start; }
+  .posts-side { @apply grid gap-3 lg:sticky lg:top-20 lg:order-2; }
+  .posts-side .doc-banner { @apply mb-0; }
+  .posts-main { @apply min-w-0 lg:order-1; }
+  .posts-main .post-list { @apply grid-cols-1; }
+  .posts-main .toolbar .search { max-width: none; }
+  @media (max-width: 639px) { .posts-layout { gap: 12px; } }
+}
+
+@layer components { .views-item .pair { grid-template-columns: minmax(0, 1fr) !important; } .views-item form { margin-top: 4px; } }
+
+/* Saldo dan pencairan */
+@layer components {
+  .wallet-logo { @apply relative isolate grid size-11 flex-none place-items-center overflow-hidden rounded-[14px] text-center leading-none font-bold text-white;
+    box-shadow: inset 1px 1px 0 rgb(255 255 255 / .35), inset 0 -3px 8px rgb(0 0 0 / .18), 0 8px 18px -12px rgb(0 0 0 / .5); }
+  .wallet-logo > svg { @apply absolute inset-0 -z-10 size-full; }
+  .wallet-logo::after { content: ""; @apply pointer-events-none absolute inset-0; background: radial-gradient(60% 50% at 25% 15%, rgb(255 255 255 / .45), transparent 70%), radial-gradient(50% 45% at 85% 20%, rgb(255 255 255 / .3), transparent 70%); }
+  .wallet-logo b { @apply px-0.5 text-[9px] leading-[1.05] tracking-tight [overflow-wrap:anywhere]; }
+  .wallet-logo.img { @apply overflow-visible rounded-none; box-shadow: none; }
+  .wallet-logo.img::after { content: none; }
+  .wallet-logo img { @apply size-full object-contain; filter: drop-shadow(0 6px 8px rgb(0 0 0 / .18)); }
+  .wallet-logo.sm { @apply size-8 rounded-[10px]; }
+  .wd-current { @apply flex items-center gap-3 rounded-2xl border border-line p-3; background: color-mix(in srgb, var(--c-sunken) 70%, transparent); box-shadow: inset 1px 1px 0 var(--hl-soft); }
+  .wd-current > div { @apply grid min-w-0; }
+  .wd-current strong { @apply text-[15px] font-semibold tabular-nums; }
+  .wd-current span { @apply truncate text-xs text-soft; }
+  .wallet-pick { @apply grid gap-2; }
+  .wallet-pick legend { @apply mb-2 text-[13px] font-medium; }
+  .wallet-grid { @apply grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-3; }
+  .wallet-grid label { @apply relative grid cursor-pointer justify-items-center gap-1.5 rounded-2xl border border-line px-1 py-2.5 text-center text-[11.5px] font-medium text-soft; transition: border-color .15s, background-color .15s, transform .15s; }
+  .wallet-grid label:hover { border-color: var(--c-field); }
+  .wallet-grid label:has(:checked) { border-color: var(--c-accent); background: var(--c-tint); color: var(--c-ink); }
+  .wallet-grid label:has(:checked)::after { content: ""; @apply absolute top-1.5 right-1.5 size-2.5 rounded-full; background: var(--c-accent); box-shadow: 0 0 0 2px var(--c-surface); }
+  .wallet-grid label:has(:focus-visible) { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+  .wallet-grid .wallet-logo { @apply size-10; }
+  .banks { @apply mt-1; }
+  .banks > summary { @apply text-[13px] text-soft; }
+  .rows .ico.in { background: var(--c-good-tint); color: var(--c-good); border-color: transparent; }
+  .rows .ico.out { background: var(--c-tint); color: var(--c-accent); border-color: transparent; }
+  .ledger-end { @apply grid justify-items-end gap-1 text-right; }
+  .ledger-end strong { @apply text-[14px] font-semibold whitespace-nowrap tabular-nums; }
+  .quick-amounts { @apply -mt-1 flex flex-wrap gap-2; }
+  .quick-amounts .chip { @apply min-h-8 text-xs; }
+  .modal .hint .icon { @apply inline align-[-3px]; width: 15px; height: 15px; }
+}
+
+
+/* Alur fee: estimasi, masa tahan, pemeriksaan, saldo. */
+@layer components {
+  .flow { @apply grid gap-0 p-4 sm:p-5 lg:grid-cols-4 lg:gap-3; }
+  .flow > li { @apply relative flex gap-3 pb-4 lg:block lg:pb-0; }
+  .flow > li:last-child { padding-bottom: 0; }
+  .flow > li::before { content: ""; @apply absolute top-10 bottom-0 left-[19px] w-0.5 lg:top-[19px] lg:right-0 lg:bottom-auto lg:left-12 lg:h-0.5 lg:w-auto; background: var(--c-line); }
+  .flow > li:last-child::before { display: none; }
+  .flow > li.past::before { background: var(--c-good); }
+  .flow .dot { @apply relative z-1 grid size-10 flex-none place-items-center rounded-full border border-line; background: var(--c-sunken); color: var(--c-soft); box-shadow: inset 1px 1px 0 var(--hl-soft); }
+  .flow .dot .icon { width: 18px; height: 18px; }
+  .flow .past .dot { background: var(--c-good-tint); color: var(--c-good); border-color: transparent; }
+  .flow .here .dot { background: var(--c-accent); color: #fff; border-color: transparent; box-shadow: 0 0 0 4px color-mix(in srgb, var(--c-accent) 22%, transparent); }
+  .flow li > div { @apply grid gap-0.5 lg:mt-3; }
+  .flow strong { @apply text-[13.5px] font-semibold; }
+  .flow b { @apply text-lg font-bold tabular-nums; }
+  .flow .here b { color: var(--c-accent); }
+  .flow p { @apply text-xs leading-5 text-soft; }
+  .flow-note { @apply flex items-start gap-2.5 border-t border-line px-4 py-3.5 text-[13px] leading-5 text-soft sm:px-5; }
+  .flow-note .icon { @apply mt-0.5 flex-none; width: 17px; height: 17px; color: var(--c-warn); }
+  .flow-note strong { color: var(--c-ink); }
+  .fee-flow.compact .flow { @apply grid-cols-2 gap-3 lg:grid-cols-4; }
+  .fee-flow.compact .flow > li { @apply block pb-0; }
+  .fee-flow.compact .flow > li::before { display: none; }
+  .fee-flow.compact .flow li > div { @apply mt-2; }
+  .fee-flow.compact .flow b { @apply text-base; }
+  @media (max-width: 639px) { .flow { padding: 14px; } .flow-note { padding: 12px 14px; } }
+}
+
+/* Tutorial bergambar */
+@layer components {
+  .tut-hero { @apply relative mb-10 overflow-hidden rounded-3xl border border-line p-6 sm:p-10;
+    background: radial-gradient(70% 90% at 100% 0, color-mix(in srgb, var(--c-glow) 24%, transparent), transparent 70%), radial-gradient(circle at 1px 1px, var(--dot) 1px, transparent 1.6px) 0 0 / 14px 14px, var(--c-surface); box-shadow: inset 1px 1px 0 var(--hl); }
+  .tut-hero h1 { @apply mt-3 max-w-3xl; font-size: clamp(30px, 5.4vw, 52px); line-height: 1.08; letter-spacing: -.03em; }
+  .tut-hero .lead { @apply max-w-2xl; }
+  .tut-part { @apply mb-12 scroll-mt-20; }
+  .tut-part > h2 { @apply mb-4 flex items-center gap-3 text-xl tracking-tight; }
+  .tut-part > h2::before { content: ""; @apply h-6 w-1.5 rounded-full; background: linear-gradient(var(--c-accent), var(--c-accent-2)); }
+  .tut-grid { @apply grid gap-5 sm:grid-cols-2 lg:grid-cols-3; }
+  .tut-step { @apply grid content-start gap-3; }
+  .tut-img { @apply block overflow-hidden rounded-3xl border border-line; background: var(--c-sunken); box-shadow: inset 1px 1px 0 var(--hl), 0 24px 50px -30px var(--shade); transition: transform .25s cubic-bezier(.2, .8, .2, 1), border-color .2s; }
+  .tut-img img { @apply block aspect-[4/5] h-auto w-full; }
+  @media (hover: hover) { .tut-img:hover { transform: translateY(-3px); border-color: var(--c-accent); } }
+  .tut-text { @apply flex gap-3 px-1; }
+  .tut-n { @apply grid size-8 flex-none place-items-center rounded-xl text-sm font-bold text-white; background: linear-gradient(140deg, #ff7a3d, var(--c-accent-2)); }
+  .tut-text h3 { @apply text-[15px] leading-6 font-semibold; }
+  .tut-text p { @apply mt-0.5 text-[13.5px] leading-6 text-soft; }
+  .tut-tip { @apply mt-2! flex items-start gap-2 rounded-xl px-3 py-2 text-[12.5px]!; background: var(--c-warn-tint); color: var(--c-warn) !important; }
+  .tut-tip .icon { @apply mt-0.5 flex-none; width: 15px; height: 15px; }
+  .tut-end { @apply flex flex-wrap items-center justify-between gap-4; }
+  @media (max-width: 639px) { .tut-hero { padding: 20px; margin-bottom: 28px; border-radius: 20px; } .tut-part { margin-bottom: 32px; } .tut-grid { gap: 22px; } .tut-img { border-radius: 20px; } }
+}
+
+/* Klaim awal di halaman saldo */
+@layer components {
+  .claim-card .notice { @apply mt-1; }
+  .claim-list > li { @apply grid gap-3 border-t border-line px-4 py-4 first:border-t-0 sm:px-5; }
+  .claim-top strong { @apply block text-[15px]; }
+  .claim-top span { @apply text-[12.5px] text-soft; }
+  .claim-facts { @apply grid grid-cols-3 gap-2; }
+  .claim-facts > div { @apply rounded-xl border border-line px-3 py-2.5; background: var(--c-sunken); }
+  .claim-facts dt { @apply text-[11.5px] text-soft; }
+  .claim-facts dd { @apply text-[15px] font-semibold tabular-nums; }
+  .claim-facts .hot { border-color: color-mix(in srgb, var(--c-accent) 45%, transparent); background: color-mix(in srgb, var(--c-accent) 10%, var(--c-sunken)); }
+  .claim-facts .hot dd { color: var(--c-accent); }
+  .claim-why { @apply flex items-start gap-2 text-[13px] text-soft; }
+  .claim-why .icon { @apply mt-0.5 flex-none; width: 15px; height: 15px; }
+  .claim-set { @apply mb-5 rounded-2xl border border-line p-4; }
+  .claim-set legend { @apply px-1 text-sm font-semibold; }
+  .claim-set > .hint { @apply mb-3; }
+  @media (max-width: 639px) { .claim-facts { grid-template-columns: 1fr 1fr; } .claim-facts .hot { grid-column: span 2; } }
+}
+
+@layer components {
+  .fee-claim { @apply flex items-start gap-2.5 rounded-2xl px-3.5 py-3 text-[13px] leading-5 lg:col-span-2; color: var(--c-soft, inherit);
+    background: color-mix(in srgb, var(--c-accent) 12%, transparent); border: 1px solid color-mix(in srgb, var(--c-accent) 35%, transparent); }
+  .fee-claim .icon { @apply mt-0.5 flex-none; width: 16px; height: 16px; color: var(--c-accent); }
+  .fee-claim strong { color: var(--c-ink); }
+}
+
+/* Kartu pencairan fee admin: ringkas, satu layar muat banyak akun. */
+@layer components {
+  .fee-grid { @apply grid items-start gap-3 md:grid-cols-2 2xl:grid-cols-3; }
+  .fee-row { @apply grid gap-2.5 p-3.5!; }
+  .fee-row header { @apply flex items-start justify-between gap-3; }
+  .fee-row header .title { @apply block truncate text-[15px] font-semibold text-ink no-underline; }
+  .fee-row header .title:hover { color: var(--c-accent); }
+  .fee-row header p { @apply truncate text-xs text-soft; }
+  .fee-row header .tags { @apply flex-none justify-end; }
+  .fee-stats { @apply grid grid-cols-4 gap-2 rounded-xl px-3 py-2; background: var(--c-sunken); }
+  .fee-stats dt { @apply text-[11px] text-soft; }
+  .fee-stats dd { @apply truncate text-[13px] font-semibold tabular-nums; }
+  .fee-stats small { @apply font-normal text-soft; }
+  .fee-money { @apply flex flex-wrap gap-x-4 gap-y-1 text-xs text-soft; }
+  .fee-money b { @apply font-semibold tabular-nums text-ink; }
+  .fee-why { @apply flex flex-wrap gap-x-3 text-xs leading-5; color: var(--c-warn); }
+  .fee-why span { color: var(--c-soft); }
+  .fee-act { @apply grid gap-2 border-t border-line pt-2.5; }
+  .fee-act input[name=alasan] { min-height: 36px !important; font-size: 13px; padding-block: 6px; }
+  .fee-act .actions { gap: 6px; }
+  @media (max-width: 639px) { .fee-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+}
+
+/* Kerapatan desktop: kartu, jarak, dan kontrol lebih rapat supaya data muat tanpa banyak gulir. */
+@layer components {
+  @media (min-width: 640px) {
+    .content { padding-top: 18px; }
+    .content:not(.full) { max-width: 80rem; }
+    .page-head { margin-bottom: 14px; }
+    .card { padding: 16px; }
+    .card > h2:first-child, .card-head { margin-bottom: 10px; }
+    .stack, .two, .split, .cards, .docs, .settings, .post-list, .faq { gap: 12px; }
+    .kpis { gap: 10px; }
+    .kpi { padding: 12px 14px; gap: 2px; }
+    .kpi strong { font-size: 20px; }
+    .facts { gap: 10px; }
+    .facts.card { margin-bottom: 12px; }
+    .gap { margin-top: 12px; }
+    .btn { min-height: 40px; }
+    .chips { margin-bottom: 12px; }
+    .chip { min-height: 36px; }
+    form:not(.bare) { gap: 12px; }
+    .notice { margin-bottom: 12px; }
+    .list > li { padding-block: 10px; }
+    .empty { padding-block: 32px; }
+  }
+}
+
+/* Pintasan klaim awal di beranda dan halaman campaign. */
+@layer components {
+  .claim-cta { @apply mt-3 flex items-center gap-3 rounded-2xl border border-line px-3.5 py-3 no-underline; background: var(--c-surface); color: var(--c-ink); transition: border-color .15s; }
+  .claim-cta:hover { border-color: var(--c-accent); }
+  .claim-cta.ready { border-color: color-mix(in srgb, var(--c-accent) 45%, var(--c-line)); background: color-mix(in srgb, var(--c-accent) 8%, var(--c-surface)); }
+  .claim-cta .txt { @apply grid min-w-0 flex-1; }
+  .claim-cta strong { @apply truncate text-sm font-semibold; }
+  .claim-cta small { @apply line-clamp-2 text-xs text-soft; }
+  .claim-cta .btn { @apply flex-none; }
+  .claim-cta .btn .icon { width: 15px; height: 15px; }
+  .claim-card { scroll-margin-top: 80px; }
+}
+
+/* Penghasilan di halaman campaign: rincian fee, klaim, dan tarik dalam satu kartu. */
+@layer components {
+  .money-card { @apply mb-3 grid gap-3; scroll-margin-top: 80px; }
+  .money-head { @apply flex items-start justify-between gap-3; }
+  .money-head > div { @apply min-w-0; }
+  .money-head .more { @apply flex-none; }
+  .money-head h2 { @apply text-base; }
+  .money-steps { @apply grid grid-cols-2 gap-2 sm:grid-cols-4; }
+  .money-steps li { @apply grid gap-0.5 rounded-xl px-3 py-2; background: var(--c-sunken); }
+  .money-steps span, .money-act span { @apply text-[11px] font-medium text-soft; }
+  .money-steps b { @apply text-[15px] font-semibold tabular-nums; }
+  .money-steps small { @apply text-[11px] leading-4 text-soft; }
+  .money-steps li.done { background: var(--c-good-tint); }
+  .money-steps li.done b { color: var(--c-good); }
+  .money-acts { @apply grid gap-2 sm:grid-cols-2; }
+  .money-act { @apply flex items-center justify-between gap-3 rounded-xl border border-line px-3 py-2.5; }
+  .money-act > div { @apply grid min-w-0; }
+  .money-act b { @apply text-lg leading-tight font-bold tabular-nums; }
+  .money-act small { @apply text-xs text-soft; }
+  .money-act.hot { border-color: color-mix(in srgb, var(--c-accent) 45%, var(--c-line)); background: color-mix(in srgb, var(--c-accent) 8%, var(--c-surface)); }
+  .money-act.hot b { color: var(--c-accent); }
+  .money-act .btn { @apply flex-none; }
+  .money-note { @apply flex items-start gap-2 text-xs!; }
+  .money-note .icon { @apply mt-0.5 flex-none; width: 14px; height: 14px; color: var(--c-accent); }
+  @media (min-width: 1024px) { .wd-side { position: sticky; top: 76px; } }
+}
+
+/* Kartu fee dan banner campaign lebih kecil; di layar lebar berdampingan. */
+@layer components {
+  .fee-card { @apply mb-3 gap-3 rounded-2xl p-4 lg:gap-5; }
+  .fee-amount { font-size: clamp(30px, 4vw, 40px); }
+  .fee-note { @apply mt-1 text-xs; }
+  .fee-facts > div { @apply gap-0.5 rounded-xl px-2.5 py-2; }
+  .fee-facts dt { @apply text-[11px]; }
+  .fee-facts dd { @apply text-[13.5px]; }
+  .fee-claim { @apply items-center rounded-xl px-3 py-2 text-xs; }
+  /* Halaman campaign: kolom aksi (penghasilan, kirim utas, fee) di kanan, isi di kiri. */
+  .campaign-layout { @apply grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_380px]; }
+  .campaign-side, .campaign-main { @apply grid min-w-0 gap-3; }
+  .campaign-layout > * > *, .campaign-layout .slider { margin: 0 !important; }
+  @media (min-width: 1024px) {
+    .campaign-side { grid-column: 2; grid-row: 1; }
+    .campaign-main { grid-column: 1; grid-row: 1; }
+  }
+  .campaign-layout .slider { border-radius: 16px; }
+  .campaign-side .fee-card { grid-template-columns: 1fr; gap: 10px; }
+  .campaign-side .fee-card > * { grid-column: 1 / -1; }
+  .campaign-side .fee-note, .campaign-side .fee-time { display: none; }
+  .campaign-side .money-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .campaign-side .money-acts { grid-template-columns: 1fr; }
+  .campaign-side .money-steps small { display: none; }
+  .join-card > h2:first-child { margin-bottom: 8px; }
+  .campaign-main .prose { @apply text-[13.5px]; }
+  @media (max-width: 639px) { .campaign-side .fee-facts dt .icon { display: none; } }
+}
+
+/* Masuk dan daftar: ilustrasi maskot di desktop, versi ringkas di HP. */
+@layer components {
+  .auth-main { display: flex; flex-direction: column; }
+  .auth-body { flex: 1; }
+  .auth-side { grid-template-rows: auto minmax(0, 1fr) auto; align-content: stretch; }
+  .auth-side h2 { @apply text-3xl; }
+  .auth-points { @apply mt-5 flex flex-wrap gap-2 text-[13px]; }
+  .auth-points li { @apply gap-2 rounded-full py-1 pr-3 pl-1; background: rgb(255 255 255 / .07); border: 1px solid rgb(255 255 255 / .1); }
+  .auth-points .icon { @apply size-7 p-1.5; }
+
+  .auth-art { @apply relative grid min-h-0 place-items-center; }
+  .auth-art .mascot { @apply relative z-1 w-[min(300px,62%)]; filter: drop-shadow(0 30px 40px rgb(0 0 0 / .45)); animation: bob 5s ease-in-out infinite; }
+  .auth-orbit { @apply absolute aspect-square w-[min(460px,92%)] rounded-full; border: 1px dashed rgb(255 255 255 / .14);
+    background: radial-gradient(circle, color-mix(in srgb, var(--c-glow) 28%, transparent), transparent 62%); }
+  .auth-orbit::after { content: ""; @apply absolute inset-[16%] rounded-full; border: 1px solid rgb(255 255 255 / .08); }
+  .auth-float { @apply absolute z-2 grid gap-0.5 rounded-2xl px-3.5 py-2.5 text-left; color: #fff; min-width: 150px;
+    background: rgb(28 22 19 / .72); border: 1px solid rgb(255 255 255 / .12); backdrop-filter: blur(10px); box-shadow: 0 18px 40px -18px rgb(0 0 0 / .7); animation: bob 6s ease-in-out infinite; }
+  .auth-float small { @apply text-[11px]; color: var(--c-hero-soft); }
+  .auth-float strong { @apply text-lg leading-tight font-bold tabular-nums; }
+  .auth-float .up { @apply text-[11px] font-semibold; color: #3ddc97; }
+  .auth-float.f1 { top: 8%; left: 4%; }
+  .auth-float.f2 { top: 22%; right: 2%; animation-delay: -2s; }
+  .auth-float.f3 { bottom: 10%; left: 10%; @apply flex items-center gap-2 text-[13px]; animation-delay: -4s; }
+  .auth-float.f3 b { @apply ml-1 font-bold tabular-nums; color: #3ddc97; }
+  .auth-float .dot { @apply size-2 rounded-full; background: #3ddc97; box-shadow: 0 0 0 4px rgb(61 220 151 / .2); }
+  .auth-float .bars { @apply mt-1 flex h-7 items-end gap-1; }
+  .auth-float .bars b { @apply w-2.5 rounded-sm; background: linear-gradient(#ffb37a, #ff6a1f); }
+  .auth-float .bars b:nth-child(1) { height: 35%; } .auth-float .bars b:nth-child(2) { height: 55%; } .auth-float .bars b:nth-child(3) { height: 45%; }
+  .auth-float .bars b:nth-child(4) { height: 75%; } .auth-float .bars b:nth-child(5) { height: 100%; }
+  @keyframes bob { 50% { transform: translateY(-8px); } }
+  @media (prefers-reduced-motion: reduce) { .auth-art .mascot, .auth-float { animation: none; } }
+
+  .auth-mini { @apply mx-auto mt-2 flex w-full max-w-md items-center gap-3 rounded-2xl px-3 py-2; color: #fff;
+    background: linear-gradient(125deg, var(--c-hero) 30%, var(--c-hero-2)); }
+  .auth-mini .mascot { @apply w-14 flex-none; }
+  .auth-mini p { @apply grid min-w-0; }
+  .auth-mini strong { @apply truncate text-sm font-semibold; }
+  .auth-mini span { @apply text-[11.5px] leading-4; color: var(--c-hero-soft); }
+
+  .auth-wallets { @apply mx-auto flex w-full max-w-md flex-wrap items-center justify-center gap-1.5 pt-4 text-xs text-soft; }
+  .auth-wallets .wallet-logo { @apply size-7 rounded-lg; }
+  .auth-wallets .wallet-logo b { font-size: 8px; }
+
+  /* Aturan password hanya muncul saat kolom password dipakai. */
+  .field:not(:focus-within) :is(.strength:not([data-score]), .strength[data-score="-1"], .strength[data-score="4"]) ul { display: none; }
+
+  @media (max-width: 639px) {
+    .auth-main { padding: 10px 16px 14px; }
+    .auth-body { padding-block: 12px 0; align-content: start; }
+    .auth-tabs { margin-bottom: 14px; padding: 3px; border-radius: 12px; }
+    .auth-tabs a { min-height: 36px; border-radius: 9px; font-size: 13px; }
+    .auth h1 { font-size: 20px; }
+    .auth .lead-sm { margin: 2px 0 12px; font-size: 12.5px; }
+    .auth form:not(.bare) { gap: 10px; }
+    .auth input:not([type=checkbox], [type=radio], [type=hidden]) { min-height: 42px; }
+    .auth .check-field, .auth .check { font-size: 12px; line-height: 1.45; }
+    .auth .notice { margin-bottom: 10px; }
+    .auth-wallets { padding-top: 12px; }
+  }
+}
+
+/* Metode pencairan (admin) dan info penarikan. */
+@layer components {
+  .provider-list li { @apply flex items-center gap-3 border-t border-line px-4 py-2.5 sm:px-5; }
+  .provider-list li.editing { background: var(--c-tint); }
+  .provider-list .txt { @apply grid min-w-0 flex-1; }
+  .provider-list .txt strong { @apply truncate text-sm font-semibold; }
+  .provider-list .txt span { @apply truncate text-xs text-soft; }
+  .provider-list li.off > .wallet-logo, .provider-list li.off > .txt, .provider-list.closed li > .wallet-logo, .provider-list.closed li > .txt { opacity: .45; filter: grayscale(1); }
+  .provider-list .wallet-logo { @apply size-9; }
+  .provider-list .icon-btn { @apply size-8; }
+  .provider-preview { @apply flex items-center gap-3 text-xs text-soft; }
+  .color-row { @apply flex items-center gap-3; }
+  .color-row input[type="color"] { @apply h-10 w-14 cursor-pointer rounded-xl border border-line bg-transparent p-1; }
+  .rule-facts { @apply grid gap-0; }
+  .rule-facts > div { @apply flex items-center justify-between gap-3 border-t border-line py-2 text-sm first:border-t-0; }
+  .rule-facts dt { @apply text-soft; }
+  .rule-facts dd { @apply font-medium tabular-nums; }
+  .wd-info { @apply my-2 grid gap-1 rounded-xl border border-line p-3 text-xs text-soft; }
+  .wd-info li { @apply relative pl-3.5; }
+  .wd-info li::before { content: ""; @apply absolute top-[7px] left-0 size-1.5 rounded-full; background: var(--c-accent); }
+}
+
+/* Langkah berikutnya setelah link terpasang, dan utas yang menunggu. */
+@layer components {
+  .next-card { border-color: color-mix(in srgb, var(--c-accent) 45%, var(--c-line)); background: linear-gradient(160deg, var(--c-tint), transparent 70%), var(--c-surface); }
+  .next-card .eyebrow { @apply mb-1 flex items-center gap-1.5; color: var(--c-accent); }
+  .next-card .eyebrow svg { @apply size-4; }
+  .offer-list { @apply mt-3 grid gap-2; }
+  .offer-list a { @apply flex items-center gap-3 rounded-xl border border-line p-3 transition-colors; }
+  .offer-list a:hover { border-color: var(--c-accent); }
+  .offer-list .txt { @apply grid min-w-0 flex-1; }
+  .offer-list strong { @apply truncate text-sm font-semibold; }
+  .offer-list .txt span { @apply text-xs text-soft; }
+  .wait-note { @apply mb-3 no-underline; background: var(--c-warn-tint); color: var(--c-warn); }
+  .wait-note strong { @apply font-semibold; }
+}
+
+/* Kabar keputusan utas. */
+@layer components {
+  .post-news { @apply mb-4 grid gap-3 rounded-2xl border border-line p-3 sm:p-4; background: var(--c-surface); }
+  .news-block { @apply grid gap-2 rounded-xl p-3; }
+  .news-block.good { background: var(--c-good-tint); }
+  .news-block.bad { background: var(--c-bad-tint); }
+  .news-head { @apply flex items-center gap-2.5; }
+  .news-head > div { @apply grid min-w-0; }
+  .news-head strong { @apply text-[15px] font-semibold; }
+  .news-head span { @apply truncate text-xs text-soft; }
+  .news-ico { @apply grid size-8 flex-none place-items-center rounded-full text-white; }
+  .news-ico svg { @apply size-4; }
+  .good .news-ico { background: var(--c-good); }
+  .bad .news-ico { background: var(--c-bad); }
+  .news-lead { @apply text-[13px] leading-5; }
+  .news-steps { @apply grid gap-1.5 pl-0 text-[13px] leading-5; counter-reset: s; }
+  .news-steps li { @apply relative pl-7; counter-increment: s; }
+  .news-steps li::before { content: counter(s); @apply absolute top-0 left-0 grid size-5 place-items-center rounded-full text-[11px] font-bold; background: var(--c-surface); color: var(--c-good); }
+  .news-steps b, .news-reasons { @apply font-semibold; }
+  .news-reasons { @apply grid gap-1 text-[13px]; color: var(--c-bad); }
+  .news-acts { @apply flex flex-wrap gap-2 pt-1; }
+  .news-close { @apply flex justify-end; }
+}
+
+
+/* Sesi login admin. */
+@layer components {
+  .session-list li { @apply flex items-start gap-3 border-t border-line px-4 py-3 sm:px-5; }
+  .session-list li.here { background: var(--c-tint); }
+  .session-ico { @apply grid size-9 flex-none place-items-center rounded-xl border border-line text-soft; }
+  .session-ico svg { @apply size-4; }
+  .session-list .txt { @apply grid min-w-0 flex-1 gap-0.5; }
+  .session-list .txt strong { @apply flex flex-wrap items-center gap-2 text-sm font-semibold; }
+  .session-list .txt > span { @apply text-xs text-soft; }
+  .session-list .ua summary { @apply cursor-pointer text-xs text-soft; }
+  .session-list .ua code { @apply mt-1 block text-[11px] break-all text-soft; }
+}
+
+/* ---------- HP: lebih rapat dan ringkas (lapisan terakhir, menimpa ukuran di atas) ---------- */
+@layer components {
+  .drawer-user { @apply flex items-center gap-3 rounded-xl border border-line p-2.5 no-underline; color: var(--c-ink); }
+  .drawer-user strong { @apply block truncate text-sm font-semibold; }
+  .drawer-user small { @apply block truncate text-xs text-soft; }
+  .dock button b { @apply absolute top-2 left-1/2 ml-1.5 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[10px] leading-none; background: var(--c-accent); color: var(--c-on-accent); }
+
+  @media (max-width: 639px) {
+    .sm-hide { display: none !important; }
+    body { font-size: 13px; }
+    .content { padding: 10px 10px 76px; }
+    .appbar { height: 50px; padding-inline: 10px; }
+    .appbar .icon-btn { width: 36px; height: 36px; }
+    .appbar .avatar { width: 32px; height: 32px; }
+    .page-head { margin-bottom: 8px; }
+    .page-head h1 { font-size: 18px; line-height: 1.25; }
+    .page-head p { font-size: 12px; margin-top: 2px; }
+    .page-head .back { margin-bottom: 4px; font-size: 12px; }
+
+    /* Kartu dan judul */
+    .card { padding: 12px; border-radius: 14px; }
+    .card.flush > .card-head { padding: 10px 12px; }
+    .card > h2:first-child, .card-head { margin-bottom: 8px; }
+    .card h2 { font-size: 14px; }
+    .card-head p { font-size: 11.5px; }
+    .card-head .head { gap: 10px; }
+    .tile { width: 32px; height: 32px; border-radius: 10px; }
+    .tile .icon { width: 16px; height: 16px; }
+    .card-foot { padding: 10px 12px; }
+    .stack, .work { gap: 10px; }
+    .gap { margin-top: 10px; }
+    .two { gap: 10px; }
+    .hint { font-size: 12px; }
+
+    /* Tombol dan isian */
+    .btn { min-height: 38px; padding-inline: 12px; font-size: 12.5px; gap: 6px; border-radius: 10px; }
+    .btn .icon { width: 15px; height: 15px; }
+    .btn.small { min-height: 32px; padding-inline: 10px; font-size: 12px; }
+    .btn.large { min-height: 42px; }
+    .icon-btn { width: 34px; height: 34px; }
+    input:not([type=checkbox], [type=radio], [type=hidden], [type=color]), select, .ts-wrapper .ts-control { min-height: 40px; font-size: 14px; }
+    textarea { font-size: 14px; }
+    form:not(.bare) { gap: 10px; }
+    .field label, .label-row label { font-size: 12.5px; }
+    .chip { min-height: 30px; padding-inline: 10px; font-size: 12px; }
+    .chips { margin-bottom: 8px; padding-inline: 10px; margin-inline: -10px; }
+    .tag, .pill { font-size: 11px; }
+    .notice { padding: 8px 10px; font-size: 12.5px; margin-bottom: 10px; }
+
+    /* Panel saldo dan langkah */
+    .panel { padding: 14px; gap: 14px; border-radius: 18px; }
+    .money { font-size: 32px; }
+    .panel .actions { margin-top: 14px; }
+    .hero-facts { padding-top: 12px; gap: 8px; }
+    .hero-facts dt { font-size: 11px; }
+    .step-list { gap: 6px; }
+    .step-list > li > :is(a, div) { padding: 8px 10px; gap: 10px; border-radius: 12px; }
+    .step-list .num { width: 24px; height: 24px; }
+    .step-list .txt strong { font-size: 12.5px; line-height: 18px; }
+    .step-list .txt span { font-size: 11.5px; line-height: 16px; }
+    .slider { margin-bottom: 10px; border-radius: 14px; }
+
+    /* Daftar dan baris */
+    .list > li { padding-block: 8px; }
+    .how > li { padding: 10px 12px; }
+    .doc-banner { padding: 10px 12px; margin-bottom: 10px; border-radius: 14px; }
+    .doc-banner small { font-size: 11.5px; }
+    .rows > li > div { padding-block: 8px; }
+
+    /* Kartu akun di beranda */
+    .gauge-wrap { gap: 10px; }
+    .gauge { width: 124px; }
+    .metrics { gap: 8px 12px; }
+    .metrics strong { font-size: 15px; }
+    .metrics span { font-size: 11px; }
+    #account-card .two { grid-template-columns: 1fr 1fr; }
+    #account-card .two .card-head p { display: none; }
+    #account-card .two .tile { display: none; }
+    .chart.mini { height: 84px; }
+    .chart { height: 180px; }
+
+    /* Alur fee ringkas: empat tahap jadi 2 x 2 */
+    .fee-flow.compact .card-head p { display: none; }
+    .fee-flow.compact .flow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 12px; }
+    .fee-flow.compact .flow > li { padding: 0; }
+    .fee-flow.compact .flow > li::before, .fee-flow.compact .flow > li::after { display: none; }
+    .flow-note { padding: 10px 12px; font-size: 11.5px; line-height: 1.5; }
+    .claim-cta { padding: 10px 12px; margin-top: 10px; }
+
+    /* Bar bawah */
+    .dock :is(a, button) { min-height: 54px; font-size: 10px; gap: 3px; }
+    .dock .icon { width: 20px; height: 20px; }
+
+    /* Modal dan laci */
+    .modal { padding: 14px 14px calc(16px + env(safe-area-inset-bottom)); }
+    .modal h2 { font-size: 16px; }
+    .drawer { padding: 12px; gap: 8px; }
+    .drawer .side-nav a, .drawer .side-link { min-height: 40px; }
+    .drawer .side-nav p { margin-top: 10px; }
+  }
+}
+
+/* Scrollbar sidebar dan laci menu: tipis, warna tema, muncul saat dipakai. Bukan scrollbar bawaan sistem. */
+@layer components {
+  .sidebar, .drawer { scrollbar-width: thin; scrollbar-color: transparent transparent; scrollbar-gutter: stable; transition: scrollbar-color .2s; }
+  .sidebar:hover, .sidebar:focus-within, .drawer { scrollbar-color: color-mix(in srgb, var(--c-soft) 45%, transparent) transparent; }
+  /* Safari belum mendukung scrollbar-color. */
+  @supports not (scrollbar-color: red blue) {
+    .sidebar::-webkit-scrollbar, .drawer::-webkit-scrollbar { width: 6px; }
+    .sidebar::-webkit-scrollbar-track, .drawer::-webkit-scrollbar-track { background: transparent; }
+    .sidebar::-webkit-scrollbar-thumb, .drawer::-webkit-scrollbar-thumb { border-radius: 99px; background: transparent; }
+    .sidebar:hover::-webkit-scrollbar-thumb, .drawer::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--c-soft) 45%, transparent); }
+  }
+}
+
+/* Brief campaign yang bisa dilipat, dan kartu campaign lebih rapat di HP. */
+@layer components {
+  .brief-fold > summary { @apply flex cursor-pointer list-none items-center justify-between gap-3; }
+  .brief-fold > summary::-webkit-details-marker { display: none; }
+  .brief-fold > summary h2 { margin: 0; }
+  .brief-fold > summary .icon { @apply flex-none text-soft transition-transform; width: 18px; height: 18px; }
+  .brief-fold[open] > summary .icon { transform: rotate(180deg); }
+  .brief-fold:not([open]) > summary h2::after { content: " · ketuk untuk membaca"; @apply text-xs font-normal text-soft; }
+
+  @media (max-width: 639px) {
+    .money-card { gap: 10px; }
+    .money-steps { gap: 6px; }
+    .money-steps li { padding: 6px 8px; }
+    .money-steps b { font-size: 13.5px; }
+    .money-act { padding: 8px 10px; }
+    .money-act b { font-size: 15px; }
+    .money-note { font-size: 11px !important; line-height: 1.45; }
+    .fee-card { padding: 12px; gap: 10px; border-radius: 16px; }
+    .fee-facts { gap: 6px; }
+    .fee-facts > div { padding: 7px 9px; border-radius: 10px; }
+    .fee-facts dd { font-size: 13px; }
+    .fee-claim { padding: 8px 10px; font-size: 12px; line-height: 1.45; }
+    .join-card .notice { margin-bottom: 8px; }
+    .rules { gap: 6px; font-size: 12.5px; }
+    .prose { line-height: 1.6; }
+    .campaign-side, .campaign-main { gap: 10px; }
+  }
+}
+
+@layer components {
+  @media (max-width: 639px) {
+    /* Langkah yang bukan giliran sekarang cukup judulnya. */
+    .panel .step-list > li:not(.now) .txt > span { display: none; }
+    .panel .step-list > li:not(.now) > :is(a, div) { padding-block: 6px; }
+    .fee-flow.compact .flow > li { display: flex; gap: 8px; align-items: center; }
+    .fee-flow.compact .flow .dot .icon { width: 14px; height: 14px; }
+    .fee-flow.compact .flow li > div { margin: 0; }
+    .fee-flow.compact .flow .dot { width: 26px; height: 26px; }
+    .fee-flow.compact .flow strong { font-size: 11.5px; line-height: 1.3; }
+    .fee-flow.compact .flow b { font-size: 13px; }
+    .claim-list > li { padding: 10px 12px; }
+  }
+}
+
+@layer components {
+  @media (max-width: 639px) {
+    /* Tabel lipat: dua kolom kecil, label di atas nilai. */
+    table.fold tr { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 10px; padding: 8px 12px; }
+    table.fold td { display: grid; justify-items: start; align-content: start; gap: 0; text-align: left; font-size: 12.5px; line-height: 1.35; overflow-wrap: anywhere; }
+    table.fold td[data-label]::before { font-size: 10.5px; line-height: 1.3; }
+    table.fold td:first-child { grid-column: 1 / -1; margin-bottom: 0; display: flex; justify-content: space-between; align-items: center; }
+    table.fold td.right { text-align: left; }
+    /* Daftar metode pencairan admin: tombol lebih kecil supaya satu baris. */
+    .provider-list li { gap: 8px; padding: 8px 10px; }
+    .provider-list .icon-btn { width: 28px; height: 28px; }
+    .provider-list .wallet-logo { width: 30px; height: 30px; }
+    .session-list li { padding: 10px 12px; gap: 10px; }
+    .fee-row { padding: 10px; }
+  }
+}
+
+/* ---------- Menu HP: lembar dari bawah ---------- */
+@layer components {
+  dialog.sheet-menu { @apply m-0 mt-auto w-full max-w-none overflow-y-auto border-0 border-t border-line bg-surface p-0; max-height: 86dvh; border-radius: 22px 22px 0 0; padding-bottom: env(safe-area-inset-bottom); color: var(--c-ink);
+    transform: translateY(100%); transition: transform .38s cubic-bezier(.22, 1.2, .36, 1), overlay .38s allow-discrete, display .38s allow-discrete; overscroll-behavior: contain; scrollbar-width: none; }
+  dialog.sheet-menu[open] { transform: none; display: block; }
+  @starting-style { dialog.sheet-menu[open] { transform: translateY(100%); } }
+  dialog.sheet-menu::backdrop { background: rgb(0 0 0 / .5); backdrop-filter: blur(2px); }
+  .sheet-grab { @apply mx-auto mt-2 mb-1 block h-1.5 w-10 rounded-full border-0 p-0; background: var(--c-line); }
+  .sheet-head { @apply flex items-center gap-2.5 px-3.5 pt-1 pb-3; }
+  .sheet-head > div { @apply grid flex-1; }
+  .sheet-head strong { @apply truncate text-[14px] leading-tight font-semibold; }
+  .sheet-head small { @apply truncate text-[11.5px] text-soft; }
+  .sheet-head .avatar { width: 36px; height: 36px; }
+  .sheet-head .icon-btn { width: 34px; height: 34px; }
+  .sheet-body { @apply px-3 pb-2; }
+  .sheet-label { @apply mt-2 mb-1.5 px-1 text-[10.5px] font-semibold tracking-wider uppercase text-soft; }
+  .sheet-grid { @apply grid grid-cols-4 gap-1.5; }
+  .sheet-tile { @apply relative grid min-h-[62px] place-items-center content-center gap-1 rounded-xl border border-line px-1 py-2 text-center text-[10.5px] leading-tight font-medium no-underline;
+    color: var(--c-ink); background: color-mix(in srgb, var(--c-sunken) 70%, transparent); transition: transform .15s, border-color .15s, background-color .15s; }
+  .sheet-tile .icon { width: 19px; height: 19px; color: var(--c-soft); }
+  .sheet-tile:active { transform: scale(.95); }
+  .sheet-tile[aria-current] { border-color: color-mix(in srgb, var(--c-accent) 55%, var(--c-line)); background: var(--c-tint); color: var(--c-accent); }
+  .sheet-tile[aria-current] .icon { color: var(--c-accent); }
+  .sheet-tile b { @apply absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[9.5px] leading-none; background: var(--c-accent); color: var(--c-on-accent); }
+  .sheet-rows { @apply mx-3 mt-1 mb-3 grid border-t border-line; }
+  .sheet-row { @apply flex min-h-11 w-full items-center gap-3 border-0 border-b border-line bg-transparent px-1 text-left text-[13px] font-medium no-underline; color: var(--c-ink); }
+  .sheet-row:last-child { border-bottom: 0; }
+  .sheet-row > .icon:first-child { width: 17px; height: 17px; color: var(--c-soft); }
+  .sheet-row > span { flex: 1; }
+  .sheet-row > .icon:last-child:not(:first-child) { width: 15px; height: 15px; color: var(--c-soft); }
+  .sheet-row .switch { @apply relative h-6 w-10 flex-none rounded-full transition-colors; background: var(--c-field); }
+  .sheet-row .switch::after { content: ""; @apply absolute top-0.5 left-0.5 size-5 rounded-full bg-white transition-transform; box-shadow: 0 1px 3px rgb(0 0 0 / .3); }
+  :root[data-theme="dark"] .sheet-row .switch { background: var(--c-accent); }
+  :root[data-theme="dark"] .sheet-row .switch::after { transform: translateX(16px); }
+  @media (prefers-reduced-motion: reduce) { dialog.sheet-menu { transition: none; } }
+}
+
+/* ---------- Toast HP: pil kecil, meluncur dengan pantulan, ada garis waktu ---------- */
+@keyframes toast-in { 0% { opacity: 0; transform: translateY(-120%) scale(.9); } 60% { opacity: 1; transform: translateY(6%) scale(1.02); } 100% { opacity: 1; transform: none; } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(-90%) scale(.92); } }
+@keyframes toast-time { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@keyframes toast-pop { 0% { transform: scale(.3) rotate(-30deg); } 70% { transform: scale(1.2); } 100% { transform: none; } }
+.notyf__toast.notyf__toast--upper { animation: toast-in .5s cubic-bezier(.2, .9, .3, 1.2) both; }
+.notyf__toast.notyf__toast--disappear { animation: toast-out .28s ease-in forwards !important; }
+.notyf__toast::after { content: ""; position: absolute; inset: auto 0 0; height: 2px; background: rgb(255 255 255 / .55); transform-origin: left; animation: toast-time 4s linear forwards; }
+.notyf__icon { animation: toast-pop .5s .12s cubic-bezier(.2, .9, .3, 1.3) both; }
+@media (max-width: 639px) {
+  .notyf { padding: calc(8px + env(safe-area-inset-top)) 10px 0 !important; }
+  .notyf__toast { max-width: 100% !important; width: auto; margin: 0 auto 6px; padding: 0 !important; border-radius: 999px !important; box-shadow: 0 10px 24px -10px rgb(0 0 0 / .45) !important; }
+  .notyf__wrapper { padding: 8px 6px 8px 12px !important; gap: 8px; min-height: 0; }
+  .notyf__icon { width: 18px !important; height: 18px !important; margin-right: 0 !important; }
+  .notyf__icon--success, .notyf__icon--error { width: 18px !important; height: 18px !important; }
+  .notyf__message { font-size: 12px !important; line-height: 1.35 !important; padding-right: 2px; }
+  .notyf__dismiss { width: 30px !important; margin-right: 2px !important; }
+  .notyf__dismiss-btn { opacity: .7 !important; }
+}
+@media (prefers-reduced-motion: reduce) { .notyf__toast.notyf__toast--upper, .notyf__icon, .notyf__toast::after { animation: none !important; } }
+
+/* ---------- HP: satuan dasar lebih kecil, semua ukuran berbasis rem ikut mengecil ---------- */
+@media (max-width: 639px) {
+  html { font-size: 14px; }
+  /* Kolom isian tetap 16px supaya iPhone tidak memperbesar halaman saat mengetik. */
+  input:not([type=checkbox], [type=radio], [type=hidden], [type=color]), select, textarea { font-size: 16px !important; }
+}
+
+@media (max-width: 639px) {
+  /* Label kecil "Freelancer"/"Admin" di atas judul tidak perlu di HP. */
+  .content[data-kicker] .page-head::before, .content[data-kicker] .page-head > div:first-child::before { display: none !important; }
+  .appbar { height: 46px !important; }
+  .dock :is(a, button) { min-height: 50px !important; gap: 2px !important; }
+  .dock .icon { width: 19px !important; height: 19px !important; }
+  .content { padding-bottom: 68px !important; }
+}
+
+/* Tutorial: satu langkah per layar, geser atau tekan Lanjut. */
+@layer components {
+  .tut-head { @apply mb-3 flex flex-wrap items-end justify-between gap-3; }
+  .tut-head h1 { @apply mt-1 text-[22px] leading-tight tracking-tight sm:text-3xl; }
+  .tut-head .lead { @apply mt-1 text-[13px] text-soft; }
+  .tut { @apply grid gap-2.5 rounded-2xl border border-line bg-surface p-3 sm:p-4; }
+  .tut-parts { @apply m-0! p-0!; }
+  .tut-bar { @apply flex items-center gap-3 text-xs font-semibold tabular-nums text-soft; }
+  .tut-progress { @apply h-1.5 flex-1 overflow-hidden rounded-full; background: var(--c-sunken); }
+  .tut-progress i { @apply block h-full rounded-full; width: 0; background: linear-gradient(90deg, #ff7a3d, var(--c-accent-2)); transition: width .3s ease; }
+  .tut-track { @apply m-0 flex list-none snap-x snap-mandatory overflow-x-auto p-0; scrollbar-width: none; overscroll-behavior-x: contain; scroll-behavior: smooth; outline: none; }
+  .tut-track::-webkit-scrollbar { display: none; }
+  .tut-slide { @apply grid w-full flex-none snap-start content-start gap-3 sm:grid-cols-[minmax(0,300px)_minmax(0,1fr)] sm:items-center sm:gap-6 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]; }
+  .tut .tut-img { @apply mx-auto block w-auto overflow-hidden rounded-2xl border border-line; background: var(--c-sunken); box-shadow: none; }
+  .tut .tut-img:hover { transform: none; }
+  .tut .tut-img img { @apply block aspect-[4/5] h-auto w-auto; max-height: min(48dvh, 420px); max-width: 100%; }
+  .tut .tut-text { @apply grid content-start gap-1.5 px-0.5; }
+  .tut-meta { @apply flex items-center gap-2 text-[11.5px] font-medium text-soft; }
+  .tut .tut-n { @apply size-6 rounded-lg text-xs; }
+  .tut .tut-text h2 { @apply text-base leading-snug font-semibold sm:text-xl; }
+  .tut .tut-text p:not(.tut-meta) { @apply text-[13px] leading-relaxed text-soft; }
+  .tut .tut-tip { @apply mt-1!; }
+  .tut-nav { @apply grid grid-cols-2 gap-2 sm:flex sm:justify-end; }
+  .tut-nav .btn { justify-content: center; }
+  .tut-more { @apply mt-3 text-center text-xs text-soft; }
+  @media (prefers-reduced-motion: reduce) { .tut-track { scroll-behavior: auto; } }
+}
+
+/* Manajemen freelancer (admin). */
+@layer components {
+  .user-kpis { @apply mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4; }
+  .user-kpis > div { @apply rounded-xl border border-line bg-surface px-3 py-2; }
+  .user-kpis dt { @apply text-[11.5px] text-soft; }
+  .user-kpis dd { @apply text-lg font-semibold tabular-nums; }
+  .user-kpis a { color: inherit; text-decoration: none; }
+  .user-kpis a:hover { color: var(--c-accent); }
+  .user-table input[type="checkbox"] { flex: none; }
+  .user-head { @apply mb-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto]; }
+  .user-head .who { @apply flex min-w-0 items-center gap-3; }
+  .user-head .who .avatar { width: 56px; height: 56px; border-radius: 16px; }
+  .user-head h1 { @apply truncate text-xl leading-tight; }
+  .user-head .who p { @apply truncate text-[13px] text-soft; }
+  .user-head .tags { @apply mt-1.5 flex flex-wrap gap-1.5; }
+  .user-acts { @apply flex flex-wrap items-start gap-2 lg:justify-end; }
+  .user-stats { @apply grid grid-cols-2 gap-2 border-t border-line pt-3 sm:grid-cols-3 lg:col-span-2 lg:grid-cols-6; }
+  .user-stats dt { @apply text-[11.5px] text-soft; }
+  .user-stats dd { @apply text-[15px] font-semibold tabular-nums; }
+  .user-stats small { @apply text-[11px] font-normal text-soft; }
+  .user-tabs { @apply mb-3; }
+  .user-warn { border-color: color-mix(in srgb, var(--c-bad) 40%, var(--c-line)); }
+  .user-warn h2 { @apply flex items-center gap-2; color: var(--c-bad); }
+  .user-warn h2 .icon { width: 18px; height: 18px; }
+  .note-list { @apply grid gap-2; }
+  .note-list li { @apply grid gap-1 rounded-xl border border-line p-3 text-[13px]; background: color-mix(in srgb, var(--c-sunken) 60%, transparent); }
+  .note-list .row { @apply flex items-center justify-between gap-2; }
+  .history-list li { @apply flex items-start gap-3 border-t border-line px-4 py-2.5 first:border-t-0 sm:px-5; }
+  .history-list .dot { @apply mt-1.5 size-2 flex-none rounded-full; background: var(--c-soft); }
+  .history-list .dot.admin { background: var(--c-accent); }
+  .history-list strong { @apply block text-[13px] font-medium; }
+  .history-list .hint { @apply block text-xs; }
+}

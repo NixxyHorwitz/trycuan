@@ -21,6 +21,8 @@ header('Referrer-Policy: strict-origin-when-cross-origin');
 header('Cache-Control: no-store');
 header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
 Http::enforce();
+// ADMIN_PATH: alamat panel admin bisa diganti, di dalam aplikasi tetap /admin.
+App\Core\AdminPath::inbound();
 
 try {
     // Shortlink publik tidak memakai sesi login.

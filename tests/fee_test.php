@@ -122,7 +122,7 @@ try {
     $check('Refresh menaikkan views dan fee', $go($post(2500)) === 'ok' && (int) $row($p)['fee_total'] === 20000);
     $calls = $src->calls;
     $check('Cooldown per utas tanpa request', $go($post(9000), false) === 'wait' && $src->calls === $calls);
-    $db->exec("UPDATE participations SET fee_credited = 20000 WHERE id = $p");
+    $db->exec("UPDATE participations SET fee_credited = 20000, fee_secured = 20000 WHERE id = $p");
     $go($post(1200));
     $check('Views turun: kredit tetap, fee baru nol', (int) $row($p)['fee_total'] === 10000 && Fee::fresh((int) $row($p)['fee_total'], (int) $row($p)['fee_credited']) === 0);
     $go($post(2900));
@@ -130,7 +130,7 @@ try {
     $go($post(3100));
     $check('Hanya selisih baru', Fee::fresh((int) $row($p)['fee_total'], (int) $row($p)['fee_credited']) === 10000);
     $check('Gagal jaringan mempertahankan angka', $go(new ThreadsException(Outcome::Network)) === 'failed' && (int) Submission::find($id)['views'] === 3100 && Submission::find($id)['last_error'] !== null && (int) $row($p)['total_views'] === 3100);
-    $check('Views null tidak menjadi nol', $go($post(null)) === 'failed' && (int) Submission::find($id)['views'] === 3100);
+    $check('Views null tidak menjadi nol', $go($post(null)) === 'ok' && (int) Submission::find($id)['views'] === 3100);
     $check('Pemilik berbeda tidak mengubah angka', $go($post(99999, '9')) === 'failed' && (int) Submission::find($id)['views'] === 3100);
     $check('Gagal tetap kena cooldown', $go($post(1), false) === 'wait');
     $check('Utas hilang keluar dari total', $go(new ThreadsException(Outcome::NotFound)) === 'missing' && (int) $row($p)['total_views'] === 0 && (int) $row($p)['fee_credited'] === 20000);
@@ -188,9 +188,13 @@ try {
     $check('Tolak tanpa alasan ditolak', $wc->post("/admin/utas/$mineId", ['keputusan' => 'tolak', 'alasan' => ' '], '/admin/utas')->status === 422 && Submission::find($mineId)['status'] === 'approved');
     $check('Keputusan asing ditolak', $wc->post("/admin/utas/$mineId", ['keputusan' => 'x'], '/admin/utas')->status === 400);
     $check('Tolak mengeluarkan dari total', $wc->post("/admin/utas/$mineId", ['keputusan' => 'tolak', 'alasan' => 'Tidak <b>sesuai'], '/admin/utas')->status === 303 && (int) $row($parts[0])['fee_total'] === 0);
+    $check('Kabar utas ditolak tampil', str_contains($wa->get('/dashboard')->body, 'utas ditolak') && str_contains($wa->body, 'data-news'));
     $check('Alasan di-escape', str_contains($wa->get("/campaign/$small")->body, 'Tidak &lt;b&gt;sesuai'));
     $check('Utas ditolak tidak bisa direfresh', $wa->post("/utas/$mineId/segarkan", ['_csrf' => $csrf])->status === 409);
     $check('Setujui menghitung lagi', $wc->post("/admin/utas/$mineId", ['keputusan' => 'setujui'], '/admin/utas')->status === 303 && (int) $row($parts[0])['fee_total'] === 10000 && Submission::find($mineId)['reject_reason'] === null);
+    $check('Kabar utas disetujui dengan langkah berikutnya', str_contains($wa->get('/dashboard')->body, 'utas disetujui') && str_contains($wa->body, 'Pantau views') && !str_contains($wa->body, 'utas ditolak'));
+    $closed = $wa->post('/utas/kabar', ['kembali' => '//evil.test'], '/dashboard');
+    $check('Kabar bisa ditutup dan tidak dialihkan ke luar', $closed->status === 303 && str_contains($closed->headers, 'Location: /dashboard') && !str_contains($wa->get('/campaign')->body, 'data-news'));
     $check('Keputusan tercatat di audit', (int) $db->query("SELECT COUNT(*) FROM audit_logs WHERE actor_id = {$ids['c']} AND action LIKE 'submission.%'")->fetchColumn() === 2);
 } finally {
     $clear();
