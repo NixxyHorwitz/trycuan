@@ -17,7 +17,7 @@ final class SeoController
             return;
         }
         echo "User-agent: *\nAllow: /\n";
-        foreach (['/admin', '/dashboard', '/campaign', '/utas', '/saldo', '/profil', '/akun-threads', '/penarikan', '/insight', '/materi', '/masuk/google', '/reset-password', '/lupa-password'] as $path) echo "Disallow: $path\n";
+        foreach (['/admin', '/dashboard', '/campaign', '/utas', '/saldo', '/profil', '/akun-threads', '/penarikan', '/insight', '/materi', '/chat', '/masuk/google', '/reset-password', '/lupa-password'] as $path) echo "Disallow: $path\n";
         echo "\nSitemap: " . Seo::base() . "/sitemap.xml\n";
     }
 

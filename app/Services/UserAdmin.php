@@ -122,6 +122,14 @@ final class UserAdmin
         });
     }
 
+    /** Membuka atau membatasi akses live chat. Sesi yang sedang terbuka tetap berjalan sampai ditutup. */
+    public static function setChat(int $userId, bool $allow, int $adminId): void
+    {
+        self::freelancer($userId);
+        Database::pdo()->prepare('UPDATE users SET can_chat = ? WHERE id = ?')->execute([(int) $allow, $userId]);
+        Audit::add($adminId, $allow ? 'user.chat_allowed' : 'user.chat_blocked', "user:$userId", []);
+    }
+
     public static function addNote(int $userId, string $body, int $adminId): void
     {
         self::freelancer($userId);

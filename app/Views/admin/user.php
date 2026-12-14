@@ -105,6 +105,9 @@ $postTag = ['approved' => ['good', 'Disetujui'], 'pending' => ['wait', 'Menunggu
       <?php endif ?>
       <?php endif ?>
     </section>
+    <form class="card" method="post" action="<?= $action ?>"><?= $hidden('chat') ?><input type="hidden" name="izin" value="<?= (int) $row['can_chat'] ? '0' : '1' ?>">
+      <div class="row"><div><h2>Live chat</h2><p class="hint"><?= (int) $row['can_chat'] ? 'Boleh memulai chat.' : 'Dibatasi: tidak bisa memulai chat baru.' ?></p></div>
+      <button class="btn outline small" type="submit"><?= (int) $row['can_chat'] ? 'Batasi' : 'Izinkan' ?></button></div></form>
     <form class="card" id="status" method="post" action="<?= $action ?>" data-confirm="<?= $blocked ? 'Buka blokir user ini?' : 'Blokir user ini? Semua sesinya berakhir dan link bio-nya mati.' ?>">
       <?= $hidden($blocked ? 'buka' : 'blokir') ?>
       <h2><?= $blocked ? 'Buka blokir' : 'Blokir user' ?></h2>

@@ -6,7 +6,7 @@ $campaignHref = ($focus = App\Models\Campaign::focus()) ? "/campaign/$focus" : '
 $menu = [
     'Kerja' => [['dashboard', '/dashboard', 'grid', 'Beranda'], ['campaign', $campaignHref, 'campaign', 'Campaign'], ['posts', '/utas', 'file', 'Utas'], ['views', '/views', 'upload', 'Update views'], ['insight', '/insight', 'activity', 'Insight']],
     'Akun' => [['account', '/akun-threads', 'threads', 'Akun Threads'], ['balance', '/saldo', 'wallet', 'Saldo'], ['profile', '/profil', 'user', 'Profil dan keamanan']],
-    'Bantuan' => [['tutorial', '/tutorial', 'layers', 'Tutorial'], ['guide', '/panduan', 'book', 'Panduan'], ['notice', '/pengumuman', 'bell', 'Pengumuman']],
+    'Bantuan' => [['chat', '/chat', 'send', 'Live chat'], ['tutorial', '/tutorial', 'layers', 'Tutorial'], ['guide', '/panduan', 'book', 'Panduan'], ['notice', '/pengumuman', 'bell', 'Pengumuman']],
 ];
 $dock = [['dashboard', '/dashboard', 'grid', 'Beranda'], ['campaign', $campaignHref, 'campaign', 'Campaign'], ['posts', '/utas', 'file', 'Utas'], ['balance', '/saldo', 'wallet', 'Saldo']];
 $side = static function () use ($menu, $active, $unread): void {

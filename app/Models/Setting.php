@@ -82,6 +82,27 @@ final class Setting
                 'smtp_pass' => ['secret', 'Password SMTP', '', ['max' => 200]],
                 'mail_from' => ['email', 'Alamat pengirim', '', []],
             ]],
+            'livechat' => ['Live chat', 'send', 'Bantuan langsung untuk freelancer lewat Asisten AI atau admin.', [
+                'livechat_enabled' => ['bool', 'Live chat dibuka', 1, ['hint' => 'Nonaktif: freelancer melihat pesan offline.']],
+                'chat_ai_enabled' => ['bool', 'Mode Asisten AI', 1, ['hint' => 'Dijawab otomatis. Atur kuncinya di grup Asisten AI.']],
+                'chat_admin_enabled' => ['bool', 'Mode Admin', 1, ['hint' => 'Dibalas admin dari panel atau Telegram.']],
+                'lc_attachment_enabled' => ['bool', 'Izinkan lampiran', 1, ['hint' => 'Gambar, PDF, atau ZIP sampai 5 MB.']],
+                'lc_max_active' => ['int', 'Batas sesi aktif bersamaan', 0, ['min' => 0, 'max' => 500, 'hint' => 'Lewat dari ini freelancer masuk antrean. 0 berarti tanpa batas.']],
+                'lc_max_idle' => ['int', 'Tutup otomatis setelah diam (menit)', 30, ['min' => 0, 'max' => 1440, 'hint' => 'Sesi yang ditandai keep tidak ditutup. 0 berarti tidak pernah.']],
+                'chat_admin_name' => ['text', 'Nama admin di chat', 'Admin', ['min' => 2, 'max' => 40]],
+                'chat_welcome_msg' => ['text', 'Pesan sambutan', 'Halo! Ada yang bisa kami bantu?', ['min' => 2, 'max' => 200]],
+                'lc_offline_msg' => ['textarea', 'Pesan saat tutup', 'Live chat sedang tutup. Coba lagi nanti pada jam operasional.', ['min' => 5, 'max' => 300]],
+            ]],
+            'livechat-ai' => ['Asisten AI', 'spark', 'Memakai API yang kompatibel dengan OpenAI: OpenAI, Groq, OpenRouter, dan sejenisnya.', [
+                'ai_base_url' => ['url', 'Alamat API', 'https://api.openai.com/v1', ['hint' => 'Misalnya https://api.groq.com/openai/v1 atau https://openrouter.ai/api/v1']],
+                'ai_api_key' => ['secret', 'Kunci API', '', ['max' => 300]],
+                'ai_model' => ['text', 'Model', 'gpt-4o-mini', ['min' => 2, 'max' => 80]],
+                'ai_system_prompt' => ['textarea', 'Instruksi untuk AI', 'Kamu adalah customer service {situs}. Jawab singkat, ramah, dan jelas dalam bahasa Indonesia. Kalau tidak tahu atau menyangkut data akun pribadi, minta user beralih ke Mode Admin.', ['max' => 4000, 'rows' => 6, 'hint' => '{situs} diganti nama situs. Panduan dan tanya jawab situs ikut dikirim sebagai pengetahuan.']],
+            ]],
+            'livechat-tg' => ['Telegram', 'send', 'Setiap sesi chat menjadi topik di grup forum Telegram, dan admin bisa membalas dari sana.', [
+                'lc_tg_token' => ['secret', 'Token bot', '', ['max' => 100, 'hint' => 'Dari @BotFather. Bot harus admin grup dengan izin kelola topik.']],
+                'lc_tg_chat_id' => ['text', 'ID grup', '', ['max' => 30, 'hint' => 'Diawali -100. Grup harus mengaktifkan Topik.']],
+            ]],
             'keamanan' => ['Anti bot', 'shield', 'Cloudflare Turnstile di link pendek. Kosong: memakai berkas .env.', [
                 'turnstile_site' => ['text', 'Site key', '', ['max' => 100]],
                 'turnstile_secret' => ['secret', 'Secret key', '', ['max' => 100]],

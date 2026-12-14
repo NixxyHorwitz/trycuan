@@ -113,6 +113,10 @@ final class UserController
                     UserAdmin::adjustBalance($id, $amount, trim((string) preg_replace('/[\s\p{C}]+/u', ' ', post('catatan_saldo'))), post('token'), $admin);
                     Session::flash('Saldo ' . ($amount > 0 ? 'ditambah ' : 'dikurangi ') . rupiah(abs($amount)) . '.');
                     break;
+                case 'chat':
+                    UserAdmin::setChat($id, post('izin') === '1', $admin);
+                    Session::flash(post('izin') === '1' ? 'Akses live chat dibuka.' : 'Akses live chat dibatasi.');
+                    break;
                 case 'catatan':
                     UserAdmin::addNote($id, post('catatan'), $admin);
                     Session::flash('Catatan disimpan.');

@@ -19,6 +19,7 @@ final class UserDossier
         'fee.credited' => 'Fee masuk saldo', 'fee.secured' => 'Klaim awal dikunci', 'fee.forced' => 'Fee di-acc paksa', 'fee.claimed' => 'Klaim awal',
         'fee.clawback' => 'Klaim awal ditarik kembali', 'trust.rejected' => 'Fee campaign ditolak', 'trust.review' => 'Akun dipulihkan',
         'submission.approved' => 'Utas disetujui', 'submission.rejected' => 'Utas ditolak', 'insight.approved' => 'Setoran views disetujui', 'insight.rejected' => 'Setoran views ditolak',
+        'user.chat_allowed' => 'Akses live chat dibuka', 'user.chat_blocked' => 'Akses live chat dibatasi', 'chat.closed' => 'Sesi chat ditutup admin', 'chat.deleted' => 'Sesi chat dihapus',
         'withdrawal.paid' => 'Penarikan dibayar', 'withdrawal.rejected' => 'Penarikan ditolak',
     ];
 

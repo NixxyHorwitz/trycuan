@@ -3,6 +3,7 @@ import * as Turbo from '@hotwired/turbo';
 import { Notyf } from 'notyf';
 import { startRefresh } from './refresh.js';
 import { prepare, validate } from './validate.js';
+import { initChat } from './chat.js';
 
 // Bilah progres bawaan Turbo menyuntik <style>, yang ditolak CSP. Dipakai milik sendiri.
 Turbo.config.drive.progressBarDelay = 1e9;
@@ -126,6 +127,7 @@ const init = () => {
   currentChip();
   counters();
   editor();
+  initChat(toast);
   startRefresh(toast, () => { gauges(); drawCharts(true); });
 };
 

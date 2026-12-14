@@ -104,6 +104,10 @@ final class SettingsForm
             if ($v['withdraw_open'] === '1' && $v['payout_ewallet'] !== '1' && $v['payout_bank'] !== '1') return ['payout_ewallet' => 'Aktifkan e-wallet atau bank selama penarikan dibuka.'];
             if ((int) $v['max_withdrawal'] > 0 && (int) $v['max_withdrawal'] < (int) $v['min_withdrawal']) return ['max_withdrawal' => 'Maksimum harus 0 atau tidak kurang dari minimum.'];
         }
+        if ($group === 'livechat' && $v['livechat_enabled'] === '1' && $v['chat_ai_enabled'] !== '1' && $v['chat_admin_enabled'] !== '1') {
+            return ['chat_ai_enabled' => 'Aktifkan Mode Asisten AI atau Mode Admin selama live chat dibuka.'];
+        }
+        if ($group === 'livechat-tg' && $v['lc_tg_chat_id'] !== '' && !preg_match('/^-?\d{5,20}$/D', $v['lc_tg_chat_id'])) return ['lc_tg_chat_id' => 'Isi angka ID grup, misalnya -1001234567890.'];
         if ($group === 'beranda') {
             foreach (explode("\n", $v['faq']) as $line) if (trim($line) !== '' && substr_count($line, '|') < 1) return ['faq' => 'Setiap baris butuh tanda | di antara pertanyaan dan jawaban.'];
         }

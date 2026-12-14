@@ -1,9 +1,9 @@
 <?php
 require ROOT . '/app/Views/partials/head.php';
-$todo = ['insight' => App\Models\ViewReport::pendingCount(), 'reviews' => App\Models\Submission::pendingCount(), 'withdrawals' => App\Models\Withdrawal::pendingCount()];
+$todo = ['insight' => App\Models\ViewReport::pendingCount(), 'reviews' => App\Models\Submission::pendingCount(), 'withdrawals' => App\Models\Withdrawal::pendingCount(), 'chat' => App\Controllers\Admin\ChatController::counts()['menunggu'] + App\Controllers\Admin\ChatController::counts()['antrean']];
 $menu = [
     '' => [['overview', '/admin', 'grid', 'Ringkasan']],
-    'Operasional' => [['reviews', '/admin/utas', 'file', 'Review utas'], ['insight', '/admin/insight', 'eye', 'Setoran views'], ['fees', '/admin/fee', 'coins', 'Pencairan fee'], ['withdrawals', '/admin/penarikan', 'bank', 'Penarikan'], ['providers', '/admin/pencairan', 'wallet', 'Metode pencairan']],
+    'Operasional' => [['reviews', '/admin/utas', 'file', 'Review utas'], ['insight', '/admin/insight', 'eye', 'Setoran views'], ['fees', '/admin/fee', 'coins', 'Pencairan fee'], ['withdrawals', '/admin/penarikan', 'bank', 'Penarikan'], ['providers', '/admin/pencairan', 'wallet', 'Metode pencairan'], ['chat', '/admin/chat', 'send', 'Live chat']],
     'Kelola' => [['campaign', '/admin/campaign', 'campaign', 'Campaign'], ['users', '/admin/user', 'users', 'Freelancer'], ['banner', '/admin/banner', 'layers', 'Banner'], ['announce', '/admin/pengumuman', 'bell', 'Pengumuman']],
     'Pertumbuhan' => [['seo', '/admin/seo', 'search', 'SEO'], ['traffic', '/admin/trafik', 'chart', 'Trafik']],
     'Pengawasan' => [['clicks', '/admin/klik', 'click', 'Log klik'], ['scraper', '/admin/scraper', 'activity', 'Scraper'], ['audit', '/admin/audit', 'history', 'Audit']],

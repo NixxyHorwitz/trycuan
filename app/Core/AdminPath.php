@@ -12,7 +12,7 @@ final class AdminPath
 {
     /** Awalan alamat halaman freelancer dan publik yang tidak boleh dipakai. */
     private const RESERVED = ['assets', 'media', 'build', 'api', 'campaign', 'program', 'utas', 'views', 'insight', 'saldo', 'profil', 'akun-threads', 'penarikan', 'materi',
-        'masuk', 'daftar', 'keluar', 'dashboard', 'panduan', 'tutorial', 'pengumuman', 'privasi', 'syarat', 'lupa-password', 'reset-password', 'segarkan', 'banner', 'robots.txt', 'sitemap.xml'];
+        'masuk', 'daftar', 'keluar', 'dashboard', 'panduan', 'tutorial', 'pengumuman', 'privasi', 'syarat', 'lupa-password', 'reset-password', 'segarkan', 'banner', 'chat', 'robots.txt', 'sitemap.xml'];
 
     public static function slug(): string
     {
