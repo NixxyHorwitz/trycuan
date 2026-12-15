@@ -942,14 +942,11 @@ select:not(.tomselected) { appearance: none; }
   .kit-title { @apply mb-4 flex items-center gap-3 text-lg; }
   .kit-title .tile { @apply size-9; }
   .sample-grid { @apply grid gap-3 md:grid-cols-2; }
-  .asset-grid { @apply grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4; }
   .asset { @apply overflow-hidden rounded-2xl border border-line; background: var(--c-surface); }
-  .asset > a { @apply block aspect-[4/5]; background: var(--c-sunken); }
-  .asset img { @apply size-full object-cover; }
   .asset figcaption { @apply flex items-center gap-2 py-1.5 pr-1.5 pl-3 text-xs; }
   .asset figcaption span { @apply min-w-0 flex-1 truncate; }
   .doc-banner .tile { @apply size-10; }
-  @media (max-width: 639px) { .kit-section { margin-top: 24px; } .asset-grid { gap: 8px; } }
+  @media (max-width: 639px) { .kit-section { margin-top: 24px; } }
 }
 
 /* Kaca 3D: cahaya datang dari kiri atas, tepi atas dan kiri diberi sorot, permukaan berpolkadot halus. */
@@ -2369,17 +2366,6 @@ select:not(.tomselected) { appearance: none; }
   @media (max-width: 639px) { .cc-cover { @apply -mx-4 -mt-4 w-[calc(100%+2rem)]; } .cc-icon { @apply size-9; } }
 
   .ex-card { @apply grid gap-3; }
-  .ex-grid { @apply grid grid-cols-2 gap-2.5 p-0 sm:grid-cols-3; list-style: none; }
-  .ex-grid li { @apply grid content-start gap-1.5; }
-  .ex-grid button { @apply block overflow-hidden rounded-xl border border-line p-0; background: var(--c-sunken); cursor: zoom-in; }
-  .ex-grid img { @apply block aspect-[4/5] w-full object-cover transition-transform; }
-  .ex-grid button:hover img { transform: scale(1.03); }
-  .ex-grid p { @apply text-[12px] leading-snug text-soft; }
-  dialog.ex-view { @apply m-auto max-h-[92dvh] w-auto max-w-[min(92vw,720px)] overflow-auto rounded-2xl border-0 bg-surface p-2; color: var(--c-ink); }
-  dialog.ex-view::backdrop { background: rgb(0 0 0 / .75); }
-  dialog.ex-view img { @apply block h-auto max-h-[80dvh] w-auto max-w-full rounded-xl; }
-  dialog.ex-view p:not(:empty) { @apply px-2 pt-2 pb-1 text-[13px]; }
-  dialog.ex-view .icon-btn { @apply absolute top-3 right-3; background: rgb(0 0 0 / .55); color: #fff; }
 
   .cm-media-grid { @apply grid gap-5 md:grid-cols-[260px_minmax(0,1fr)]; }
   .cm-preview { @apply grid content-start gap-2 self-start overflow-hidden rounded-2xl border border-line p-0 pb-3; }
@@ -2399,4 +2385,64 @@ select:not(.tomselected) { appearance: none; }
   .ex-admin .icon-btn { width: 32px; height: 32px; }
   .ex-add { @apply grid gap-3 border-t border-line p-4 sm:grid-cols-2 sm:items-end; }
   .ex-add .btn { @apply sm:col-span-2 sm:justify-self-start; }
+}
+
+/* Galeri contoh kerja: rasio, kolom, dan fokus diatur admin; penampil gambar layar penuh. */
+@layer components {
+  .ex-grid { --cols: 3; --ratio: 4 / 5; @apply grid grid-cols-2 gap-2.5 p-0 sm:grid-cols-[repeat(var(--cols),minmax(0,1fr))]; list-style: none; }
+  .ex-grid.ex-c-2 { --cols: 2; } .ex-grid.ex-c-4 { --cols: 4; }
+  .ex-r-1-1 { --ratio: 1 / 1; } .ex-r-4-5 { --ratio: 4 / 5; } .ex-r-3-4 { --ratio: 3 / 4; } .ex-r-2-3 { --ratio: 2 / 3; }
+  .ex-r-9-16 { --ratio: 9 / 16; } .ex-r-4-3 { --ratio: 4 / 3; } .ex-r-16-9 { --ratio: 16 / 9; }
+  .ex-grid li { @apply grid content-start gap-1.5; }
+  .ex-grid button { @apply block w-full overflow-hidden rounded-xl border border-line p-0; background: var(--c-sunken); cursor: zoom-in; }
+  .ex-grid img { @apply block h-auto w-full object-cover transition-transform; aspect-ratio: var(--ratio); }
+  .ex-grid.ex-f-top img { object-position: top; }
+  .ex-grid.ex-f-center img { object-position: center; }
+  .ex-grid button:hover img { transform: scale(1.03); }
+  .ex-grid p { @apply text-[12px] leading-snug text-soft; }
+  /* Tinggi asli: tidak dipotong, kolom disusun seperti papan pin. */
+  .ex-grid.ex-r-asli { @apply block columns-2; column-gap: .625rem; }
+  @media (min-width: 640px) { .ex-grid.ex-r-asli { column-count: var(--cols); } }
+  .ex-grid.ex-r-asli li { @apply mb-2.5 break-inside-avoid; }
+  .ex-grid.ex-r-asli img { aspect-ratio: auto; }
+
+  dialog.ex-view { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 16px; border: 0; background: transparent; color: #fff; overflow: hidden; }
+  dialog.ex-view[open] { display: grid; place-items: center; }
+  dialog.ex-view::backdrop { background: rgb(0 0 0 / .85); }
+  .ex-view figure { @apply m-0 grid max-h-full max-w-[min(100%,760px)] justify-items-center gap-2; }
+  .ex-view figure img { @apply block h-auto max-h-[calc(100dvh-110px)] w-auto max-w-full rounded-xl object-contain; background: #111; }
+  .ex-view figcaption { @apply max-w-xl text-center text-[13px] leading-snug; color: rgb(255 255 255 / .9); }
+  .ex-view figcaption:empty { display: none; }
+  .ex-close, .ex-nav { @apply absolute grid size-10 place-items-center rounded-full border-0; background: rgb(255 255 255 / .14); color: #fff; backdrop-filter: blur(6px); }
+  .ex-close:hover, .ex-nav:hover { background: rgb(255 255 255 / .26); }
+  .ex-close { top: calc(12px + env(safe-area-inset-top)); right: 12px; }
+  .ex-nav { top: 50%; transform: translateY(-50%); }
+  .ex-nav.prev { left: 10px; } .ex-nav.next { right: 10px; }
+  .ex-count { @apply absolute left-1/2 -translate-x-1/2 rounded-full px-2.5 py-0.5 text-[12px] font-semibold tabular-nums; top: calc(18px + env(safe-area-inset-top)); background: rgb(255 255 255 / .14); }
+  @media (max-width: 639px) { .ex-nav { top: auto; bottom: calc(14px + env(safe-area-inset-bottom)); transform: none; } .ex-view figure img { max-height: calc(100dvh - 160px); } }
+}
+
+@layer components {
+  .ex-layout { @apply mx-4 mb-4 grid gap-3 rounded-xl border border-line p-3 sm:grid-cols-3 sm:items-end; background: var(--c-sunken); }
+  .ex-layout > strong { @apply text-[13px] sm:col-span-3; }
+  .ex-layout label { @apply grid gap-1 text-xs text-soft; }
+  .ex-layout select { @apply h-10; }
+  .ex-layout .btn { @apply justify-self-start; }
+  .ex-layout .hint { @apply sm:col-span-3; }
+}
+
+/* Grid gaya Pinterest: tiap gambar utuh dengan tinggi aslinya, kolom diisi dari atas ke bawah. */
+@layer components {
+  .asset-grid { columns: 2; column-gap: 10px; }
+  @media (min-width: 640px) { .asset-grid { columns: 3; column-gap: 14px; } }
+  @media (min-width: 1024px) { .asset-grid { columns: 4; } }
+  .asset-grid .asset { @apply mb-2.5 break-inside-avoid sm:mb-3.5; display: block; }
+  .asset > button { @apply block w-full border-0 p-0; background: var(--c-sunken); cursor: zoom-in; }
+  .asset img { @apply block h-auto w-full; }
+
+  .ex-grid.ex-r-asli { column-gap: 10px; }
+  @media (min-width: 640px) { .ex-grid.ex-r-asli { column-gap: 14px; } }
+  .ex-grid.ex-r-asli li { @apply mb-2.5 sm:mb-3.5; }
+  .ex-grid.ex-r-asli button { @apply rounded-2xl; }
+  .ex-grid.ex-r-asli p { @apply px-0.5; }
 }

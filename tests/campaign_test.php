@@ -299,6 +299,14 @@ try {
     $check('Contoh kerja ditambahkan', $wd->post("/admin/campaign/$web/contoh", ['caption' => 'Hook kuat <b>tebal</b>', 'example' => new CURLFile($ef, 'image/png', 'e.png')], "/admin/campaign/$web/gambar", true)->status === 303
         && count(App\Models\CampaignExample::forCampaign($web)) === 1);
     $exampleFile = App\Models\CampaignExample::forCampaign($web)[0]['image'];
+    $rows = App\Models\CampaignExample::forCampaign($web);
+    $check('Grid contoh kerja bawaan bergaya Pinterest', str_starts_with(App\Models\CampaignExample::layout(Campaign::find($web), $rows)['class'], 'ex-r-asli '));
+    $check('Ukuran gambar contoh tercatat dan rasio otomatis 9:16', (int) $rows[0]['width'] === 788 && App\Models\CampaignExample::averageRatio($rows) === '9/16');
+    $check('Tampilan grid disimpan', $wd->post("/admin/campaign/$web/contoh/tampilan", ['rasio' => 'asli', 'kolom' => '4', 'fokus' => 'center'], "/admin/campaign/$web/gambar")->status === 303
+        && App\Models\CampaignExample::layout(Campaign::find($web), $rows)['class'] === 'ex-r-asli ex-c-4 ex-f-center');
+    $check('Pilihan tampilan asing ditolak', $wd->post("/admin/campaign/$web/contoh/tampilan", ['rasio' => '1/0', 'kolom' => '9', 'fokus' => 'x'], "/admin/campaign/$web/gambar")->status === 400);
+    $check('Rasio otomatis kembali mengikuti gambar', $wd->post("/admin/campaign/$web/contoh/tampilan", ['rasio' => 'auto', 'kolom' => '3', 'fokus' => 'top'], "/admin/campaign/$web/gambar")->status === 303
+        && App\Models\CampaignExample::layout(Campaign::find($web), $rows)['class'] === 'ex-r-9-16 ex-c-3 ex-f-top' && str_contains($wd->get("/admin/campaign/$web/gambar")->body, 'sekarang 9:16'));
     $check('Halaman admin gambar menampilkan cover dan contoh', $wd->get("/admin/campaign/$web/gambar")->status === 200 && str_contains($wd->body, 'Ganti cover') && str_contains($wd->body, $exampleFile) && !str_contains($wd->body, '<b>tebal</b>'));
     $check('Hapus cover', $wd->post("/admin/campaign/$web/media", ['tindakan' => 'hapus-cover'], "/admin/campaign/$web/gambar")->status === 303 && Campaign::find($web)['cover'] === null && !is_file(ROOT . "/public/media/$cover"));
     foreach ([$cf, $if, $bad, $ef] as $f) @unlink($f);

@@ -45,6 +45,17 @@ $fileField = static function (string $key, string $label, string $size, string $
         <button class="icon-btn" name="tindakan" value="hapus" aria-label="Hapus" data-confirm="Hapus contoh kerja ini?"><?= icon('trash') ?></button></form>
     </li>
   <?php endforeach ?></ul>
+  <?php if ($examples): $layout = App\Models\CampaignExample::layout($campaign, $examples); $auto = App\Models\CampaignExample::averageRatio($examples); ?>
+  <form class="ex-layout" method="post" action="/admin/campaign/<?= $id ?>/contoh/tampilan">
+    <?= csrf_field() ?>
+    <strong>Tampilan grid di halaman campaign</strong>
+    <label><span>Bentuk grid</span><select name="rasio"><?php foreach (App\Models\CampaignExample::RATIOS as $k => $label): ?><option value="<?= e($k) ?>"<?= $layout['setting'] === $k ? ' selected' : '' ?>><?= e($k === 'auto' ? $label . ' · sekarang ' . str_replace('/', ':', $auto) : $label) ?></option><?php endforeach ?></select></label>
+    <label><span>Kolom (layar lebar)</span><select name="kolom"><?php foreach (App\Models\CampaignExample::COLS as $n): ?><option value="<?= $n ?>"<?= $layout['cols'] === $n ? ' selected' : '' ?>><?= $n ?> kolom</option><?php endforeach ?></select></label>
+    <label><span>Bagian yang diutamakan</span><select name="fokus"><?php foreach (App\Models\CampaignExample::FOCUS as $k => $label): ?><option value="<?= e($k) ?>"<?= $layout['focus'] === $k ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach ?></select></label>
+    <button class="btn outline small" type="submit">Simpan tampilan</button>
+    <p class="hint">Pinterest menampilkan tiap gambar utuh dengan tinggi aslinya. Kotak seragam memakai rasio standar terdekat dari rata-rata gambar. Di HP selalu 2 kolom. <a href="/campaign/<?= $id ?>#contoh-kerja" target="_blank" rel="noopener">Lihat hasilnya</a></p>
+  </form>
+  <?php endif ?>
   <?php if (count($examples) < App\Models\CampaignExample::MAX): ?>
   <form class="ex-add" method="post" action="/admin/campaign/<?= $id ?>/contoh" enctype="multipart/form-data" data-once="Mengunggah...">
     <?= csrf_field() ?>

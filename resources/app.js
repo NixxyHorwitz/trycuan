@@ -27,15 +27,35 @@ document.addEventListener('change', (e) => {
   document.querySelectorAll('a.google[href^="/masuk/google"]').forEach((a) => { a.href = `/masuk/google?ingat=${e.target.checked ? 1 : 0}`; });
 });
 
-// Contoh kerja campaign: ketuk gambar untuk memperbesar di lembar penuh.
+// Contoh kerja campaign: ketuk gambar untuk memperbesar, geser dengan tombol atau panah keyboard.
+let exItems = [];
+let exAt = 0;
+const exShow = (i) => {
+  const view = document.getElementById('ex-view');
+  if (!view || !exItems.length) return;
+  exAt = (i + exItems.length) % exItems.length;
+  const item = exItems[exAt];
+  const img = view.querySelector('img');
+  img.src = item.dataset.ex;
+  view.querySelector('figcaption').textContent = item.dataset.exCaption || '';
+  const many = exItems.length > 1;
+  view.querySelectorAll('.ex-nav, .ex-count').forEach((el) => { el.hidden = !many; });
+  const count = view.querySelector('.ex-count');
+  if (count) count.textContent = `${exAt + 1} / ${exItems.length}`;
+  if (!view.open) view.showModal();
+};
 document.addEventListener('click', (e) => {
+  const step = e.target.closest('[data-ex-step]');
+  if (step) { exShow(exAt + Number(step.dataset.exStep)); return; }
   const item = e.target.closest('[data-ex]');
   if (!item) return;
-  const view = document.getElementById('ex-view');
-  if (!view) return;
-  view.querySelector('img').src = item.dataset.ex;
-  view.querySelector('p').textContent = item.dataset.exCaption || '';
-  view.showModal();
+  exItems = [...(item.closest('[data-ex-group]')?.querySelectorAll('[data-ex]') || [item])];
+  exShow(exItems.indexOf(item));
+});
+document.addEventListener('keydown', (e) => {
+  if (!document.getElementById('ex-view')?.open) return;
+  if (e.key === 'ArrowRight') exShow(exAt + 1);
+  if (e.key === 'ArrowLeft') exShow(exAt - 1);
 });
 
 // Data manager: tombol hapus baru aktif setelah kata konfirmasi diketik persis.

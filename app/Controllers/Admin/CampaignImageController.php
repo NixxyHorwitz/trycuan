@@ -110,6 +110,20 @@ final class CampaignImageController
         redirect("/admin/campaign/$id/gambar#contoh");
     }
 
+    /** Tampilan grid contoh kerja: rasio kotak, jumlah kolom, dan bagian gambar yang diutamakan saat dipotong. */
+    public function exampleLayout(int $id): void
+    {
+        Campaign::find($id) ?? throw new HttpException(404, 'Campaign tidak ditemukan.');
+        try {
+            CampaignExample::setLayout($id, post('rasio'), (int) post('kolom'), post('fokus'));
+        } catch (\InvalidArgumentException) {
+            throw new HttpException(400, 'Pilihan tampilan tidak dikenal.');
+        }
+        Audit::add((int) Auth::user()['id'], 'campaign.example_layout', "campaign:$id", ['ratio' => post('rasio'), 'cols' => (int) post('kolom'), 'focus' => post('fokus')]);
+        Session::flash('Tampilan contoh kerja disimpan.');
+        redirect("/admin/campaign/$id/gambar#contoh");
+    }
+
     public function exampleAction(int $id): void
     {
         $row = CampaignExample::find($id) ?? throw new HttpException(404, 'Contoh kerja tidak ditemukan.');

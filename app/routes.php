@@ -201,6 +201,7 @@ return static function (Router $r): void {
     $r->add('POST', '/admin/gambar/{id}', [CampaignImageController::class, 'update'], 'admin');
     $r->add('POST', '/admin/campaign/{id}/media', [CampaignImageController::class, 'media'], 'admin');
     $r->add('POST', '/admin/campaign/{id}/contoh', [CampaignImageController::class, 'example'], 'admin');
+    $r->add('POST', '/admin/campaign/{id}/contoh/tampilan', [CampaignImageController::class, 'exampleLayout'], 'admin');
     $r->add('POST', '/admin/contoh/{id}', [CampaignImageController::class, 'exampleAction'], 'admin');
     $r->add('GET', '/admin/campaign/{id}/dokumen', [AdminDocController::class, 'index'], 'admin');
     $r->add('GET', '/admin/campaign/{id}/dokumen/baru', [AdminDocController::class, 'createForm'], 'admin');

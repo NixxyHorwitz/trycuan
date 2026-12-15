@@ -165,6 +165,8 @@ try {
     $check('Berkas diunggah', $admin->post("/admin/campaign/$one/berkas", ['berkas' => new CURLFile($file, 'image/png', '../x<y>.php')], $new, true)->status === 303);
     $row = CampaignDoc::files($one)[0] ?? null;
     $check('Nama berkas dirapikan', $row !== null && str_ends_with($row['name'], '.png') && !preg_match('/[<>\/]/', $row['name']));
+    $kit = $free->get("/campaign/$one/panduan")->body;
+    $check('Aset gambar tampil di grid Pinterest dengan penampil', str_contains($kit, 'class="asset-grid" data-ex-group') && str_contains($kit, 'data-ex="/materi/' . $row['id'] . '"') && str_contains($kit, 'id="ex-view"'));
     $check('Berkas hanya untuk anggota', $free->get("/materi/{$row['id']}")->status === 200 && str_contains($free->headers, 'image/png') && $guest->get("/materi/{$row['id']}")->status === 303);
     file_put_contents($file, '<?php echo 1;');
     $check('Skrip ditolak', $admin->post("/admin/campaign/$one/berkas", ['berkas' => new CURLFile($file, 'image/png', 'x.png')], $new, true)->status === 422);
