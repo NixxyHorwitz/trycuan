@@ -15,7 +15,7 @@
       <label class="field wide"><span>Catatan (opsional)</span><input name="catatan" maxlength="200" value="<?= e(post('catatan')) ?>" placeholder="Misalnya: transfer via BCA, ref 123"></label>
       <div class="field wide"><span>Bukti transfer (opsional)</span><div class="file"><input name="bukti" type="file" data-max="2097152" accept="image/jpeg,image/png,image/webp,application/pdf"><?= icon('upload') ?><span><strong data-file="Pilih berkas">Pilih berkas</strong><span class="hint">JPG, PNG, WebP, atau PDF, maksimal 2 MB.</span></span></div></div>
     </div>
-    <p class="hint">Tujuan memakai rekening yang tersimpan di akun freelancer. Transfer manual memotong saldo seperti penarikan biasa. Data uji hanya ada di server uji, ditandai di riwayat freelancer, dan tidak ikut total.</p>
+    <p class="hint">Tujuan memakai rekening yang tersimpan di akun freelancer. Transfer manual memotong saldo seperti penarikan biasa. Data uji hanya untuk akun tester (akun Threads demo) di server uji, tanpa memotong saldo, dan tidak ikut total.</p>
     <button class="btn primary" type="submit"><?= icon('check') ?>Simpan catatan</button>
   </form>
 </details>

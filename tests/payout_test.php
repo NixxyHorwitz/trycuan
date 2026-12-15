@@ -293,8 +293,7 @@ try {
     $check('Catat transfer manual memotong saldo', $wc->post('/admin/penarikan/catat', ['email' => "pay-a-$run@example.test", 'nominal' => '10.000', 'jenis' => 'manual', 'catatan' => 'Transfer via BCA'], '/admin/penarikan')->status === 303
         && Ledger::balance($ids['a']) === $before - 10000);
     $paidBefore = (int) $db->query("SELECT COALESCE(SUM(amount), 0) FROM withdrawals WHERE user_id = {$ids['a']} AND status = 'paid' AND source <> 'test'")->fetchColumn();
-    $check('Catat data uji: tanpa potong saldo, ditandai, tidak ikut total', $wc->post('/admin/penarikan/catat', ['email' => "pay-a-$run@example.test", 'nominal' => '25000', 'jenis' => 'test'], '/admin/penarikan')->status === 303
-        && Ledger::balance($ids['a']) === $before - 10000 && str_contains($wa->get('/riwayat')->body, 'Data uji') && str_contains($wa->body, 'Rp' . number_format($paidBefore, 0, ',', '.')));
+    $check('Data uji ditolak untuk freelancer sungguhan', $wc->post('/admin/penarikan/catat', ['email' => "pay-a-$run@example.test", 'nominal' => '25000', 'jenis' => 'test'], '/admin/penarikan')->status === 422 && str_contains($wc->body, 'akun tester') && Ledger::balance($ids['a']) === $before - 10000);
     $check('Freelancer tidak bisa mencatat transfer', $wa->post('/admin/penarikan/catat', ['email' => "pay-a-$run@example.test", 'nominal' => '10000', 'jenis' => 'manual'], '/saldo')->status !== 303 || Ledger::balance($ids['a']) === $before - 10000);
     $check('Riwayat mutasi saldo', $wa->get('/riwayat?tab=mutasi')->status === 200 && str_contains($wa->body, 'Penarikan'));
     $check('Saldo tidak lagi memuat daftar mutasi, ada tautan Riwayat', !str_contains($wa->get('/saldo')->body, 'data-filter="refund"') && str_contains($wa->body, 'href="/riwayat"'));

@@ -125,6 +125,11 @@ try {
     $check('Klik tiruan untuk akun asli butuh campaign berjalan', $admin->post("/admin/threads-demo/asli/$realId", ['tindakan' => 'klik', 'jumlah' => '5', 'valid' => '100', 'jam' => '1'], "/admin/threads-demo?asli=$realId")->status === 422);
     $check('Utas tiruan bisa dibuang', $admin->post('/admin/threads-demo/utas/' . (int) $fake['id'], ['tindakan' => 'buang'], "/admin/threads-demo?asli=$realId")->status === 303 && DemoThreads::realPosts($realId) === []);
 
+    // Data uji transfer hanya untuk akun tester (akun Threads demo), tanpa badge di riwayat.
+    App\Models\PayoutMethod::save($ids['t'], 'DANA', 'Tester', '081234567890');
+    $check('Data uji transfer untuk akun tester', $admin->post('/admin/penarikan/catat', ['email' => "demo-t-$run@example.test", 'nominal' => '30000', 'jenis' => 'test'], '/admin/penarikan')->status === 303);
+    $trx = (string) $db->query("SELECT trx_id FROM withdrawals WHERE user_id = {$ids['t']} AND source = 'test'")->fetchColumn();
+    $check('Riwayat tester menampilkan transfer tanpa badge', $trx !== '' && str_contains($t->get('/riwayat')->body, $trx) && !str_contains($t->body, 'Data uji'));
     $f = new Client($base);
     $f->post('/masuk', ['email' => "demo-t-$run@example.test", 'password' => $password], '/masuk');
     $check('Freelancer tidak bisa membuka admin demo', $f->get('/admin/threads-demo')->status === 303);
@@ -145,6 +150,8 @@ try {
     $db->exec("DELETE FROM threads_accounts WHERE user_id IN ($in)");
     $db->exec("DELETE FROM threads_verifications WHERE user_id IN ($in)");
     $db->exec("DELETE d FROM devices d JOIN user_devices u ON u.device_id = d.id WHERE u.user_id IN ($in)");
+    $db->exec("DELETE FROM withdrawals WHERE user_id IN ($in)");
+    $db->exec("DELETE FROM payout_methods WHERE user_id IN ($in)");
     $db->exec("DELETE FROM users WHERE id IN ($in)");
 }
 echo $failed ? "\n$failed tes gagal.\n" : "\nSemua tes lulus.\n";
