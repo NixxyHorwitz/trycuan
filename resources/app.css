@@ -2535,3 +2535,22 @@ select:not(.tomselected) { appearance: none; }
   @media (max-width: 639px) { .hs-stats dd { @apply text-[13px]; } .hs-stats > div { @apply px-2.5; } }
 }
 @layer components { .money-steps { @apply sm:grid-cols-3; } }
+
+/* Catat transfer (admin) dan nomor transaksi. */
+@layer components {
+  .wd-record { @apply mb-3 grid gap-3; }
+  .wd-record > summary { @apply flex cursor-pointer items-center gap-3; list-style: none; }
+  .wd-record > summary::-webkit-details-marker { display: none; }
+  .wd-record > summary > span:nth-child(2) { @apply grid flex-1; }
+  .wd-record > summary small { @apply text-xs text-soft; }
+  .wd-record[open] > summary > .icon:last-child { transform: rotate(180deg); }
+  .wd-record form { @apply grid gap-3; }
+  .wd-record-grid { @apply grid gap-3 sm:grid-cols-2 lg:grid-cols-4; }
+  .wd-record-grid .field { @apply grid gap-1 text-xs text-soft; }
+  .wd-record-grid .field.wide { @apply sm:col-span-2; }
+  .wd-record .btn { @apply justify-self-start; }
+  .tag.mono { @apply font-mono tracking-wide; }
+  .hs-trx { @apply grid; }
+  .hs-trx small { @apply text-[10.5px] text-soft; }
+  .hs-trx code { @apply font-mono text-[12.5px] font-semibold tracking-wide; color: var(--c-ink); }
+}

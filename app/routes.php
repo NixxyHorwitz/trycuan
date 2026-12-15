@@ -101,7 +101,7 @@ return static function (Router $r): void {
     $r->add('POST', '/saldo/tarik', [BalanceController::class, 'withdraw'], 'auth');
     $r->add('POST', '/saldo/klaim', [BalanceController::class, 'claim'], 'auth');
     $r->add('POST', '/saldo/klaim-semua', [BalanceController::class, 'claimAll'], 'auth');
-    $r->add('GET', '/penarikan/{id}/bukti', [BalanceController::class, 'proof'], 'auth');
+    $r->add('GET', '/penarikan/bukti', [BalanceController::class, 'proof'], 'auth');
     $r->add('POST', '/segarkan', [RefreshController::class, 'account'], 'auth');
     $r->add('POST', '/utas/{id}/segarkan', [RefreshController::class, 'post'], 'auth');
     $r->add('GET', '/campaign', [CampaignController::class, 'index'], 'auth');
@@ -171,6 +171,7 @@ return static function (Router $r): void {
     $r->add('GET', '/admin/fee/{id}', [PayoutController::class, 'fees'], 'admin');
     $r->add('POST', '/admin/fee/{id}', [PayoutController::class, 'decideFee'], 'admin');
     $r->add('GET', '/admin/penarikan', [PayoutController::class, 'withdrawals'], 'admin');
+    $r->add('POST', '/admin/penarikan/catat', [PayoutController::class, 'record'], 'admin');
     $r->add('GET', '/admin/penarikan/{id}', [PayoutController::class, 'withdrawals'], 'admin');
     $r->add('POST', '/admin/penarikan/{id}', [PayoutController::class, 'process'], 'admin');
     $r->add('GET', '/admin/penarikan/{id}/bukti', [PayoutController::class, 'proof'], 'admin');

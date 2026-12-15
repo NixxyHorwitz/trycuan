@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Core\Database;
+use App\Models\Audit;
 use App\Models\Ledger;
 use App\Models\PayoutMethod;
 use App\Models\PayoutProvider;
@@ -41,8 +42,8 @@ final class WithdrawalService
             $daily = Setting::int('withdraw_daily');
             if ($daily > 0 && self::lastDay($userId) >= $daily) throw new PayoutException("Batas $daily penarikan per 24 jam tercapai. Coba lagi besok.");
             if (Setting::int('withdraw_need_refresh') && self::needsRefresh($userId)) throw new PayoutException('Buka dashboard dan tekan Refresh dulu supaya views terbaru terbaca.');
-            $db->prepare('INSERT INTO withdrawals (user_id, request_token, amount, provider, account_name, account_enc, account_hash) VALUES (?, ?, ?, ?, ?, ?, ?)')
-                ->execute([$userId, $token, $amount, $method['provider'], $method['account_name'], $method['account_enc'], $method['account_hash']]);
+            $db->prepare('INSERT INTO withdrawals (user_id, request_token, trx_id, amount, provider, account_name, account_enc, account_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+                ->execute([$userId, $token, Withdrawal::newTrx(), $amount, $method['provider'], $method['account_name'], $method['account_enc'], $method['account_hash']]);
             $id = (int) $db->lastInsertId();
             Ledger::add($userId, 'withdrawal', -$amount, "wd:$id", null, $id);
             $db->commit();
@@ -53,9 +54,10 @@ final class WithdrawalService
     }
 
     /** @param array $file entri $_FILES */
+    /** Bukti transfer opsional: tanpa berkas, penarikan tetap bisa ditandai dibayar. */
     public static function pay(int $id, int $adminId, array $file): void
     {
-        $proof = ProofFile::store($file);
+        $proof = ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE ? null : ProofFile::store($file);
         try {
             self::process($id, static function (array $row) use ($adminId, $proof): void {
                 // Saldo minus berarti fee klaim awal ditarik kembali setelah penarikan diajukan: uangnya tidak lagi didukung views.
@@ -66,9 +68,45 @@ final class WithdrawalService
                 Database::pdo()->prepare("UPDATE withdrawals SET status = 'paid', proof_file = ?, processed_by = ?, processed_at = NOW() WHERE id = ?")->execute([$proof, $adminId, $row['id']]);
             }, $adminId, 'withdrawal.paid');
         } catch (\Throwable $error) {
-            ProofFile::delete($proof);
+            if ($proof) ProofFile::delete($proof);
             throw $error;
         }
+    }
+
+    /**
+     * Admin mencatat transfer yang dilakukan di luar alur pengajuan.
+     * 'manual': transfer sungguhan, saldo freelancer dipotong lewat ledger.
+     * 'test': data uji tanpa uang, hanya di server uji, ditandai Data uji di riwayat freelancer dan tidak ikut total.
+     */
+    public static function record(int $userId, int $amount, string $source, int $paidAt, string $note, array $file, int $adminId): string
+    {
+        if (!in_array($source, ['manual', 'test'], true)) throw new PayoutException('Jenis catatan tidak dikenal.');
+        if ($source === 'test' && !DemoThreads::enabled()) throw new PayoutException('Data uji hanya bisa dibuat di server uji (DEMO_THREADS=1).');
+        if ($amount < 1000 || $amount > 100_000_000) throw new PayoutException('Nominal 1.000 sampai 100.000.000.');
+        if ($paidAt > time() + 300 || $paidAt < time() - 365 * 86400) throw new PayoutException('Waktu transfer harus dalam setahun terakhir.');
+        if (mb_strlen($note) > 200) throw new PayoutException('Catatan maksimal 200 karakter.');
+        $method = PayoutMethod::forUser($userId) ?? throw new PayoutException('Freelancer ini belum menyimpan rekening pencairan.');
+        $proof = ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE ? null : ProofFile::store($file);
+        $db = Database::pdo();
+        $db->beginTransaction();
+        try {
+            $db->prepare('SELECT id FROM users WHERE id = ? FOR UPDATE')->execute([$userId]);
+            if ($source === 'manual' && $amount > Ledger::balance($userId)) throw new PayoutException('Saldo freelancer tidak cukup untuk dicatat sebagai transfer.');
+            $trx = Withdrawal::newTrx();
+            $at = date('Y-m-d H:i:s', $paidAt);
+            $db->prepare("INSERT INTO withdrawals (user_id, request_token, trx_id, amount, provider, account_name, account_enc, account_hash, status, proof_file, processed_by, processed_at, created_at, source, note)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'paid', ?, ?, ?, ?, ?, ?)")
+                ->execute([$userId, bin2hex(random_bytes(16)), $trx, $amount, $method['provider'], $method['account_name'], $method['account_enc'], $method['account_hash'], $proof, $adminId, $at, $at, $source, $note !== '' ? $note : null]);
+            $id = (int) $db->lastInsertId();
+            if ($source === 'manual') Ledger::add($userId, 'withdrawal', -$amount, "wd:$id", null, $id, $note !== '' ? $note : 'Transfer dicatat admin');
+            Audit::add($adminId, "withdrawal.recorded_$source", "user:$userId", ['withdrawal' => $id, 'amount' => $amount]);
+            $db->commit();
+        } catch (\Throwable $error) {
+            $db->rollBack();
+            if ($proof) ProofFile::delete($proof);
+            throw $error;
+        }
+        return $trx;
     }
 
     public static function reject(int $id, int $adminId, string $reason): void

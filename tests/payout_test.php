@@ -262,7 +262,6 @@ try {
         unlink($file);
         return $status;
     };
-    $check('Bayar tanpa bukti ditolak', $wc->post("/admin/penarikan/$w2", ['keputusan' => 'bayar'], '/admin/penarikan')->status === 422);
     $check('Skrip berkedok gambar ditolak', $send('<?php echo 1;', 'x.png', 'image/png') === 422 && $send("GIF89a<svg onload=1>", 'x.jpg', 'image/jpeg') === 422);
     ob_start();
     imagepng(imagecreatetruecolor(4, 4));
@@ -271,18 +270,36 @@ try {
     $check('Bukti sah diterima', $send($png, '../../x.php', 'text/plain') === 303 && Withdrawal::find($w2)['status'] === 'paid');
     $proofs[] = $proof = Withdrawal::find($w2)['proof_file'];
     $check('Bukti bernama acak di luar public', preg_match('/^[0-9a-f]{32}\.png$/', $proof) === 1 && is_file(ProofFile::path($proof)) && $wc->get("/storage/proofs/$proof")->status === 404);
-    $check('Pemilik bisa membuka bukti', $wa->get("/penarikan/$w2/bukti")->status === 200 && $wa->body === $png && stripos($wa->headers, 'image/png') !== false);
+    $check('Pemilik bisa membuka bukti', $wa->get('/penarikan/bukti?trx=' . Withdrawal::find($w2)['trx_id'])->status === 200 && $wa->body === $png && stripos($wa->headers, 'image/png') !== false);
     $check('Admin membuka bukti dari panel', $wc->get("/admin/penarikan/$w2/bukti")->status === 200 && $wc->body === $png && $wa->get("/admin/penarikan/$w2/bukti")->status === 303);
     $wb = new Client($base);
     $wb->post('/masuk', ['email' => "pay-b-$run@example.test", 'password' => $password], '/masuk');
-    $check('User lain tidak bisa membuka bukti', $wb->get("/penarikan/$w2/bukti")->status === 404);
+    $check('User lain tidak bisa membuka bukti', $wb->get('/penarikan/bukti?trx=' . Withdrawal::find($w2)['trx_id'])->status === 404);
     $check('Yang sudah dibayar tidak bisa ditolak', $wc->post("/admin/penarikan/$w2", ['keputusan' => 'tolak', 'alasan' => 'abc'], '/admin/campaign/baru')->status === 422 && Withdrawal::find($w2)['status'] === 'paid');
     $check('Saldo tetap setelah dibayar', Ledger::balance($ids['a']) === 90000);
-    $check('Riwayat penarikan lengkap dengan status dan bukti', $wa->get('/riwayat')->status === 200 && str_contains($wa->body, 'Berhasil') && str_contains($wa->body, "/penarikan/$w2/bukti") && str_contains($wa->body, 'Diajukan'));
+    $check('Riwayat penarikan lengkap dengan status dan bukti', $wa->get('/riwayat')->status === 200 && str_contains($wa->body, 'Berhasil') && str_contains($wa->body, '/penarikan/bukti?trx=' . Withdrawal::find($w2)['trx_id']) && str_contains($wa->body, 'Diajukan'));
+    $trx2 = (string) Withdrawal::find($w2)['trx_id'];
+    $check('Nomor transaksi acak, bukan ID baris', preg_match('/^TC[2-9A-HJKMNP-Z]{12}$/', $trx2) === 1 && str_contains($wa->get('/riwayat')->body, $trx2) && !str_contains($wa->body, ">#$w2<"));
+    $check('Bukti tidak bisa dibuka lewat ID baris', $wa->get("/penarikan/$w2/bukti")->status === 404);
+    // Bukti transfer opsional saat menandai dibayar.
+    $db->prepare("INSERT INTO withdrawals (user_id, request_token, trx_id, amount, provider, account_name, account_enc, account_hash) SELECT user_id, ?, ?, 50000, provider, account_name, account_enc, account_hash FROM payout_methods WHERE user_id = ?")
+        ->execute([bin2hex(random_bytes(16)), Withdrawal::newTrx(), $ids['b']]);
+    $w3 = (int) $db->lastInsertId();
+    $db->prepare("INSERT INTO ledger (user_id, type, amount, withdrawal_id, idempotency_key) VALUES (?, 'adjust', 50000, NULL, ?), (?, 'withdrawal', -50000, ?, ?)")->execute([$ids['b'], "uji-b-$run", $ids['b'], $w3, "wd:$w3"]);
+    $check('Tandai dibayar tanpa bukti transfer', $wc->post("/admin/penarikan/$w3", ['keputusan' => 'bayar'], '/admin/penarikan')->status === 303 && Withdrawal::find($w3)['status'] === 'paid' && Withdrawal::find($w3)['proof_file'] === null);
+    // Catat transfer oleh admin.
+    $before = Ledger::balance($ids['a']);
+    $check('Catat transfer: email tidak dikenal ditolak', $wc->post('/admin/penarikan/catat', ['email' => 'tidak-ada@example.test', 'nominal' => '10000', 'jenis' => 'manual'], '/admin/penarikan')->status === 422);
+    $check('Catat transfer manual memotong saldo', $wc->post('/admin/penarikan/catat', ['email' => "pay-a-$run@example.test", 'nominal' => '10.000', 'jenis' => 'manual', 'catatan' => 'Transfer via BCA'], '/admin/penarikan')->status === 303
+        && Ledger::balance($ids['a']) === $before - 10000);
+    $paidBefore = (int) $db->query("SELECT COALESCE(SUM(amount), 0) FROM withdrawals WHERE user_id = {$ids['a']} AND status = 'paid' AND source <> 'test'")->fetchColumn();
+    $check('Catat data uji: tanpa potong saldo, ditandai, tidak ikut total', $wc->post('/admin/penarikan/catat', ['email' => "pay-a-$run@example.test", 'nominal' => '25000', 'jenis' => 'test'], '/admin/penarikan')->status === 303
+        && Ledger::balance($ids['a']) === $before - 10000 && str_contains($wa->get('/riwayat')->body, 'Data uji') && str_contains($wa->body, 'Rp' . number_format($paidBefore, 0, ',', '.')));
+    $check('Freelancer tidak bisa mencatat transfer', $wa->post('/admin/penarikan/catat', ['email' => "pay-a-$run@example.test", 'nominal' => '10000', 'jenis' => 'manual'], '/saldo')->status !== 303 || Ledger::balance($ids['a']) === $before - 10000);
     $check('Riwayat mutasi saldo', $wa->get('/riwayat?tab=mutasi')->status === 200 && str_contains($wa->body, 'Penarikan'));
     $check('Saldo tidak lagi memuat daftar mutasi, ada tautan Riwayat', !str_contains($wa->get('/saldo')->body, 'data-filter="refund"') && str_contains($wa->body, 'href="/riwayat"'));
     $check('Halaman pencairan fee', $wc->get('/admin/fee')->status === 200);
-    $check('Ledger selalu sama dengan jumlah mutasi', (int) $db->query("SELECT SUM(amount) FROM ledger WHERE user_id = {$ids['a']}")->fetchColumn() === 150000 - 60000);
+    $check('Ledger selalu sama dengan jumlah mutasi', (int) $db->query("SELECT SUM(amount) FROM ledger WHERE user_id = {$ids['a']}")->fetchColumn() === 150000 - 60000 - 10000);
 } finally {
     PayoutProvider::setEnabled('BCA', true);
     $clear();

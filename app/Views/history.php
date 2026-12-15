@@ -41,8 +41,8 @@ $counts = array_count_values(array_column($withdrawals, 'status'));
         </ol>
         <?php if ($s === 'rejected' && $w['reason']): ?><p class="hs-note bad"><?= icon('alert') ?><span><?= e($w['reason']) ?>. Nominalnya sudah kembali ke saldo.</span></p><?php endif ?>
         <div class="hs-foot">
-          <span class="hint">#<?= $id ?></span>
-          <?php if ($w['proof_file']): ?><a class="btn outline small" href="/penarikan/<?= $id ?>/bukti" target="_blank" rel="noopener"><?= icon('file') ?>Bukti transfer</a><?php endif ?>
+          <span class="hs-trx"><small>ID transaksi</small><code><?= e((string) $w['trx_id']) ?></code><?php if ($w['source'] === 'test'): ?> <span class="pill">Data uji</span><?php endif ?></span>
+          <?php if ($w['proof_file']): ?><a class="btn outline small" href="/penarikan/bukti?trx=<?= e(rawurlencode((string) $w['trx_id'])) ?>" target="_blank" rel="noopener"><?= icon('file') ?>Bukti transfer</a><?php endif ?>
         </div>
       </li>
       <?php endforeach ?>

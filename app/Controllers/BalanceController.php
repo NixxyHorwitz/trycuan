@@ -156,12 +156,13 @@ final class BalanceController
         redirect('/saldo');
     }
 
-    public function proof(int $id): void
+    /** Bukti transfer dibuka lewat nomor transaksi acak, bukan ID baris. */
+    public function proof(): void
     {
         $user = Auth::user();
-        $row = Withdrawal::find($id);
+        $row = Withdrawal::forUserTrx((int) $user['id'], query('trx'));
         // 404 juga untuk milik orang lain supaya keberadaannya tidak bocor.
-        if (!$row || (int) $row['user_id'] !== (int) $user['id'] || !$row['proof_file'] || !is_file(ProofFile::path($row['proof_file']))) {
+        if (!$row || !$row['proof_file'] || !is_file(ProofFile::path($row['proof_file']))) {
             throw new HttpException(404, 'Bukti tidak ditemukan.');
         }
         ProofFile::send($row['proof_file']);
@@ -177,7 +178,7 @@ final class BalanceController
             'title' => 'Riwayat', 'active' => 'history', 'tab' => $tab,
             'withdrawals' => $withdrawals,
             'entries' => Ledger::forUser($id, 300),
-            'paid' => (int) self::sum("SELECT COALESCE(SUM(amount), 0) FROM withdrawals WHERE user_id = ? AND status = 'paid'", $id),
+            'paid' => (int) self::sum("SELECT COALESCE(SUM(amount), 0) FROM withdrawals WHERE user_id = ? AND status = 'paid' AND source <> 'test'", $id),
             'requested' => (int) self::sum("SELECT COALESCE(SUM(amount), 0) FROM withdrawals WHERE user_id = ? AND status = 'pending'", $id),
             'earned' => (int) self::sum("SELECT COALESCE(SUM(amount), 0) FROM ledger WHERE user_id = ? AND type IN ('fee', 'claim', 'clawback')", $id),
         ], 'app');
@@ -206,7 +207,7 @@ final class BalanceController
             'flow' => \App\Services\FeeFlow::forUser($id),
             'earned' => (int) self::sum("SELECT COALESCE(SUM(amount), 0) FROM ledger WHERE user_id = ? AND type IN ('fee', 'claim', 'clawback')", $id),
             'claims' => EarlyClaim::forUser($id),
-            'paid' => (int) self::sum("SELECT COALESCE(SUM(amount), 0) FROM withdrawals WHERE user_id = ? AND status = 'paid'", $id),
+            'paid' => (int) self::sum("SELECT COALESCE(SUM(amount), 0) FROM withdrawals WHERE user_id = ? AND status = 'paid' AND source <> 'test'", $id),
             'held' => (int) self::sum('SELECT COALESCE(SUM(IF(p.fee_total > p.fee_credited, p.fee_total - p.fee_credited, 0)), 0) FROM participations p JOIN threads_accounts a ON a.id = p.account_id WHERE a.user_id = ?', $id),
             'needsRefresh' => WithdrawalService::needsRefresh($id),
             'token' => bin2hex(random_bytes(16)),

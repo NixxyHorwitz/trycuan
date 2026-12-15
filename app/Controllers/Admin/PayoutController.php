@@ -87,6 +87,24 @@ final class PayoutController
         redirect('/admin/penarikan');
     }
 
+    /** Catat transfer di luar alur pengajuan: transfer manual (memotong saldo) atau data uji (server uji saja). */
+    public function record(): void
+    {
+        $admin = (int) Auth::user()['id'];
+        $user = \App\Models\User::findByEmail(mb_strtolower(trim(post('email'))));
+        $at = strtotime(str_replace('T', ' ', post('waktu'))) ?: time();
+        try {
+            if (!$user || $user['role'] !== 'freelancer') throw new PayoutException('Freelancer dengan email itu tidak ditemukan.');
+            $trx = WithdrawalService::record((int) $user['id'], (int) preg_replace('/\D/', '', post('nominal')), post('jenis'), $at, trim((string) preg_replace('/[\s\p{C}]+/u', ' ', post('catatan'))),
+                is_array($_FILES['bukti'] ?? null) ? $_FILES['bukti'] : [], $admin);
+        } catch (PayoutException $error) {
+            $this->showWithdrawals(['catat' => $error->getMessage()]);
+            return;
+        }
+        Session::flash("Transfer $trx dicatat untuk {$user['name']}.");
+        redirect('/admin/penarikan?status=paid');
+    }
+
     public function proof(int $id): void
     {
         $row = Withdrawal::find($id);

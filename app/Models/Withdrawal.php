@@ -21,6 +21,28 @@ final class Withdrawal
         return $st->fetch() ?: null;
     }
 
+    /** Nomor transaksi acak, misalnya TC7KQ2M9XH4WPA. Tanpa 0/O dan 1/I/L supaya mudah dibaca. */
+    public static function newTrx(): string
+    {
+        $abc = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+        do {
+            $trx = 'TC';
+            for ($i = 0; $i < 12; $i++) $trx .= $abc[random_int(0, strlen($abc) - 1)];
+            $st = Database::pdo()->prepare('SELECT 1 FROM withdrawals WHERE trx_id = ?');
+            $st->execute([$trx]);
+        } while ($st->fetchColumn());
+        return $trx;
+    }
+
+    /** Penarikan milik user berdasarkan nomor transaksi; null bila bukan miliknya. */
+    public static function forUserTrx(int $userId, string $trx): ?array
+    {
+        if (!preg_match('/^TC[0-9A-Z]{10,14}$/D', $trx)) return null;
+        $st = Database::pdo()->prepare('SELECT * FROM withdrawals WHERE user_id = ? AND trx_id = ?');
+        $st->execute([$userId, $trx]);
+        return $st->fetch() ?: null;
+    }
+
     /** Semua penarikan milik user, terbaru dulu. */
     public static function forUser(int $userId, int $limit = 200): array
     {
