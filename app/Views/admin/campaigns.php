@@ -20,13 +20,14 @@ $tone = ['open' => ' good', 'paused' => ' wait', 'upcoming' => ' on'];
   <div class="cards">
     <?php foreach ($campaigns as $c): $id = (int) $c['id']; $state = Campaign::state($c); $archived = (bool) $c['archived_at'];
       $budget = max(1, (int) $c['budget']); $used = min(100, round((int) $c['fee'] / $budget * 100)); ?>
-    <article class="card cm-card<?= $archived ? ' archived' : '' ?>" data-item="<?= $archived ? 'archived' : e($state) ?>"<?= $archived ? ' hidden data-only="archived"' : '' ?>>
+    <article class="card cm-card cc-card<?= $archived ? ' archived' : '' ?>" data-item="<?= $archived ? 'archived' : e($state) ?>"<?= $archived ? ' hidden data-only="archived"' : '' ?>>
+      <?php if ($cv = App\Services\SiteImage::url((string) ($c['cover'] ?? ''))): ?><img class="cc-cover" src="<?= e($cv) ?>" alt="" loading="lazy"><?php endif ?>
       <div class="tags">
         <span class="tag<?= $tone[$state] ?? '' ?>"><?= e(Campaign::label($state)) ?></span>
         <?php if ($archived): ?><span class="tag">Arsip</span><?php endif ?>
         <?php if ((int) $c['pending']): ?><a class="tag wait" href="/admin/utas"><?= (int) $c['pending'] ?> utas menunggu</a><?php endif ?>
       </div>
-      <a class="cm-title" href="/admin/campaign/<?= $id ?>/ringkasan"><h2><?= e($c['title']) ?></h2></a>
+      <a class="cm-title" href="/admin/campaign/<?= $id ?>/ringkasan"><h2 class="cc-title"><?php if ($ic = App\Services\SiteImage::url((string) ($c['icon'] ?? ''))): ?><img class="cc-icon sm" src="<?= e($ic) ?>" alt="" loading="lazy"><?php endif ?><?= e($c['title']) ?></h2></a>
       <p class="hint"><?= e(date('d/m/Y', strtotime($c['starts_at']))) ?> sampai <?= e(date('d/m/Y', strtotime($c['ends_at']))) ?> · <?= e(rupiah((int) $c['rate_per_1k'])) ?>/1.000 views</p>
       <div class="cm-budget"><div class="row"><span>Anggaran terpakai</span><b><?= $used ?>%</b></div><div class="meter"><i data-width="<?= $used ?>"></i></div><small><?= e(rupiah((int) $c['fee'])) ?> dari <?= e(rupiah((int) $c['budget'])) ?></small></div>
       <dl class="facts">

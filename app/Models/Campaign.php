@@ -53,6 +53,13 @@ final class Campaign
             FROM campaigns c ORDER BY c.archived_at IS NOT NULL, c.id DESC")->fetchAll();
     }
 
+    /** $field hanya 'cover' atau 'icon'; null menghapus. */
+    public static function setMedia(int $id, string $field, ?string $name): void
+    {
+        if (!in_array($field, ['cover', 'icon'], true)) throw new \InvalidArgumentException('Kolom tidak dikenal');
+        Database::pdo()->prepare("UPDATE campaigns SET $field = ? WHERE id = ?")->execute([$name, $id]);
+    }
+
     public static function setArchived(int $id, bool $archived, int $adminId): void
     {
         Database::pdo()->prepare('UPDATE campaigns SET archived_at = ' . ($archived ? 'NOW()' : 'NULL') . ' WHERE id = ?')->execute([$id]);
@@ -80,6 +87,9 @@ final class Campaign
             $st = $db->prepare('SELECT image_desktop, image_mobile FROM campaign_images WHERE campaign_id = ?');
             $st->execute([$id]);
             $images = array_filter(array_merge(...array_map('array_values', $st->fetchAll(\PDO::FETCH_NUM) ?: [[]])));
+            $st = $db->prepare('SELECT image FROM campaign_examples WHERE campaign_id = ?');
+            $st->execute([$id]);
+            $images = array_merge($images, $st->fetchAll(\PDO::FETCH_COLUMN), array_filter([$campaign['cover'], $campaign['icon']]));
             $st = $db->prepare('SELECT file FROM campaign_files WHERE campaign_id = ?');
             $st->execute([$id]);
             $files = $st->fetchAll(\PDO::FETCH_COLUMN);

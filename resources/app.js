@@ -27,6 +27,17 @@ document.addEventListener('change', (e) => {
   document.querySelectorAll('a.google[href^="/masuk/google"]').forEach((a) => { a.href = `/masuk/google?ingat=${e.target.checked ? 1 : 0}`; });
 });
 
+// Contoh kerja campaign: ketuk gambar untuk memperbesar di lembar penuh.
+document.addEventListener('click', (e) => {
+  const item = e.target.closest('[data-ex]');
+  if (!item) return;
+  const view = document.getElementById('ex-view');
+  if (!view) return;
+  view.querySelector('img').src = item.dataset.ex;
+  view.querySelector('p').textContent = item.dataset.exCaption || '';
+  view.showModal();
+});
+
 // Data manager: tombol hapus baru aktif setelah kata konfirmasi diketik persis.
 const dmSync = (input) => {
   const go = input.form?.querySelector('[data-dm-go]');

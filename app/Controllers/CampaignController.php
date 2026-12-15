@@ -138,6 +138,7 @@ final class CampaignController
             'busy' => $current && (int) $current['id'] !== $id ? $current : null,
             'docs' => count(CampaignDoc::forCampaign($id, true)),
             'images' => CampaignImage::forCampaign($id),
+            'examples' => \App\Models\CampaignExample::forCampaign($id),
             'posts' => $part ? Submission::forParticipation((int) $part['id']) : [],
             'errors' => $errors,
             'old' => ['url' => $url],

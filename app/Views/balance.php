@@ -50,23 +50,30 @@ $autoOpen = $methodErrors ? 'payout' : (!empty($errors['amount']) ? 'withdraw' :
 <div class="page-head"><h1>Saldo</h1></div>
 
 <section class="wallet" aria-label="Saldo">
-  <div class="wallet-top">
-    <small>Saldo bisa ditarik</small>
-    <?php if ($method): ?><button class="wallet-dest" type="button" data-open="payout"><?= icon('wallet') ?><?= e($providerName($method['provider'])) ?> <?= e(PayoutMethod::masked($method)) ?></button><?php endif ?>
+  <div class="wallet-main">
+    <div class="wallet-top">
+      <small>Saldo bisa ditarik</small>
+      <?php if ($method): ?><button class="wallet-dest" type="button" data-open="payout"><?= icon('wallet') ?><span><?= e($providerName($method['provider'])) ?> <?= e(PayoutMethod::masked($method)) ?></span></button><?php endif ?>
+    </div>
+    <p class="wallet-money"><small>Rp</small><?= angka($balance) ?></p>
+    <?php if ($balance < $minimum): ?>
+    <div class="wallet-meter" aria-hidden="true"><i data-width="<?= round($fill, 1) ?>"></i></div>
+    <p class="wallet-note">Kurang <strong><?= e(rupiah($minimum - max(0, $balance))) ?></strong> lagi · minimal <?= e(rupiah($minimum)) ?></p>
+    <?php else: ?>
+    <p class="wallet-note ok"><?= icon('check') ?>Siap ditarik</p>
+    <?php endif ?>
   </div>
-  <p class="wallet-money"><small>Rp</small><?= angka($balance) ?></p>
-  <?php if ($balance < $minimum): ?>
-  <div class="wallet-meter" aria-hidden="true"><i data-width="<?= round($fill, 1) ?>"></i></div>
-  <p class="wallet-note">Kurang <strong><?= e(rupiah($minimum - max(0, $balance))) ?></strong> lagi untuk bisa ditarik (minimal <?= e(rupiah($minimum)) ?>)</p>
-  <?php else: ?>
-  <p class="wallet-note"><?= icon('check') ?>Siap ditarik ke <?= $method ? e($providerName($method['provider'])) : 'e-wallet atau bank' ?></p>
-  <?php endif ?>
   <nav class="wallet-actions" aria-label="Aksi saldo">
     <button type="button" data-open="withdraw"<?= $canWithdraw ? ' class="wa-go"' : '' ?>><span><?= icon('up') ?></span>Tarik</button>
-    <button type="button" data-open="claim"<?= $claimNow ? ' class="wa-go"' : '' ?>><span><?= icon('coins') ?><?php if ($claimNow): ?><b><?= count($claimable) ?></b><?php endif ?></span>Klaim</button>
+    <button type="button" data-open="claim"><span><?= icon('coins') ?><?php if ($claimNow): ?><b><?= count($claimable) ?></b><?php endif ?></span>Klaim</button>
     <button type="button" data-open="payout"><span><?= icon('bank') ?><?php if (!$method): ?><b>!</b><?php endif ?></span>Rekening</button>
     <a href="#riwayat" data-turbo="false"><span><?= icon('history') ?></span>Riwayat</a>
   </nav>
+  <dl class="wallet-facts">
+    <div><dt>Total fee</dt><dd><?= e(rupiah($earned)) ?></dd></div>
+    <div><dt>Dicairkan</dt><dd><?= e(rupiah($paid)) ?></dd></div>
+    <div><dt>Diproses</dt><dd><?= e(rupiah($flow['holding'] + $flow['review'])) ?></dd></div>
+  </dl>
 </section>
 
 <?php // Satu pesan terpenting saja, supaya tidak menumpuk. ?>
@@ -89,11 +96,6 @@ $autoOpen = $methodErrors ? 'payout' : (!empty($errors['amount']) ? 'withdraw' :
 <?php if (!$open): ?><p class="notice warn"><?= icon('alert') ?><span>Penarikan sedang ditutup sementara oleh admin.</span></p><?php endif ?>
 <?php if ($method && !$methodOk): ?><p class="notice warn"><?= icon('alert') ?><span><?= e($providerName($method['provider'])) ?> sedang tidak tersedia. <button class="link" type="button" data-open="payout">Ajukan rekening lain</button> untuk menarik saldo.</span></p><?php endif ?>
 
-<dl class="wallet-facts">
-  <div><dt>Total fee masuk</dt><dd><?= e(rupiah($earned)) ?></dd></div>
-  <div><dt>Sudah dicairkan</dt><dd><?= e(rupiah($paid)) ?></dd></div>
-  <div><dt>Masih diproses</dt><dd><?= e(rupiah($flow['holding'] + $flow['review'])) ?></dd></div>
-</dl>
 
 <div class="work gap">
   <div class="stack">

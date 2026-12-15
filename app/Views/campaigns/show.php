@@ -6,7 +6,7 @@ $cap = (int) ($part['cap_snapshot'] ?? $campaign['cap_per_account']);
 ?>
 <div class="page-head">
   <?php if (!Campaign::focus()): ?><a class="back" href="/campaign"><?= icon('back') ?>Semua campaign</a><?php endif ?>
-  <div class="row"><h1><?= e($campaign['title']) ?></h1><span class="tag<?= $state === 'open' ? ' good' : '' ?>"><?= e(Campaign::label($state)) ?></span></div>
+  <div class="row"><h1 class="cc-title"><?php if ($ic = App\Services\SiteImage::url((string) $campaign['icon'])): ?><img class="cc-icon" src="<?= e($ic) ?>" alt=""><?php endif ?><?= e($campaign['title']) ?></h1><span class="tag<?= $state === 'open' ? ' good' : '' ?>"><?= e(Campaign::label($state)) ?></span></div>
 </div>
 <?php if (!empty($errors['form'])): ?><div class="notice bad" role="alert"><?= icon('alert') ?><span><?= e($errors['form']) ?></span></div><?php endif ?>
 <div class="campaign-layout">
@@ -55,7 +55,9 @@ $cap = (int) ($part['cap_snapshot'] ?? $campaign['cap_per_account']);
   <?php if ($docs): ?><a class="doc-banner" href="/campaign/<?= $id ?>/panduan"><span class="bubble out"><?= icon('book') ?></span><span><strong>Kit posting</strong><small><?= $part ? (int) $docs . ' bahan: tutorial, contoh utas, dan aset' : 'Terbuka setelah kamu ikut campaign' ?></small></span><?= icon('chevron') ?></a><?php endif ?>
 </aside>
 <div class="campaign-main">
+  <?php if (!$images && ($cover = App\Services\SiteImage::url((string) $campaign['cover']))): ?><img class="cc-hero" src="<?= e($cover) ?>" alt=""><?php endif ?>
   <?php $slides = $images; $label = 'Gambar campaign'; require ROOT . '/app/Views/partials/slider.php' ?>
+  <?php require ROOT . '/app/Views/partials/campaign_examples.php' ?>
   <?php if ($part): ?>
   <section class="card" id="utas" data-filter-group>
     <div class="card-head"><div class="head"><span class="tile blue"><?= icon('file') ?></span><div><h2>Utas kamu</h2><p><?= count($posts) ?> utas di campaign ini</p></div></div><?php if ($posts && $reportable): ?><a class="btn outline small" href="/views"><?= icon('upload') ?>Update views</a><?php endif ?></div>

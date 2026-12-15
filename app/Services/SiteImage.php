@@ -77,6 +77,25 @@ final class SiteImage
         return $out;
     }
 
+    /** Gambar dengan rasio asli (screenshot, contoh kerja): sisi terpanjang dibatasi, disimpan WebP. */
+    public static function photo(array $file, int $side = 1400): string
+    {
+        $path = $file['tmp_name'] ?? '';
+        if (!is_string($path) || ($file['error'] ?? 1) !== UPLOAD_ERR_OK || !is_uploaded_file($path) || filesize($path) > self::MAX) throw new PayoutException('Ukuran gambar maksimal 3 MB.');
+        $info = @getimagesize($path);
+        if (!$info || !in_array($info[2], [IMAGETYPE_PNG, IMAGETYPE_JPEG, IMAGETYPE_WEBP], true)) throw new PayoutException('Gambar harus PNG, JPG, atau WebP.');
+        if ($info[0] > 6000 || $info[1] > 6000) throw new PayoutException('Sisi gambar maksimal 6.000 piksel.');
+        $image = @imagecreatefromstring((string) file_get_contents($path));
+        if (!$image) throw new PayoutException('Gambar tidak bisa dibaca.');
+        imagepalettetotruecolor($image);
+        if (max($info[0], $info[1]) > $side) $image = imagescale($image, $info[0] >= $info[1] ? $side : (int) round($info[0] * $side / $info[1]));
+        if (!is_dir(self::dir())) mkdir(self::dir(), 0755);
+        $name = bin2hex(random_bytes(10)) . (function_exists('imagewebp') ? '.webp' : '.jpg');
+        $ok = function_exists('imagewebp') ? imagewebp($image, self::dir() . "/$name", 82) : imagejpeg($image, self::dir() . "/$name", 85);
+        if (!$ok) throw new \RuntimeException('Gagal menyimpan gambar');
+        return $name;
+    }
+
     /**
      * Foto profil dari data mentah (unduhan, bukan unggahan): dipotong persegi di tengah lalu disimpan ulang,
      * jadi isi lain selain piksel tidak ikut tersimpan. Null bila bukan gambar yang sah.

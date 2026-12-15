@@ -43,7 +43,7 @@ final class DataManager
         'audit' => ['audit_logs'],
         'demo' => ['demo_posts', 'demo_accounts'],
         'freelancer' => ['ledger', 'withdrawals', 'view_snapshots', 'view_reports', 'submissions', 'fee_holds', 'participations', 'short_links', 'threads_accounts', 'payout_methods', 'payout_method_changes', 'user_notes'],
-        'campaign' => ['campaigns', 'campaign_docs', 'campaign_images', 'campaign_files'],
+        'campaign' => ['campaigns', 'campaign_docs', 'campaign_images', 'campaign_files', 'campaign_examples'],
     ];
 
     /** @return array<string, int> jumlah baris yang akan terhapus per kelompok */
@@ -180,7 +180,11 @@ final class DataManager
     {
         $db = Database::pdo();
         // Gambar campaign ada di public/media; dicatat dulu sebelum barisnya hilang.
-        $images = $db->query('SELECT image_desktop, image_mobile FROM campaign_images')->fetchAll(PDO::FETCH_NUM);
+        $images = array_merge(
+            $db->query('SELECT image_desktop, image_mobile FROM campaign_images')->fetchAll(PDO::FETCH_NUM),
+            $db->query('SELECT cover, icon FROM campaigns')->fetchAll(PDO::FETCH_NUM),
+            array_map(static fn (string $x): array => [$x], $db->query('SELECT image FROM campaign_examples')->fetchAll(PDO::FETCH_COLUMN)),
+        );
         $x('DELETE FROM valid_click_keys');
         $x('DELETE FROM clicks');
         $gone = $x('DELETE FROM campaigns');

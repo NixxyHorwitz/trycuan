@@ -12,12 +12,13 @@
   </div>
   <div class="cards">
     <?php foreach ($campaigns as $c): $state = Campaign::state($c); ?>
-    <a class="card link-card" href="/campaign/<?= (int) $c['id'] ?>" data-item="<?= e($state) ?><?= $c['participation_id'] ? ' mine' : '' ?>">
+    <a class="card link-card cc-card" href="/campaign/<?= (int) $c['id'] ?>" data-item="<?= e($state) ?><?= $c['participation_id'] ? ' mine' : '' ?>">
+      <?php if ($cv = App\Services\SiteImage::url((string) ($c['cover'] ?? ''))): ?><img class="cc-cover" src="<?= e($cv) ?>" alt="" loading="lazy"><?php endif ?>
       <div class="tags">
         <span class="tag<?= $state === 'open' ? ' good' : '' ?>"><?= e(Campaign::label($state)) ?></span>
         <?php if ($c['docs']): ?><span class="tag"><?= (int) $c['docs'] ?> dokumen</span><?php endif ?><?php if ($c['participation_id']): ?><span class="tag on">Diikuti</span><?php endif ?>
       </div>
-      <h2><?= e($c['title']) ?></h2>
+      <h2 class="cc-title"><?php if ($ic = App\Services\SiteImage::url((string) ($c['icon'] ?? ''))): ?><img class="cc-icon sm" src="<?= e($ic) ?>" alt="" loading="lazy"><?php endif ?><?= e($c['title']) ?></h2>
       <p class="mt-1 mb-auto line-clamp-2 text-soft"><?= e($c['brief']) ?></p>
       <div class="campaign-rate"><div><strong><?= e(rupiah((int) $c['rate_per_1k'])) ?></strong><span>per 1.000 views</span></div><div class="text-right"><b class="block font-semibold tabular-nums"><?= e(rupiah((int) $c['cap_per_account'])) ?></b><span>maksimum</span></div></div>
       <p class="hint mt-3 flex items-center gap-1.5"><?= icon('calendar') ?>Sampai <?= e(date('d/m/Y', strtotime($c['ends_at']))) ?></p>
