@@ -22,6 +22,8 @@ final class LinkVerifier
             throw new VerificationException('Username @' . $account['username'] . ' sekarang dipakai akun lain. Hubungi admin.');
         }
         if ($profile->isPrivate) throw new VerificationException('Akun masih privat. Ubah menjadi publik.');
+        // Profil sudah terbaca, sekalian perbarui foto, nama, dan pengikut di kartu akun.
+        ThreadsProfile::saveQuietly((int) $account['id'], $profile);
         foreach ($profile->links as $url) {
             if (self::matches($url, $link['code'])) {
                 ShortLink::markSeen((int) $link['id']);

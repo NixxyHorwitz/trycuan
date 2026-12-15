@@ -170,8 +170,20 @@ try {
     $src->next = $bio('bio bebas');
     $check('Mode tanpa kode: akun milik user lain ditolak', str_contains($error(fn () => $v->connect($c, 'nama.baru')), 'user lain'));
     $fresh = (string) random_int(10 ** 15, 10 ** 16);
-    $src->next = $bio('bio bebas', false, $fresh);
+    // Profil ikut tersimpan saat terhubung: nama, bio, pengikut, centang biru, dan foto yang disimpan ulang.
+    ob_start();
+    imagepng(imagecreatetruecolor(40, 30));
+    $png = (string) ob_get_clean();
+    App\Services\ThreadsProfile::$fetch = static fn (string $url): string => $png;
+    $src->next = new ProfileData($fresh, 'nama.baru', "Penulis keuangan
+Jakarta", [], false, 'Nama Asli', 'https://scontent.cdninstagram.com/v/foto.jpg', 12345, true);
     $check('Mode tanpa kode: akun publik langsung terhubung', $error(fn () => $v->connect($c, 'nama.baru')) === '' && ThreadsAccount::forUser($c)['threads_pk'] === $fresh);
+    $row = ThreadsAccount::forUser($c);
+    $check('Profil Threads tersimpan saat terhubung', $row['full_name'] === 'Nama Asli' && (int) $row['followers'] === 12345 && (int) $row['is_verified'] === 1 && str_contains((string) $row['bio'], 'Jakarta') && $row['profile_at'] !== null);
+    $check('Foto profil disimpan ulang di server', $row['avatar'] && is_file(ROOT . '/public/media/' . $row['avatar']) && getimagesize(ROOT . '/public/media/' . $row['avatar'])[0] === 160);
+    $check('Kartu akun menampilkan profil', str_contains($w->get('/akun-threads')->body, 'Nama Asli') && str_contains($w->body, '12,3 rb pengikut') && str_contains($w->body, 'Penulis keuangan'));
+    if ($row['avatar']) App\Services\SiteImage::delete($row['avatar']);
+    App\Services\ThreadsProfile::$fetch = null;
     $log = $db->prepare("SELECT COUNT(*) FROM audit_logs WHERE actor_id = ? AND action = 'threads.connected'");
     $log->execute([$c]);
     $check('Mode tanpa kode tercatat di audit', (int) $log->fetchColumn() === 1);

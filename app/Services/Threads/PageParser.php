@@ -65,7 +65,29 @@ final class PageParser
             is_string($user['biography']) ? $user['biography'] : '',
             $links,
             ($user['text_post_app_is_private'] ?? false) === true,
+            is_string($user['full_name'] ?? null) ? mb_substr(trim($user['full_name']), 0, 100) : '',
+            $this->avatar($user),
+            $this->count($user['follower_count'] ?? null),
+            ($user['is_verified'] ?? false) === true,
         );
+    }
+
+    /** Foto profil terbesar yang tersedia; hanya https dari CDN Meta. */
+    private function avatar(array $user): string
+    {
+        $best = '';
+        $width = 0;
+        foreach (is_array($user['hd_profile_pic_versions'] ?? null) ? $user['hd_profile_pic_versions'] : [] as $v) {
+            if (is_string($v['url'] ?? null) && (int) ($v['width'] ?? 0) > $width) { $best = $v['url']; $width = (int) $v['width']; }
+        }
+        if ($best === '' && is_string($user['profile_pic_url'] ?? null)) $best = $user['profile_pic_url'];
+        return self::cdn($best) ? $best : '';
+    }
+
+    public static function cdn(string $url): bool
+    {
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+        return str_starts_with($url, 'https://') && (str_ends_with($host, '.cdninstagram.com') || str_ends_with($host, '.fbcdn.net'));
     }
 
     private function ensureReadable(Page $page): void

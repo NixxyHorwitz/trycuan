@@ -109,6 +109,20 @@ try {
     $t->post('/akun-threads/link', [], '/akun-threads');
     $check('Link dilepas dari bio terdeteksi', App\Models\ShortLink::forAccount((int) $account['id'])['link_verified_at'] === null);
 
+    // Utas tiruan untuk akun Threads asli, tanpa akun demo.
+    $ids['r'] = User::create("Asli $run", "demo-r-$run@example.test", $password);
+    $realPk = '7' . str_pad((string) random_int(0, 10 ** 14), 14, '0', STR_PAD_LEFT);
+    $db->prepare('INSERT INTO threads_accounts (user_id, threads_pk, username) VALUES (?, ?, ?)')->execute([$ids['r'], $realPk, "asli.$run"]);
+    $realId = (int) $db->lastInsertId();
+    $check('Akun asli tampil di daftar Threads demo', str_contains($admin->get("/admin/threads-demo?cari=asli.$run")->body, "@asli.$run"));
+    $check('Panel akun asli terbuka', $admin->get("/admin/threads-demo?asli=$realId")->status === 200 && str_contains($admin->body, 'Akun freelancer sungguhan'));
+    $check('Utas tiruan dibuat untuk akun asli', $admin->post("/admin/threads-demo/asli/$realId", ['tindakan' => 'utas', 'text' => 'Utas tiruan akun asli #trycuan', 'views' => '1200', 'growth' => '0', 'like_pct' => '3', 'menit_lalu' => '0'], "/admin/threads-demo?asli=$realId")->status === 303);
+    $fake = DemoThreads::realPosts($realId)[0] ?? null;
+    $read = $fake ? DemoSource::make()->post($fake['code']) : null;
+    $check('Utas tiruan terbaca sebagai milik akun asli', $read && $read->ownerUsername === "asli.$run" && $read->ownerPk === $realPk && $read->views === 1200);
+    $check('Akun demo tidak bisa dipakai lewat rute akun asli', $admin->post('/admin/threads-demo/asli/' . (int) $account['id'], ['tindakan' => 'utas', 'text' => 'abc def'], '/admin/threads-demo')->status === 404);
+    $check('Utas tiruan bisa dibuang', $admin->post('/admin/threads-demo/utas/' . (int) $fake['id'], ['tindakan' => 'buang'], "/admin/threads-demo?asli=$realId")->status === 303 && DemoThreads::realPosts($realId) === []);
+
     $f = new Client($base);
     $f->post('/masuk', ['email' => "demo-t-$run@example.test", 'password' => $password], '/masuk');
     $check('Freelancer tidak bisa membuka admin demo', $f->get('/admin/threads-demo')->status === 303);

@@ -77,6 +77,27 @@ final class SiteImage
         return $out;
     }
 
+    /**
+     * Foto profil dari data mentah (unduhan, bukan unggahan): dipotong persegi di tengah lalu disimpan ulang,
+     * jadi isi lain selain piksel tidak ikut tersimpan. Null bila bukan gambar yang sah.
+     */
+    public static function avatar(string $bytes, int $size = 160): ?string
+    {
+        if ($bytes === '' || strlen($bytes) > 2 * 1024 * 1024) return null;
+        $info = @getimagesizefromstring($bytes);
+        if (!$info || !in_array($info[2], [IMAGETYPE_PNG, IMAGETYPE_JPEG, IMAGETYPE_WEBP], true) || $info[0] > 3000 || $info[1] > 3000) return null;
+        $image = @imagecreatefromstring($bytes);
+        if (!$image) return null;
+        imagepalettetotruecolor($image);
+        $side = min($info[0], $info[1]);
+        $out = imagecreatetruecolor($size, $size);
+        imagecopyresampled($out, $image, 0, 0, intdiv($info[0] - $side, 2), intdiv($info[1] - $side, 2), $size, $size, $side, $side);
+        if (!is_dir(self::dir())) mkdir(self::dir(), 0755);
+        $name = bin2hex(random_bytes(10)) . (function_exists('imagewebp') ? '.webp' : '.jpg');
+        $ok = function_exists('imagewebp') ? imagewebp($out, self::dir() . "/$name", 84) : imagejpeg($out, self::dir() . "/$name", 86);
+        return $ok ? $name : null;
+    }
+
     public static function delete(string $name): void
     {
         if (self::valid($name)) @unlink(self::dir() . "/$name");

@@ -88,6 +88,7 @@ final class AccountVerifier
             }
             $db->prepare('INSERT INTO threads_accounts (user_id, threads_pk, username) VALUES (?, ?, ?)')
                 ->execute([$userId, $profile->pk, $profile->username]);
+            $accountId = (int) $db->lastInsertId();
             $db->prepare("INSERT INTO audit_logs (actor_id, action, target) VALUES (?, ?, ?)")
                 ->execute([$userId, $code === null ? 'threads.connected' : 'threads.verified', 'pk:' . $profile->pk]);
             $db->commit();
@@ -98,6 +99,8 @@ final class AccountVerifier
             }
             throw $error;
         }
+        // Sekalian simpan foto, nama, bio, dan pengikut untuk kartu akun terhubung.
+        ThreadsProfile::saveQuietly($accountId, $profile);
     }
 
     /** Kode harus utuh, bukan bagian dari kata yang lebih panjang. */

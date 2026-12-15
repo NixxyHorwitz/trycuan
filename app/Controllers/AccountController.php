@@ -14,6 +14,7 @@ use App\Models\ShortLink;
 use App\Models\ThreadsAccount;
 use App\Services\AccountVerifier;
 use App\Services\LinkVerifier;
+use App\Services\ThreadsProfile;
 use App\Services\Threads\Identifier;
 use App\Services\Threads\ThreadsException;
 use App\Services\Threads\DemoSource;
@@ -95,6 +96,30 @@ final class AccountController
     {
         $this->verifier()->cancel($this->userId());
         Session::flash('Kode dibatalkan. Isi username Threads yang benar.');
+        redirect('/akun-threads');
+    }
+
+    /** Membaca ulang foto, nama, bio, dan pengikut dari Threads. */
+    public function refreshProfile(): void
+    {
+        $id = $this->userId();
+        $account = ThreadsAccount::forUser($id) ?? redirect('/akun-threads');
+        if (!RateLimiter::hit("profile-gap:$id", 1, 60) || !RateLimiter::hit("profile-hour:$id", 10, 3600)) {
+            $this->show(['profile' => 'Profil baru saja diperbarui. Coba lagi sebentar lagi.'], '', 429);
+            return;
+        }
+        try {
+            $profile = DemoSource::make()->profile($account['username']);
+            if ($profile->pk !== $account['threads_pk']) throw new VerificationException('Username @' . $account['username'] . ' sekarang dipakai akun lain. Hubungi admin.');
+            ThreadsProfile::save((int) $account['id'], $profile);
+        } catch (VerificationException $error) {
+            $this->show(['profile' => $error->getMessage()]);
+            return;
+        } catch (ThreadsException $error) {
+            $this->show(['profile' => $error->outcome->message()]);
+            return;
+        }
+        Session::flash('Profil Threads diperbarui.');
         redirect('/akun-threads');
     }
 

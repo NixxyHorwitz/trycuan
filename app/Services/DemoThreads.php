@@ -66,19 +66,56 @@ final class DemoThreads
 
     public static function post(int $id): ?array
     {
-        $st = Database::pdo()->prepare('SELECT p.*, d.username, d.threads_pk FROM demo_posts p JOIN demo_accounts d ON d.id = p.demo_account_id WHERE p.id = ?');
+        $st = Database::pdo()->prepare('SELECT p.*, COALESCE(d.username, a.username) AS username, COALESCE(d.threads_pk, a.threads_pk) AS threads_pk FROM demo_posts p LEFT JOIN demo_accounts d ON d.id = p.demo_account_id LEFT JOIN threads_accounts a ON a.id = p.account_id WHERE p.id = ?');
         $st->execute([$id]);
         return $st->fetch() ?: null;
     }
 
     public static function byCode(string $code): ?array
     {
-        $st = Database::pdo()->prepare('SELECT p.*, d.username, d.threads_pk FROM demo_posts p JOIN demo_accounts d ON d.id = p.demo_account_id WHERE p.code = ?');
+        $st = Database::pdo()->prepare('SELECT p.*, COALESCE(d.username, a.username) AS username, COALESCE(d.threads_pk, a.threads_pk) AS threads_pk FROM demo_posts p LEFT JOIN demo_accounts d ON d.id = p.demo_account_id LEFT JOIN threads_accounts a ON a.id = p.account_id WHERE p.code = ?');
         $st->execute([$code]);
         return $st->fetch() ?: null;
     }
 
-    public static function createPost(int $accountId, string $text, int $postedAt, int $views, int $growth, float $likePct): int
+    /** Akun Threads asli yang sudah terhubung, bisa diberi utas tiruan tanpa akun demo. */
+    public static function realAccounts(string $search = ''): array
+    {
+        $st = Database::pdo()->prepare("SELECT a.id, a.username, a.threads_pk, a.avatar, a.full_name, u.id AS user_id, u.name, u.email,
+                (SELECT l.link_verified_at FROM short_links l WHERE l.account_id = a.id) AS link_at,
+                (SELECT COUNT(*) FROM demo_posts p WHERE p.account_id = a.id) AS posts
+            FROM threads_accounts a JOIN users u ON u.id = a.user_id
+            WHERE NOT EXISTS (SELECT 1 FROM demo_accounts d WHERE d.threads_pk = a.threads_pk)
+              AND (? = '' OR a.username LIKE ? OR u.name LIKE ? OR u.email LIKE ?)
+            ORDER BY posts DESC, a.id DESC LIMIT 100");
+        $like = '%' . addcslashes($search, '%_\\') . '%';
+        $st->execute([$search, $like, $like, $like]);
+        return $st->fetchAll();
+    }
+
+    public static function realAccount(int $id): ?array
+    {
+        $st = Database::pdo()->prepare("SELECT a.id, a.username, a.threads_pk, a.avatar, a.full_name, u.id AS user_id, u.name, u.email,
+                (SELECT l.link_verified_at FROM short_links l WHERE l.account_id = a.id) AS link_at,
+                (SELECT COUNT(*) FROM demo_posts p WHERE p.account_id = a.id) AS posts
+            FROM threads_accounts a JOIN users u ON u.id = a.user_id WHERE a.id = ?
+              AND NOT EXISTS (SELECT 1 FROM demo_accounts d WHERE d.threads_pk = a.threads_pk)");
+        $st->execute([$id]);
+        return $st->fetch() ?: null;
+    }
+
+    /** Utas tiruan milik akun Threads asli. */
+    public static function realPosts(int $accountId): array
+    {
+        $st = Database::pdo()->prepare('SELECT * FROM demo_posts WHERE account_id = ? ORDER BY id DESC');
+        $st->execute([$accountId]);
+        return array_map(static fn (array $p): array => $p + ['views_now' => self::views($p)], $st->fetchAll());
+    }
+
+    /**
+     * Membuat utas tiruan. Pemiliknya akun demo ($accountId) atau akun Threads asli ($realId), salah satu saja.
+     */
+    public static function createPost(int $accountId, string $text, int $postedAt, int $views, int $growth, float $likePct, ?int $realId = null): int
     {
         // Kode acak 11 karakter yang dibaca seperti kode utas asli.
         $alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
@@ -86,8 +123,8 @@ final class DemoThreads
             $code = $alphabet[random_int(1, 15)];
             for ($i = 1; $i < 11; $i++) $code .= $alphabet[random_int(0, 63)];
         } while (self::byCode($code) || Identifier::postId($code) === null);
-        Database::pdo()->prepare('INSERT INTO demo_posts (demo_account_id, code, text, base_views, growth_per_hour, like_pct, posted_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-            ->execute([$accountId, $code, $text, $views, $growth, $likePct, date('Y-m-d H:i:s', $postedAt)]);
+        Database::pdo()->prepare('INSERT INTO demo_posts (demo_account_id, account_id, code, text, base_views, growth_per_hour, like_pct, posted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+            ->execute([$realId ? null : $accountId, $realId, $code, $text, $views, $growth, max(0, min(100, $likePct)), date('Y-m-d H:i:s', $postedAt)]);
         return (int) Database::pdo()->lastInsertId();
     }
 
@@ -118,6 +155,11 @@ final class DemoThreads
     public static function setLink(int $id, bool $on): void
     {
         Database::pdo()->prepare('UPDATE demo_accounts SET link_on = ? WHERE id = ?')->execute([(int) $on, $id]);
+    }
+
+    public static function deletePost(int $id): void
+    {
+        Database::pdo()->prepare('DELETE FROM demo_posts WHERE id = ?')->execute([$id]);
     }
 
     public static function delete(int $id): void

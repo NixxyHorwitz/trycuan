@@ -2337,3 +2337,20 @@ select:not(.tomselected) { appearance: none; }
   .cm-delete input { @apply h-9 w-32 font-mono text-[13px] tracking-wider uppercase; }
   .cm-delete .btn:disabled { @apply cursor-not-allowed opacity-50; }
 }
+
+/* Profil Threads di kartu akun dan Threads demo. */
+@layer components {
+  .tv-pic { @apply block rounded-full object-cover; width: 56px; height: 56px; box-shadow: 0 0 0 3px rgb(255 255 255 / .5); }
+  .tv-blue { @apply ml-1 inline-grid size-5 place-items-center rounded-full align-middle; background: #1d9bf0; color: #fff; }
+  .tv-blue .icon { width: 12px; height: 12px; stroke-width: 3.5; }
+  .tv-profile { @apply mb-3 grid gap-3; }
+  .tv-bio { @apply text-[13.5px] leading-6; overflow-wrap: anywhere; }
+  .tv-stats { @apply grid grid-cols-3 gap-2; }
+  .tv-stats > div { @apply grid gap-0.5 rounded-xl px-3 py-2; background: var(--c-sunken); }
+  .tv-stats dt { @apply text-[11px] text-soft; }
+  .tv-stats dd { @apply text-[14px] font-bold tabular-nums; }
+  .tv-profile form .btn { @apply justify-self-start; }
+  .demo-pic { @apply block size-full rounded-full object-cover; }
+  .demo-pic.lg { @apply size-14 flex-none; }
+  .demo-real-head { @apply flex items-center gap-3; }
+}

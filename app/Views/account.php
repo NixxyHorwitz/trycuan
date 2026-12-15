@@ -16,14 +16,25 @@ $at = $account ? ($installed ? count($steps) + 1 : count($steps)) : ($pending ? 
 <?php if (!empty($errors['form'])): ?><div class="notice bad narrow" role="alert"><?= icon('alert') ?><span><?= e($errors['form']) ?></span></div><?php endif ?>
 
 <?php if ($account): ?>
+  <?php $pic = App\Services\SiteImage::url((string) ($account['avatar'] ?? '')); ?>
   <section class="tv-done narrow">
-    <span class="tv-badge"><?= avatar($user) ?><i><?= icon('check') ?></i></span>
+    <span class="tv-badge"><?php if ($pic): ?><img class="tv-pic" src="<?= e($pic) ?>" alt="" width="56" height="56"><?php else: ?><?= avatar($user) ?><?php endif ?><i><?= icon('check') ?></i></span>
     <div class="min-w-0">
       <small>Akun terhubung</small>
-      <h2>@<?= e($account['username']) ?></h2>
-      <p>Sejak <?= e(date('d/m/Y H:i', strtotime($account['verified_at']))) ?> WIB</p>
+      <h2><?= e($account['full_name'] ?: '@' . $account['username']) ?><?php if (!empty($account['is_verified'])): ?> <span class="tv-blue" title="Centang biru Threads"><?= icon('check') ?></span><?php endif ?></h2>
+      <p>@<?= e($account['username']) ?><?= $account['followers'] !== null ? ' · ' . e(App\Services\ThreadsProfile::followers((int) $account['followers'])) . ' pengikut' : '' ?></p>
     </div>
     <a class="btn small tv-open" href="https://www.threads.com/@<?= e(rawurlencode($account['username'])) ?>" target="_blank" rel="noopener noreferrer"><?= icon('external') ?>Profil</a>
+  </section>
+  <?php if (!empty($errors['profile'])): ?><div class="notice bad narrow" role="alert"><?= icon('alert') ?><span><?= e($errors['profile']) ?></span></div><?php endif ?>
+  <section class="card narrow tv-profile">
+    <?php if (!empty($account['bio'])): ?><p class="tv-bio"><?= nl2br(e($account['bio'])) ?></p><?php else: ?><p class="hint"><?= $account['profile_at'] ? 'Bio kosong.' : 'Profil belum dibaca dari Threads.' ?></p><?php endif ?>
+    <dl class="tv-stats">
+      <div><dt>Pengikut</dt><dd><?= e(App\Services\ThreadsProfile::followers($account['followers'] !== null ? (int) $account['followers'] : null)) ?></dd></div>
+      <div><dt>Terhubung</dt><dd><?= e(date('d/m/Y', strtotime($account['verified_at']))) ?></dd></div>
+      <div><dt>Diperbarui</dt><dd><?= $account['profile_at'] ? e(date('d/m H:i', strtotime($account['profile_at']))) : '-' ?></dd></div>
+    </dl>
+    <form class="bare" method="post" action="/akun-threads/profil" data-once="Membaca profil..."><?= csrf_field() ?><button class="btn outline small" type="submit"><?= icon('refresh') ?>Perbarui profil</button></form>
   </section>
   <p class="hint narrow tv-note"><?= icon('shield') ?>Kepemilikan terikat ke ID akun, jadi tetap berlaku jika username diganti. Biarkan akun tetap publik.</p>
   <?php require ROOT . '/app/Views/partials/link_card.php' ?>
