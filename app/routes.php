@@ -98,6 +98,7 @@ return static function (Router $r): void {
     $r->add('GET', '/saldo/tarik', [BalanceController::class, 'index'], 'auth');
     $r->add('POST', '/saldo/tarik', [BalanceController::class, 'withdraw'], 'auth');
     $r->add('POST', '/saldo/klaim', [BalanceController::class, 'claim'], 'auth');
+    $r->add('POST', '/saldo/klaim-semua', [BalanceController::class, 'claimAll'], 'auth');
     $r->add('GET', '/penarikan/{id}/bukti', [BalanceController::class, 'proof'], 'auth');
     $r->add('POST', '/segarkan', [RefreshController::class, 'account'], 'auth');
     $r->add('POST', '/utas/{id}/segarkan', [RefreshController::class, 'post'], 'auth');
@@ -215,4 +216,7 @@ return static function (Router $r): void {
     $r->add('GET', '/admin/campaign/{id}/ringkasan', [AdminCampaignController::class, 'summary'], 'admin');
     $r->add('POST', '/admin/campaign/{id}/status', [AdminCampaignController::class, 'status'], 'admin');
     $r->add('GET', '/admin/campaign/{id}/duplikat', [AdminCampaignController::class, 'duplicate'], 'admin');
+    $r->add('POST', '/admin/campaign/{id}/akhiri', [AdminCampaignController::class, 'end'], 'admin');
+    $r->add('POST', '/admin/campaign/{id}/arsip', [AdminCampaignController::class, 'archive'], 'admin');
+    $r->add('POST', '/admin/campaign/{id}/hapus', [AdminCampaignController::class, 'delete'], 'admin');
 };

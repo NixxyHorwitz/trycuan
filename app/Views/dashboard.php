@@ -25,7 +25,7 @@ $now = array_search(false, array_column($steps, 2), true);
     <div class="meter" aria-hidden="true"><i data-width="<?= round($fill, 1) ?>"></i></div>
     <div class="meter-note"><span>Bisa ditarik mulai <strong><?= e(rupiah($minimum)) ?></strong></span><span><?= $balance >= $minimum ? '<strong>Siap ditarik</strong>' : '<strong>' . e(rupiah($minimum - $balance)) . '</strong> lagi' ?></span></div>
     <div class="actions mt-6">
-      <a class="btn light" href="<?= $balance >= $minimum ? '/saldo' : '/campaign' ?>"><?= $balance >= $minimum ? 'Tarik saldo' : 'Cari campaign' ?><?= icon('arrow') ?></a>
+      <a class="btn light" href="<?= $balance >= $minimum ? '/saldo#tarik' : '/campaign' ?>" data-turbo="false"><?= $balance >= $minimum ? 'Tarik saldo' : 'Cari campaign' ?><?= icon('arrow') ?></a>
       <a class="btn outline" href="/panduan">Cara kerja</a>
     </div>
     <dl class="hero-facts">

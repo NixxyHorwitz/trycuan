@@ -54,25 +54,26 @@ final class BalanceController
         if (!$current) {
             // Tujuan pertama langsung dipakai.
             PayoutMethod::save($id, $provider, $name, $number);
-            Session::flash('Tujuan pencairan disimpan.');
-            redirect('/saldo#metode');
+            Session::flash('Rekening disimpan. Sekarang kamu bisa menarik saldo.');
+            // Langsung lanjut ke lembar Tarik, supaya tidak perlu mencari tombolnya lagi.
+            redirect('/saldo#tarik');
         }
         if ($current['provider'] === $provider && $current['account_name'] === $name && PayoutChange::number($current) === $number) {
             PayoutChange::cancel($id);
             Session::flash('Tujuan ini sama dengan yang sedang dipakai.');
-            redirect('/saldo#metode');
+            redirect('/saldo#rekening');
         }
         // Mengganti tujuan uang butuh persetujuan admin; sampai itu penarikan tetap ke tujuan lama.
         PayoutChange::request($id, $provider, $name, $number);
         Session::flash('Permintaan ganti tujuan dikirim ke admin. Tujuan lama tetap dipakai sampai disetujui.');
-        redirect('/saldo#metode');
+        redirect('/saldo#rekening');
     }
 
     public function cancelChange(): void
     {
         $done = PayoutChange::cancel((int) Auth::user()['id']);
         Session::flash($done ? 'Permintaan ganti tujuan dibatalkan.' : 'Tidak ada permintaan yang menunggu.');
-        redirect('/saldo#metode');
+        redirect('/saldo#rekening');
     }
 
     public function withdraw(): void
@@ -121,6 +122,38 @@ final class BalanceController
         // Klaim dari halaman campaign kembali ke sana. Hanya alamat campaign sendiri, bukan URL bebas.
         $back = post('kembali');
         redirect(preg_match('#^/campaign/\d{1,12}$#D', $back) ? $back : '/saldo');
+    }
+
+    /** Klaim semua campaign sekaligus. Total yang dilihat user ikut dikirim dan harus sama persis. */
+    public function claimAll(): void
+    {
+        $id = (int) Auth::user()['id'];
+        $total = post('total');
+        if (!RateLimiter::hit("claim:$id", 20, 3600)) {
+            $this->show(['claim' => 'Terlalu banyak percobaan. Coba lagi dalam satu jam.'], [], 429);
+            return;
+        }
+        $rows = array_filter(EarlyClaim::forUser($id), static fn (array $c): bool => $c['claim']['amount'] > 0);
+        $sum = array_sum(array_map(static fn (array $c): int => $c['claim']['amount'], $rows));
+        if (!preg_match('/^\d{1,12}$/D', $total) || (int) $total !== $sum || !$rows) {
+            $this->show(['claim' => 'Nominal klaim berubah. Periksa lagi lalu klaim ulang.']);
+            return;
+        }
+        $got = 0;
+        $failed = [];
+        foreach ($rows as $c) {
+            try {
+                $got += EarlyClaim::claim($id, (int) $c['id'], (int) $c['claim']['amount']);
+            } catch (PayoutException $error) {
+                $failed[] = $c['title'] . ': ' . $error->getMessage();
+            }
+        }
+        if (!$got) {
+            $this->show(['claim' => implode(' ', $failed) ?: 'Klaim gagal. Coba lagi.']);
+            return;
+        }
+        Session::flash(rupiah($got) . ' masuk saldo dari klaim awal.' . ($failed ? ' Sebagian gagal: ' . implode(' ', $failed) : ''));
+        redirect('/saldo');
     }
 
     public function proof(int $id): void

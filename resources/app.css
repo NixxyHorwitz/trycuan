@@ -2206,3 +2206,134 @@ select:not(.tomselected) { appearance: none; }
     .pc-arrow { transform: rotate(90deg); }
   }
 }
+
+/* ---------- Saldo bergaya dompet digital ---------- */
+@layer components {
+  .wallet { @apply relative mb-3 overflow-hidden rounded-3xl px-5 pt-5 pb-4 sm:px-7 sm:pt-6; color: #fff;
+    background: radial-gradient(120% 120% at 100% 0%, rgb(255 179 71 / .55), transparent 55%), linear-gradient(135deg, #d9420b, #f26b1d 55%, #ff8f3c);
+    box-shadow: 0 18px 40px -22px #d9420b; }
+  .wallet::after { content: ""; @apply pointer-events-none absolute -right-10 -bottom-16 size-48 rounded-full; background: rgb(255 255 255 / .08); }
+  .wallet-top { @apply flex flex-wrap items-center justify-between gap-2; }
+  .wallet-top small { @apply text-[12.5px] font-medium opacity-90; }
+  .wallet-dest { @apply inline-flex max-w-full items-center gap-1.5 truncate rounded-full border-0 px-2.5 py-1 text-[11.5px] font-semibold; background: rgb(255 255 255 / .18); color: #fff; }
+  .wallet-dest .icon { width: 13px; height: 13px; }
+  .wallet-money { @apply mt-1 text-[38px] leading-none font-bold tracking-tight tabular-nums sm:text-5xl; }
+  .wallet-money small { @apply mr-1 align-top text-lg font-semibold opacity-90; }
+  .wallet-meter { @apply mt-3 h-1.5 overflow-hidden rounded-full; background: rgb(255 255 255 / .25); }
+  .wallet-meter i { @apply block h-full rounded-full; background: #fff; }
+  .wallet-note { @apply mt-2 flex items-center gap-1.5 text-[12.5px] opacity-95; }
+  .wallet-note .icon { width: 14px; height: 14px; }
+  .wallet-actions { @apply relative z-1 mt-4 grid grid-cols-4 gap-1 rounded-2xl p-2; background: var(--c-surface); color: var(--c-ink); box-shadow: 0 8px 22px -14px rgb(0 0 0 / .45); }
+  .wallet-actions > :is(a, button) { @apply grid justify-items-center gap-1.5 rounded-xl border-0 bg-transparent px-1 py-2 text-[12px] font-semibold no-underline; color: var(--c-ink); }
+  .wallet-actions > :is(a, button):hover { background: var(--c-sunken); }
+  .wallet-actions > :is(a, button):active { transform: scale(.95); }
+  .wallet-actions span { @apply relative grid size-11 place-items-center rounded-2xl; background: var(--c-tint); color: var(--c-accent); }
+  .wallet-actions .wa-go span { background: var(--c-accent); color: var(--c-on-accent); box-shadow: 0 6px 14px -6px var(--c-accent); }
+  .wallet-actions span .icon { width: 21px; height: 21px; }
+  .wallet-actions b { @apply absolute -top-1 -right-1 grid h-4.5 min-w-4.5 place-items-center rounded-full px-1 text-[10px] leading-none; background: var(--c-bad); color: #fff; box-shadow: 0 0 0 2px var(--c-surface); }
+
+  .wallet-alert { @apply mb-3 flex w-full items-center gap-3 rounded-2xl border border-line bg-surface p-3 text-left; color: var(--c-ink); }
+  .wallet-alert.claim { border-color: color-mix(in srgb, var(--c-warn) 45%, var(--c-line)); background: var(--c-warn-tint); }
+  .wallet-alert .txt { @apply grid min-w-0 flex-1; }
+  .wallet-alert strong { @apply text-[14px] font-semibold; }
+  .wallet-alert small { @apply text-xs text-soft; }
+  .wallet-alert .btn { @apply flex-none; }
+
+  .wd-track { @apply mb-3 grid gap-3 rounded-2xl border bg-surface p-3.5; border-color: color-mix(in srgb, var(--c-warn) 45%, var(--c-line)); }
+  .wd-track-head { @apply flex items-center justify-between gap-2; }
+  .wd-track-head strong { @apply text-[14px]; }
+  .wd-track ol { @apply grid grid-cols-3 gap-1 p-0; list-style: none; }
+  .wd-track li { @apply relative grid justify-items-center gap-1 text-center text-[12px] font-semibold; }
+  .wd-track li:not(:last-child)::after { content: ""; @apply absolute top-3.5 left-[calc(50%+18px)] h-0.5 w-[calc(100%-36px)] rounded-full; background: var(--c-line); }
+  .wd-track li.ok:not(:last-child)::after { background: var(--c-good); }
+  .wd-track i { @apply grid size-7 place-items-center rounded-full border-2 text-[12px] not-italic; border-color: var(--c-line); background: var(--c-surface); }
+  .wd-track i .icon { width: 14px; height: 14px; stroke-width: 3; }
+  .wd-track .ok i { border-color: var(--c-good); background: var(--c-good); color: #fff; }
+  .wd-track .now i { border-color: var(--c-warn); color: var(--c-warn); animation: tv-blink 1.6s ease-in-out infinite; }
+  .wd-track small { @apply block text-[11px] font-normal text-soft; }
+
+  .wallet-facts { @apply mb-1 grid grid-cols-3 gap-2; }
+  .wallet-facts > div { @apply grid gap-0.5 rounded-2xl border border-line bg-surface px-3 py-2.5; }
+  .wallet-facts dt { @apply text-[11px] text-soft; }
+  .wallet-facts dd { @apply text-[14px] font-bold tabular-nums; }
+
+  .wd-help { @apply grid gap-3; }
+  .wd-help h2 { @apply text-[15px] font-semibold; }
+  .wd-help ol { @apply grid gap-2.5 p-0; list-style: none; }
+  .wd-help li { @apply flex items-start gap-2.5 text-[12.5px] leading-5 text-soft; }
+  .wd-help li strong { @apply block text-[13px]; color: var(--c-ink); }
+  .wd-help i { @apply grid size-6 flex-none place-items-center rounded-full text-[11px] font-bold not-italic; background: var(--c-sunken); color: var(--c-ink); }
+  .wd-help .ok i { background: var(--c-good); color: #fff; }
+  .wd-help i .icon { width: 13px; height: 13px; stroke-width: 3; }
+
+  .sheet-title { @apply mb-3 flex items-center justify-between gap-2; }
+  .sheet-title h2 { @apply text-lg font-semibold; }
+  dialog.sheet .sheet-label { @apply mx-0 mt-0; }
+  dialog.sheet form:not(.bare) { @apply mt-3 grid gap-3; }
+  .sheet-state { @apply grid justify-items-center gap-2 py-4 text-center; }
+  .sheet-state > .icon { @apply mb-1 rounded-2xl p-3; width: 52px; height: 52px; background: var(--c-tint); color: var(--c-accent); }
+  .sheet-state strong { @apply text-[15px]; }
+  .sheet-state p { @apply max-w-xs text-[13px] leading-5 text-soft; }
+  .sheet-state .btn { @apply mt-2; }
+  button.link { @apply border-0 bg-transparent p-0 font-semibold underline; color: inherit; }
+
+  .claim-all { margin-top: 0 !important; @apply mb-2; }
+  .claim-sheet { @apply grid gap-2.5 p-0; list-style: none; }
+  .claim-sheet li { @apply grid gap-2 rounded-2xl border border-line p-3; }
+  .claim-row { @apply flex items-start gap-3; }
+  .claim-row > div { @apply grid flex-1; }
+  .claim-row strong { @apply text-[14px] font-semibold; }
+  .claim-row small { @apply text-xs text-soft; }
+  .claim-row > b { @apply text-[16px] font-bold whitespace-nowrap tabular-nums; color: var(--c-accent); }
+  dialog.sheet .flow-note { @apply mt-3 flex items-start gap-2 rounded-xl p-3 text-[12px] leading-5; background: var(--c-sunken); }
+  dialog.sheet .flow-note .icon { @apply mt-0.5 flex-none; width: 15px; height: 15px; }
+
+  .payout-edit { @apply mt-3; }
+  .payout-edit > summary { @apply flex cursor-pointer items-center justify-between rounded-xl border border-line px-3 py-2.5 text-[13.5px] font-semibold; list-style: none; }
+  .payout-edit > summary::-webkit-details-marker { display: none; }
+  .payout-edit[open] > summary .icon { transform: rotate(180deg); }
+  .payout-edit > .hint { @apply mt-2 flex items-center gap-1.5; }
+  dialog.sheet .wd-change { @apply mt-3; }
+
+  @media (max-width: 639px) {
+    .wallet { @apply rounded-[22px] px-4 pt-4; }
+    .wallet-money { font-size: 34px; }
+    .wallet-actions span { @apply size-10; }
+    .wallet-facts { @apply gap-1.5; }
+    .wallet-facts > div { @apply px-2.5 py-2; }
+    .wallet-facts dt { @apply text-[10px]; }
+    .wallet-facts dd { @apply text-[13px]; }
+  }
+}
+
+/* ---------- Kelola campaign (admin) ---------- */
+@layer components {
+  .cm-card { @apply flex flex-col gap-2.5; }
+  .cm-card.archived { opacity: .7; }
+  .cm-card .tags { @apply flex flex-wrap gap-1.5; }
+  .cm-card .tags a.tag { text-decoration: none; }
+  .cm-title { color: var(--c-ink); text-decoration: none; }
+  .cm-title:hover h2 { color: var(--c-accent); }
+  .cm-title h2 { @apply text-[16px] leading-snug font-semibold; }
+  .cm-budget { @apply grid gap-1 rounded-xl p-2.5; background: var(--c-sunken); }
+  .cm-budget .row { @apply flex items-center justify-between text-xs; }
+  .cm-budget .row span { @apply text-soft; }
+  .cm-budget small { @apply text-[11px] text-soft; }
+  .cm-budget .meter { @apply h-1.5 overflow-hidden rounded-full; background: var(--c-line); }
+  .cm-budget .meter i { @apply block h-full rounded-full; background: var(--c-accent); }
+  .cm-card .facts { @apply mt-auto; }
+  .cm-actions { @apply flex flex-wrap gap-1.5 border-t border-line pt-2.5; }
+
+  .cm-rows { @apply grid p-0; list-style: none; }
+  .cm-rows li { @apply flex flex-wrap items-center gap-3 border-t border-line py-3; }
+  .cm-rows li:first-child { @apply border-t-0 pt-0; }
+  .cm-rows li > div { @apply grid min-w-48 flex-1; }
+  .cm-rows strong { @apply text-[14px]; }
+  .cm-rows small { @apply text-xs leading-5 text-soft; }
+  .cm-rows .dm-ic { --tone: var(--c-soft); --tint: var(--c-sunken); }
+  .cm-rows .dm-ic.sedang { --tone: var(--c-warn); --tint: var(--c-warn-tint); }
+  .cm-rows .dm-ic.bahaya { --tone: var(--c-bad); --tint: var(--c-bad-tint); }
+  .cm-delete { @apply flex items-center gap-1.5; }
+  .cm-delete input { @apply h-9 w-32 font-mono text-[13px] tracking-wider uppercase; }
+  .cm-delete .btn:disabled { @apply cursor-not-allowed opacity-50; }
+}

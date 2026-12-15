@@ -120,6 +120,9 @@ try {
         $r = $wa->post('/saldo/klaim', $bad + ['participation' => (string) $p, 'amount' => '50000'], '/saldo');
         $check("Masukan rusak #$i ditolak", $r->status === 422 && $bal() === 0);
     }
+    $check('Saldo punya tombol Tarik, Klaim, Rekening, dan lembarnya', str_contains($page->body, 'data-open="withdraw"') && str_contains($page->body, 'id="claim"') && str_contains($page->body, 'id="payout"') && str_contains($page->body, 'bisa diklaim sekarang'));
+    $check('Klaim semua dengan total berbeda ditolak', $wa->post('/saldo/klaim-semua', ['total' => '999999'], '/saldo')->status === 422 && str_contains($wa->body, 'berubah') && $bal() === 0);
+    $check('Klaim semua tanpa angka ditolak', $wa->post('/saldo/klaim-semua', ['total' => 'abc'], '/saldo')->status === 422 && $bal() === 0);
     $check('Nominal dinaikkan ditolak', $wa->post('/saldo/klaim', ['participation' => (string) $p, 'amount' => '60000'], '/saldo')->status === 422 && $bal() === 0);
     $check('Nominal diturunkan juga ditolak', $wa->post('/saldo/klaim', ['participation' => (string) $p, 'amount' => '1000'], '/saldo')->status === 422 && $bal() === 0);
     $check('Klaim partisipasi orang lain ditolak', $wa->post('/saldo/klaim', ['participation' => (string) $parts['b'], 'amount' => '0'], '/saldo')->status === 422

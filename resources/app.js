@@ -238,7 +238,12 @@ document.addEventListener('click', (event) => {
     el.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Lihat password');
   } else if (el.dataset.copy) copy(el);
   else if ('themeToggle' in el.dataset) theme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
-  else if (el.dataset.open) { document.getElementById(el.dataset.open).showModal(); if (el.dataset.open === 'drawer') keepScroll(); }
+  else if (el.dataset.open) {
+    // Tombol di dalam lembar yang membuka lembar lain menutup lembar asalnya dulu.
+    if ('close' in el.dataset) el.closest('dialog')?.close();
+    document.getElementById(el.dataset.open)?.showModal();
+    if (el.dataset.open === 'drawer') keepScroll();
+  }
   else if ('close' in el.dataset) el.closest('dialog').close();
   else if ('filter' in el.dataset) {
     const group = el.closest('[data-filter-group]');
@@ -258,7 +263,8 @@ const applyFilter = (group) => {
   const text = ($('[data-filter-text]', group)?.value || '').toLowerCase().trim();
   let shown = 0;
   $$('[data-item]', group).forEach((item) => {
-    const ok = (!state || item.dataset.item.split(' ').includes(state)) && (!text || item.textContent.toLowerCase().includes(text));
+    // data-only: hanya tampil di tab miliknya sendiri, tidak ikut tab Semua (misalnya campaign arsip).
+    const ok = (state ? item.dataset.item.split(' ').includes(state) : !item.dataset.only) && (!text || item.textContent.toLowerCase().includes(text));
     item.hidden = !ok;
     if (ok) shown += 1;
   });
@@ -338,9 +344,11 @@ document.addEventListener('turbo:load', () => {
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshLive(); });
 
-/* Tombol Tarik di halaman campaign membuka /saldo#tarik: langsung buka formulir penarikan. */
+/* Tautan /saldo#tarik, #klaim, #rekening dari halaman lain langsung membuka lembarnya; lembar dengan error terbuka sendiri. */
 document.addEventListener('turbo:load', () => {
-  if (location.hash === '#tarik') document.getElementById('withdraw')?.showModal();
+  const sheet = { '#tarik': 'withdraw', '#klaim': 'claim', '#rekening': 'payout', '#metode': 'payout' }[location.hash];
+  const target = document.querySelector('dialog[data-autopen]') || (sheet && document.getElementById(sheet));
+  if (target && !target.open) target.showModal();
 });
 
 /* Lipat atau buka langkah yang sudah selesai (HP). */

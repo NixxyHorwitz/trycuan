@@ -281,6 +281,20 @@ try {
     $check('Tanggal mulai terkunci', $wd->post("/admin/campaign/$main", ['starts_at' => date('Y-m-d\TH:i', time() - 999999)] + $edit, "/admin/campaign/$main")->status === 422);
     $check('Campaign lewat tidak bisa dibuka lagi', $wd->post("/admin/campaign/$past", $form, "/admin/campaign/$past")->status === 422 && Campaign::state(Campaign::find($past)) === 'ended');
     $check('Halaman admin terbuka', $wd->get('/admin/campaign')->status === 200 && str_contains($wd->body, "Web $run"));
+    // Kelola: akhiri, arsip, hapus permanen.
+    $check('Ringkasan punya bagian Kelola campaign', $wd->get("/admin/campaign/$web/ringkasan")->status === 200 && str_contains($wd->body, 'Kelola campaign') && str_contains($wd->body, 'Hapus permanen'));
+    $check('Campaign berjalan tidak bisa diarsipkan', $wd->post("/admin/campaign/$web/arsip", ['tindakan' => 'arsip'], "/admin/campaign/$web/ringkasan")->status === 303 && Campaign::find($web)['archived_at'] === null);
+    $check('Akhiri sekarang', $wd->post("/admin/campaign/$web/akhiri", [], "/admin/campaign/$web/ringkasan")->status === 303 && Campaign::state(Campaign::find($web)) === 'ended');
+    $check('Akhiri dua kali ditolak', $wd->post("/admin/campaign/$web/akhiri", [], "/admin/campaign/$web/ringkasan")->status === 409);
+    $check('Arsipkan campaign selesai', $wd->post("/admin/campaign/$web/arsip", ['tindakan' => 'arsip'], "/admin/campaign/$web/ringkasan")->status === 303 && Campaign::find($web)['archived_at'] !== null
+        && str_contains($wd->get('/admin/campaign')->body, 'data-only="archived"'));
+    $check('Pulihkan dari arsip', $wd->post("/admin/campaign/$web/arsip", ['tindakan' => 'pulihkan'], "/admin/campaign/$web/ringkasan")->status === 303 && Campaign::find($web)['archived_at'] === null);
+    if (Campaign::hasAccounts($main)) {
+        $check('Campaign berpeserta tidak bisa dihapus', $wd->post("/admin/campaign/$main/hapus", ['konfirmasi' => 'HAPUS'], "/admin/campaign/$main/ringkasan")->status === 303 && Campaign::find($main) !== null);
+    }
+    $check('Hapus tanpa kata HAPUS ditolak', $wd->post("/admin/campaign/$web/hapus", ['konfirmasi' => 'hapus'], "/admin/campaign/$web/ringkasan")->status === 303 && Campaign::find($web) !== null);
+    $check('Hapus permanen campaign tanpa peserta', $wd->post("/admin/campaign/$web/hapus", ['konfirmasi' => 'HAPUS'], "/admin/campaign/$web/ringkasan")->status === 303 && Campaign::find($web) === null);
+    $check('Freelancer tidak bisa menghapus campaign', $wa->post("/admin/campaign/$main/hapus", ['konfirmasi' => 'HAPUS'], '/dashboard')->status !== 303 || Campaign::find($main) !== null);
 } finally {
     $clear();
     $in = implode(',', array_map('intval', $ids));
