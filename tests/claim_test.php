@@ -252,7 +252,7 @@ try {
     $check('Campaign lama selesai: klaim ditutup', $can()['amount'] === 0);
     $db->exec("UPDATE campaigns SET ends_at = NOW() + INTERVAL 10 DAY WHERE id = $campaign");
 
-    $check('Riwayat menampilkan klaim dan penarikan kembali', str_contains($wa->get('/saldo')->body, 'Klaim awal ditarik kembali'));
+    $check('Riwayat menampilkan klaim dan penarikan kembali', str_contains($wa->get('/riwayat?tab=mutasi')->body, 'Klaim awal ditarik kembali'));
     $check('Jejak audit klaim dan kunci', (int) $db->query("SELECT COUNT(*) FROM audit_logs WHERE action = 'fee.claimed' AND target = 'participation:$p'")->fetchColumn() >= 5
         && (int) $db->query("SELECT COUNT(*) FROM audit_logs WHERE action = 'fee.secured' AND target = 'participation:$p'")->fetchColumn() === 1);
     // Acc paksa: admin mengkreditkan semua fee terhitung tanpa masa tahan, dan fee itu tidak ditarik kembali

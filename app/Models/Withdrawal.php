@@ -21,6 +21,14 @@ final class Withdrawal
         return $st->fetch() ?: null;
     }
 
+    /** Semua penarikan milik user, terbaru dulu. */
+    public static function forUser(int $userId, int $limit = 200): array
+    {
+        $st = Database::pdo()->prepare('SELECT * FROM withdrawals WHERE user_id = ? ORDER BY id DESC LIMIT ' . max(1, min(500, $limit)));
+        $st->execute([$userId]);
+        return $st->fetchAll();
+    }
+
     public static function pendingCount(): int
     {
         return (int) Database::pdo()->query("SELECT COUNT(*) FROM withdrawals WHERE status = 'pending'")->fetchColumn();

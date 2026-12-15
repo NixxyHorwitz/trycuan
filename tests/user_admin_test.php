@@ -64,7 +64,7 @@ try {
     $again = $w->post("/admin/user/$a", $adjust(['nominal' => 'Rp25.000', 'catatan_saldo' => 'Bonus campaign uji', 'token' => $token]), "/admin/user/$a?tab=keuangan")->status;
     $check('Saldo ditambah sekali walau terkirim dua kali', $first === 303 && $again === 303 && Ledger::balance($a) === 25000);
     $check('Mengurangi saldo', $w->post("/admin/user/$a", $adjust(['nominal' => '5000', 'arah' => 'kurang', 'catatan_saldo' => 'Koreksi kelebihan bonus']), "/admin/user/$a?tab=keuangan")->status === 303 && Ledger::balance($a) === 20000);
-    $check('User melihat penyesuaian beserta alasannya', str_contains($u->get('/saldo')->body, 'Penyesuaian admin') && str_contains($u->body, 'Bonus campaign uji'));
+    $check('User melihat penyesuaian beserta alasannya', str_contains($u->get('/riwayat?tab=mutasi')->body, 'Penyesuaian admin') && str_contains($u->body, 'Bonus campaign uji'));
     $check('Penyesuaian tercatat di audit', (int) $db->query("SELECT COUNT(*) FROM audit_logs WHERE action = 'user.balance_adjusted' AND target = 'user:$a'")->fetchColumn() === 2);
 
     // Catatan

@@ -2446,3 +2446,92 @@ select:not(.tomselected) { appearance: none; }
   .ex-grid.ex-r-asli button { @apply rounded-2xl; }
   .ex-grid.ex-r-asli p { @apply px-0.5; }
 }
+
+/* ---------- Saldo diproses, Riwayat, Utas ---------- */
+@layer components {
+  .pill.bad { border-color: transparent; background: var(--c-bad-tint); color: var(--c-bad); }
+
+  .wallet-pending { @apply mt-2 grid w-full max-w-sm grid-cols-[auto_1fr] items-center gap-x-2 rounded-xl border px-3 py-2 text-left text-[13px]; border-color: color-mix(in srgb, var(--c-warn) 45%, var(--c-line)); background: var(--c-warn-tint); color: var(--c-ink); }
+  .wallet-pending .dot { @apply row-span-2 size-2.5 rounded-full; background: var(--c-warn); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c-warn) 25%, transparent); animation: tv-blink 1.8s ease-in-out infinite; }
+  .wallet-pending b { @apply font-bold tabular-nums; color: var(--c-warn); }
+  .wallet-pending small { @apply text-[11.5px] text-soft; }
+  .wallet-actions .wa-claim span { background: var(--c-warn); color: #fff; box-shadow: 0 6px 14px -8px var(--c-warn); }
+
+  .proc-amount { @apply mb-3 text-[28px] font-bold tabular-nums; color: var(--c-warn); }
+  .proc-flow { @apply mb-3 grid gap-2.5 p-0; list-style: none; }
+  .proc-flow li { @apply flex items-start gap-2.5 text-[12.5px] leading-5 text-soft; }
+  .proc-flow li strong { @apply block text-[13.5px]; color: var(--c-ink); }
+  .proc-flow i { @apply grid size-7 flex-none place-items-center rounded-full not-italic; background: var(--c-sunken); color: var(--c-soft); }
+  .proc-flow i .icon { width: 14px; height: 14px; }
+  .proc-flow .ok i { background: var(--c-good-tint); color: var(--c-good); }
+  .proc-flow .now i { background: var(--c-warn); color: #fff; }
+  .fee-flow .flow { @apply lg:grid-cols-3; }
+  .money-steps li.busy b { color: var(--c-warn); }
+
+  .hs-stats { @apply mb-3 grid grid-cols-3 gap-2; }
+  .hs-stats > div { @apply grid gap-0.5 rounded-2xl border border-line bg-surface px-3 py-2.5; }
+  .hs-stats dt { @apply truncate text-[11px] text-soft; }
+  .hs-stats dd { @apply truncate text-[15px] font-bold tabular-nums; }
+  .hs-stats dd.good { color: var(--c-good); } .hs-stats dd.warn { color: var(--c-warn); }
+  .hs-list { @apply mt-1 grid gap-2.5 p-0; list-style: none; }
+  .hs-item { @apply grid gap-3 rounded-2xl border border-line bg-surface p-3.5; }
+  .hs-top { @apply flex items-center gap-3; }
+  .hs-top > div { @apply grid flex-1; }
+  .hs-top strong { @apply text-[17px] font-bold tabular-nums; }
+  .hs-top small { @apply truncate text-xs text-soft; }
+  .hs-steps { @apply grid grid-cols-3 gap-1 p-0; list-style: none; }
+  .hs-steps li { @apply relative grid justify-items-center gap-1 text-center text-[11.5px] font-semibold; }
+  .hs-steps li:not(:last-child)::after { content: ""; @apply absolute top-3 left-[calc(50%+16px)] h-0.5 w-[calc(100%-32px)] rounded-full; background: var(--c-line); }
+  .hs-steps li.ok:not(:last-child)::after { background: var(--c-good); }
+  .hs-steps i { @apply grid size-6 place-items-center rounded-full border-2 text-[11px] not-italic; border-color: var(--c-line); background: var(--c-surface); }
+  .hs-steps i .icon { width: 12px; height: 12px; stroke-width: 3; }
+  .hs-steps .ok i { border-color: var(--c-good); background: var(--c-good); color: #fff; }
+  .hs-steps .now i { border-color: var(--c-warn); color: var(--c-warn); }
+  .hs-steps .fail i { border-color: var(--c-bad); background: var(--c-bad); color: #fff; }
+  .hs-steps small { @apply block text-[10.5px] font-normal text-soft; }
+  .hs-note { @apply flex items-start gap-2 rounded-xl p-2.5 text-[12.5px]; }
+  .hs-note.bad { background: var(--c-bad-tint); color: var(--c-bad); }
+  .hs-note .icon { @apply mt-0.5 flex-none; width: 14px; height: 14px; }
+  .hs-foot { @apply flex items-center justify-between gap-2 border-t border-line pt-2.5; }
+
+  .submit-mini { @apply grid gap-2.5; }
+  .submit-mini-head { @apply flex items-center gap-2.5; }
+  .submit-mini-head > div { @apply grid; }
+  .submit-mini-head strong { @apply text-[14px]; }
+  .submit-mini-head small { @apply truncate text-xs text-soft; }
+  .submit-mini-head .tile { @apply size-9; }
+  .submit-row { @apply flex gap-2; }
+  .submit-row input { @apply h-11 min-w-0 flex-1; }
+  .submit-row .btn { @apply h-11 w-11 flex-none justify-center p-0; }
+  .submit-mini > .btn { @apply justify-self-start; }
+
+  .post.p2 { @apply grid gap-3; }
+  .p2-head { @apply flex items-center justify-between gap-2; }
+  .p2-camp { @apply truncate text-xs font-medium text-soft no-underline; }
+  .p2-camp:hover { color: var(--c-accent); }
+  .p2-stats { @apply grid grid-cols-2 gap-2 sm:grid-cols-4; }
+  .p2-stats > div { @apply grid gap-0.5 rounded-xl px-3 py-2; background: var(--c-sunken); }
+  .p2-stats > div.main { background: var(--c-tint); }
+  .p2-stats dt { @apply flex items-center gap-1 text-[11px] text-soft; }
+  .p2-stats dt .icon { width: 12px; height: 12px; }
+  .p2-stats dd { @apply flex flex-wrap items-baseline gap-x-1.5 text-[16px] font-bold tabular-nums; }
+  .p2-stats dd.sm { @apply text-[13px]; }
+  .p2-stats dd small { @apply text-[11px] font-semibold text-soft; }
+  .p2-stats dd small.up { color: var(--c-good); }
+  .p2-steps { @apply grid grid-cols-4 gap-1 p-0; list-style: none; }
+  .p2-steps li { @apply relative grid justify-items-center gap-1 text-center text-[11px] font-medium text-soft; }
+  .p2-steps li:not(:last-child)::after { content: ""; @apply absolute top-3 left-[calc(50%+15px)] h-0.5 w-[calc(100%-30px)] rounded-full; background: var(--c-line); }
+  .p2-steps li.done:not(:last-child)::after { background: var(--c-good); }
+  .p2-steps i { @apply grid size-6 place-items-center rounded-full border-2 text-[11px] font-bold not-italic; border-color: var(--c-line); background: var(--c-surface); }
+  .p2-steps i .icon { width: 12px; height: 12px; stroke-width: 3; }
+  .p2-steps .done { color: var(--c-ink); }
+  .p2-steps .done i { border-color: var(--c-good); background: var(--c-good); color: #fff; }
+  .p2-steps .now { color: var(--c-warn); font-weight: 700; }
+  .p2-steps .now i { border-color: var(--c-warn); color: var(--c-warn); box-shadow: 0 0 0 3px var(--c-warn-tint); }
+  .p2-steps .fail { color: var(--c-bad); }
+  .p2-steps .fail i { border-color: var(--c-bad); background: var(--c-bad); color: #fff; }
+  .p2-foot { @apply flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5; }
+  .p2-foot .actions { @apply flex flex-wrap gap-1.5; }
+  @media (max-width: 639px) { .hs-stats dd { @apply text-[13px]; } .hs-stats > div { @apply px-2.5; } }
+}
+@layer components { .money-steps { @apply sm:grid-cols-3; } }

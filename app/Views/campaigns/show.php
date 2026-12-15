@@ -33,18 +33,20 @@ $cap = (int) ($part['cap_snapshot'] ?? $campaign['cap_per_account']);
     <a class="notice wait-note" href="#utas" data-turbo="false"><?= icon('clock') ?><span><strong><?= $waiting ?> utas terkirim, menunggu persetujuan admin.</strong> Kamu akan melihat statusnya berubah di Utas kamu.</span></a>
     <?php endif ?>
     <?php $okCount = count(array_filter($posts, static fn (array $p): bool => $p['status'] === 'approved')); if ($okCount): ?>
-    <a class="notice ok" href="/views"><?= icon('check') ?><span><strong><?= $okCount ?> utas disetujui.</strong> Biarkan tetap tayang dan pantau views-nya di menu Views. Fee masuk setelah masa tahan.</span></a>
+    <a class="notice ok" href="/views"><?= icon('check') ?><span><strong><?= $okCount ?> utas disetujui.</strong> Biarkan tetap tayang. Fee dari views-nya diproses lalu masuk saldo.</span></a>
     <?php endif ?>
     <?php if ($state === 'open' && !$linked): ?>
     <?php if (!empty($errors['url'])): ?><div class="notice bad" role="alert"><?= icon('alert') ?><span><?= e($errors['url']) ?></span></div><?php endif ?>
     <p class="hint">Pasang link pribadimu di profil Threads dulu. Utas yang diposting sebelum link terdeteksi akan ditolak.</p>
     <a class="btn primary gap" href="/akun-threads?campaign=<?= $id ?>#link">Pasang link</a>
     <?php elseif ($state === 'open'): ?>
-    <form method="post" action="/campaign/<?= $id ?>/utas" data-once="Memeriksa utas...">
+    <?php if (!empty($errors['url'])): ?><p class="error" role="alert"><?= e($errors['url']) ?></p><?php endif ?>
+    <form class="bare submit-row" method="post" action="/campaign/<?= $id ?>/utas" data-once="Memeriksa...">
       <?= csrf_field() ?>
-      <?php (function () use ($errors, $old) { $key = 'url'; $label = 'Link utas'; $type = 'text'; $value = $old['url']; $error = $errors['url'] ?? null; $hint = 'Salin dari titik tiga, tombol bagikan, atau alamat browser.'; $attrs = App\Services\Threads\PostLink::FIELD; require ROOT . '/app/Views/partials/field.php'; })() ?>
-      <button class="btn primary block" type="submit">Kirim utas</button>
+      <input name="url" value="<?= e($old['url'] ?? '') ?>" aria-label="Link utas" required <?= App\Services\Threads\PostLink::FIELD ?>>
+      <button class="btn primary" type="submit" aria-label="Kirim utas"><?= icon('send') ?></button>
     </form>
+    <p class="hint">Salin link dari titik tiga atau tombol bagikan di Threads.</p>
     <?php else: ?><p class="hint">Campaign sedang tidak menerima utas.</p><?php endif ?>
     <?php if (!$posts): ?>
     <form class="gap" method="post" action="/campaign/<?= $id ?>/batal" data-confirm="Keluar dari campaign ini?"><?= csrf_field() ?><button class="btn outline small" type="submit">Keluar dari campaign</button></form>

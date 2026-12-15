@@ -5,7 +5,7 @@ $unread = $active === 'notice' ? 0 : App\Models\Announcement::unread($user);
 $campaignHref = ($focus = App\Models\Campaign::focus()) ? "/campaign/$focus" : '/campaign';
 $menu = [
     'Kerja' => [['dashboard', '/dashboard', 'grid', 'Beranda'], ['campaign', $campaignHref, 'campaign', 'Campaign'], ['posts', '/utas', 'file', 'Utas'], ['views', '/views', 'upload', 'Update views'], ['insight', '/insight', 'activity', 'Insight']],
-    'Akun' => [['account', '/akun-threads', 'threads', 'Akun Threads'], ['balance', '/saldo', 'wallet', 'Saldo'], ['profile', '/profil', 'user', 'Profil dan keamanan']],
+    'Akun' => [['account', '/akun-threads', 'threads', 'Akun Threads'], ['balance', '/saldo', 'wallet', 'Saldo'], ['history', '/riwayat', 'history', 'Riwayat'], ['profile', '/profil', 'user', 'Profil dan keamanan']],
     'Bantuan' => [['chat', '/chat', 'chat', 'Live chat'], ['tutorial', '/tutorial', 'layers', 'Tutorial'], ['guide', '/panduan', 'book', 'Panduan'], ['notice', '/pengumuman', 'bell', 'Pengumuman']],
 ];
 $dock = [['dashboard', '/dashboard', 'grid', 'Beranda'], ['campaign', $campaignHref, 'campaign', 'Campaign'], ['posts', '/utas', 'file', 'Utas'], ['balance', '/saldo', 'wallet', 'Saldo']];

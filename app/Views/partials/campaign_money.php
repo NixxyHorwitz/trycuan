@@ -11,25 +11,24 @@ $minimum = Setting::int('min_withdrawal');
 $claim = !empty($campaign['early_claim']) ? EarlyClaim::check($part, $campaign) : null;
 $stages = [
     ['Terhitung', $flow['estimate'], 'Dari views utas yang disetujui'],
-    ['Masa tahan', $flow['holding'], $flow['days'] . ' hari, views dan klik diperiksa'],
-    ['Diperiksa admin', $flow['review'], 'Lolos masa tahan'],
-    ['Masuk saldo', $flow['credited'], 'Sudah aman'],
+    ['Sedang diproses', $flow['holding'] + $flow['review'], 'Sedang diperiksa sebelum masuk saldo'],
+    ['Masuk saldo', $flow['credited'], 'Sudah aman, bisa ditarik'],
 ];
 ?>
 <section class="card money-card" id="penghasilan">
   <div class="money-head">
-    <div><h2>Penghasilan di campaign ini</h2><p class="hint"><?= angka($flow['views']) ?> views<?= $flow['next'] ? ' · bagian berikutnya lewat masa tahan ' . e(date('d/m H:i', $flow['next'])) . ' WIB' : '' ?></p></div>
-    <a class="more" href="/saldo">Riwayat<?= icon('chevron') ?></a>
+    <div><h2>Penghasilan di campaign ini</h2><p class="hint"><?= angka($flow['views']) ?> views</p></div>
+    <a class="more" href="/riwayat?tab=mutasi">Riwayat<?= icon('chevron') ?></a>
   </div>
   <ol class="money-steps">
     <?php foreach ($stages as $i => [$label, $amount, $text]): ?>
-    <li class="<?= $i === 3 ? 'done' : '' ?>"><span><?= e($label) ?></span><b><?= e(rupiah($amount)) ?></b><small><?= e($text) ?></small></li>
+    <li class="<?= $i === 2 ? 'done' : ($i === 1 && $amount > 0 ? 'busy' : '') ?>"><span><?= e($label) ?></span><b><?= e(rupiah($amount)) ?></b><small><?= e($text) ?></small></li>
     <?php endforeach ?>
   </ol>
   <div class="money-acts">
     <?php if ($claim): ?>
     <div class="money-act<?= $claim['amount'] ? ' hot' : '' ?>">
-      <div><span>Klaim awal</span><b><?= e(rupiah($claim['amount'])) ?></b><small><?= $claim['amount'] ? 'Cair ke saldo tanpa menunggu masa tahan' : e($claim['reason']) ?></small></div>
+      <div><span>Klaim awal</span><b><?= e(rupiah($claim['amount'])) ?></b><small><?= $claim['amount'] ? 'Cair ke saldo tanpa menunggu proses' : e($claim['reason']) ?></small></div>
       <?php if ($claim['amount']): ?>
       <form class="bare" method="post" action="/saldo/klaim" data-once="Memproses..." data-confirm="Klaim <?= e(rupiah($claim['amount'])) ?> ke saldo? Fee ini ditarik kembali bila utasnya dihapus atau ditolak sebelum diperiksa admin.">
         <?= csrf_field() ?>

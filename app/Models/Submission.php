@@ -48,7 +48,8 @@ final class Submission
         $st->execute($args);
         $total = (int) $st->fetchColumn();
         $offset = ($page - 1) * self::PAGE;
-        $st = Database::pdo()->prepare("SELECT s.*, c.id AS campaign_id, c.title, c.status AS campaign_status, c.starts_at, c.ends_at,
+        $st = Database::pdo()->prepare("SELECT s.*, c.id AS campaign_id, c.title, c.status AS campaign_status, c.starts_at, c.ends_at, p.rate_snapshot,
+            (SELECT MIN(v.views) FROM view_snapshots v WHERE v.submission_id = s.id AND v.checked_at >= NOW() - INTERVAL 1 DAY) AS views_day,
             EXISTS(SELECT 1 FROM view_reports r WHERE r.submission_id = s.id AND r.status = 'pending') AS reported $where ORDER BY s.posted_at DESC, s.id DESC LIMIT " . self::PAGE . " OFFSET $offset");
         $st->execute($args);
         return [$st->fetchAll(), $total];

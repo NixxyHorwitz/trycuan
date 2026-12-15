@@ -42,6 +42,7 @@ $dest = static function (array $row, string $extra = '') use ($providerName): vo
     echo '<div><strong>' . e($providerName($row['provider'])) . '</strong><span>' . e($row['account_name']) . ' · ' . e(PayoutMethod::masked($row)) . '</span></div></div>';
 };
 $info = array_values(array_filter(array_map('trim', explode("\n", Setting::str('withdraw_info')))));
+$processing = (int) ($flow['holding'] + $flow['review']);
 $claimNow = array_sum(array_map(static fn (array $c): int => $c['claim']['amount'], $claims));
 $claimable = array_values(array_filter($claims, static fn (array $c): bool => $c['claim']['amount'] > 0));
 // Lembar yang dibuka otomatis setelah form gagal, supaya pesan errornya langsung terlihat.
@@ -62,17 +63,20 @@ $autoOpen = $methodErrors ? 'payout' : (!empty($errors['amount']) ? 'withdraw' :
     <?php else: ?>
     <p class="wallet-note ok"><?= icon('check') ?>Siap ditarik</p>
     <?php endif ?>
+    <?php if ($processing > 0): ?>
+    <button class="wallet-pending" type="button" data-open="processing"><span class="dot"></span><span><b><?= e(rupiah($processing)) ?></b> sedang diproses</span><small>Masuk saldo setelah diperiksa</small></button>
+    <?php endif ?>
   </div>
   <nav class="wallet-actions" aria-label="Aksi saldo">
     <button type="button" data-open="withdraw"<?= $canWithdraw ? ' class="wa-go"' : '' ?>><span><?= icon('up') ?></span>Tarik</button>
-    <button type="button" data-open="claim"><span><?= icon('coins') ?><?php if ($claimNow): ?><b><?= count($claimable) ?></b><?php endif ?></span>Klaim</button>
+    <button type="button" data-open="claim"<?= $claimNow ? ' class="wa-go wa-claim"' : '' ?>><span><?= icon('coins') ?><?php if ($claimNow): ?><b><?= count($claimable) ?></b><?php endif ?></span>Klaim</button>
     <button type="button" data-open="payout"><span><?= icon('bank') ?><?php if (!$method): ?><b>!</b><?php endif ?></span>Rekening</button>
-    <a href="#riwayat" data-turbo="false"><span><?= icon('history') ?></span>Riwayat</a>
+    <a href="/riwayat"><span><?= icon('history') ?></span>Riwayat</a>
   </nav>
   <dl class="wallet-facts">
+    <div><dt>Total saldo</dt><dd><?= e(rupiah(max(0, $balance) + $processing)) ?></dd></div>
     <div><dt>Total fee</dt><dd><?= e(rupiah($earned)) ?></dd></div>
     <div><dt>Dicairkan</dt><dd><?= e(rupiah($paid)) ?></dd></div>
-    <div><dt>Diproses</dt><dd><?= e(rupiah($flow['holding'] + $flow['review'])) ?></dd></div>
   </dl>
 </section>
 
@@ -88,7 +92,7 @@ $autoOpen = $methodErrors ? 'payout' : (!empty($errors['amount']) ? 'withdraw' :
   <p class="hint">Ke <?= e($providerName($pending['provider'])) ?> · <?= e($pending['account_name']) ?><?= $late ? '. Belum masuk? Hubungi bantuan lewat Live chat.' : '' ?></p>
 </section>
 <?php elseif ($claimNow): ?>
-<button class="wallet-alert claim" type="button" data-open="claim"><span class="tile amber"><?= icon('coins') ?></span><span class="txt"><strong><?= e(rupiah($claimNow)) ?> bisa diklaim sekarang</strong><small>Cairkan fee ke saldo tanpa menunggu masa tahan</small></span><span class="btn small primary">Klaim</span></button>
+<button class="wallet-alert claim" type="button" data-open="claim"><span class="tile amber"><?= icon('coins') ?></span><span class="txt"><strong><?= e(rupiah($claimNow)) ?> bisa diklaim sekarang</strong><small>Cairkan fee ke saldo tanpa menunggu proses</small></span><span class="btn small primary">Klaim</span></button>
 <?php elseif (!$method): ?>
 <button class="wallet-alert" type="button" data-open="payout"><span class="tile blue"><?= icon('bank') ?></span><span class="txt"><strong>Atur rekening pencairan</strong><small>Pilih e-wallet atau bank tujuan sekali saja</small></span><span class="btn small outline">Atur</span></button>
 <?php endif ?>
@@ -98,35 +102,22 @@ $autoOpen = $methodErrors ? 'payout' : (!empty($errors['amount']) ? 'withdraw' :
 
 
 <div class="work gap">
-  <div class="stack">
-  <section class="card flush" id="riwayat" data-filter-group>
-    <div class="card-head"><div class="head"><span class="tile violet"><?= icon('history') ?></span><div><h2>Riwayat</h2><p>Fee masuk, klaim, dan penarikan</p></div></div></div>
-    <?php if (!$entries): ?><div class="p-5"><p class="hint">Belum ada mutasi. Fee masuk ke sini setelah masa tahan dan pemeriksaan admin, atau lewat klaim awal.</p></div><?php else: ?>
-    <div class="chips px-4! pt-3 sm:px-5!"><?php foreach (['' => 'Semua', 'fee' => 'Fee', 'claim' => 'Klaim awal', 'withdrawal' => 'Penarikan', 'refund' => 'Dikembalikan', 'adjust' => 'Penyesuaian'] as $key => $label): ?><button class="chip" type="button" data-filter="<?= $key ?>" aria-pressed="<?= $key === '' ? 'true' : 'false' ?>"><?= $label ?></button><?php endforeach ?></div>
-    <p class="hint px-5" data-none hidden>Tidak ada mutasi jenis ini.</p>
+  <section class="card flush">
+    <div class="card-head"><div class="head"><span class="tile violet"><?= icon('history') ?></span><div><h2>Penarikan terakhir</h2><p>Rincian lengkap dan bukti transfer ada di Riwayat</p></div></div><a class="more" href="/riwayat">Riwayat<?= icon('chevron') ?></a></div>
+    <?php if (!$recent): ?><p class="hint px-5 pb-5">Belum ada penarikan.</p><?php else: ?>
     <ul class="rows">
-      <?php foreach ($entries as $row): $wd = $row['withdrawal_status']; $in = $row['amount'] > 0; ?>
-      <li data-item="<?= e($row['type'] === 'clawback' ? 'clawback claim' : $row['type']) ?>"><div>
-        <span class="ico <?= $in ? 'in' : 'out' ?>"><?= icon($in ? 'in' : 'up') ?></span>
-        <span class="txt"><strong><?= e(App\Models\Ledger::TYPES[$row['type']] ?? $row['type']) ?></strong><span><?= e(date('d/m/Y H:i', strtotime($row['created_at']))) ?><?= $row['title'] ? ' · ' . e($row['title']) : '' ?><?= $row['type'] === 'refund' && $row['reason'] ? ' · ' . e($row['reason']) : '' ?><?= $row['note'] ? ' · ' . e($row['note']) : '' ?></span></span>
-        <span class="ledger-end">
-          <strong class="<?= $in ? 'ok' : '' ?>"><?= $in ? '+' : '-' ?><?= e(rupiah(abs((int) $row['amount']))) ?></strong>
-          <?php if ($row['type'] === 'withdrawal'): ?><span class="pill<?= ['paid' => ' good', 'rejected' => ''][$wd] ?? ' warn' ?>"><?= ['pending' => 'Diproses', 'paid' => 'Dibayar', 'rejected' => 'Ditolak'][$wd] ?></span><?php endif ?>
-          <?php if ($row['type'] === 'withdrawal' && $row['proof_file']): ?><a class="more" href="/penarikan/<?= (int) $row['withdrawal_id'] ?>/bukti" target="_blank" rel="noopener">Bukti</a><?php endif ?>
-        </span>
-      </div></li>
+      <?php foreach ($recent as $w): $s = $w['status']; ?>
+      <li><a href="/riwayat"><span class="ico <?= $s === 'paid' ? 'in' : 'out' ?>"><?= icon($s === 'paid' ? 'check' : ($s === 'rejected' ? 'close' : 'clock')) ?></span><span class="txt"><strong><?= e(rupiah((int) $w['amount'])) ?></strong><span><?= e(date('d/m/Y H:i', strtotime($w['created_at']))) ?> · <?= e($providerName($w['provider'])) ?></span></span><span class="pill <?= ['paid' => 'good', 'pending' => 'warn', 'rejected' => 'bad'][$s] ?>"><?= ['paid' => 'Berhasil', 'pending' => 'Diproses', 'rejected' => 'Ditolak'][$s] ?></span></a></li>
       <?php endforeach ?>
     </ul>
     <?php endif ?>
   </section>
-  <?php $compact = true; require ROOT . '/app/Views/partials/fee_flow.php' ?>
-  </div>
   <aside class="stack">
     <section class="card wd-help">
       <h2>Cara tarik saldo</h2>
       <ol>
         <li class="<?= $method ? 'ok' : '' ?>"><i><?= $method ? icon('check') : 1 ?></i><span><strong>Atur rekening</strong>E-wallet atau bank, cukup sekali.</span></li>
-        <li class="<?= $balance >= $minimum ? 'ok' : '' ?>"><i><?= $balance >= $minimum ? icon('check') : 2 ?></i><span><strong>Saldo minimal <?= e(rupiah($minimum)) ?></strong>Fee masuk otomatis, atau pakai tombol Klaim.</span></li>
+        <li class="<?= $balance >= $minimum ? 'ok' : '' ?>"><i><?= $balance >= $minimum ? icon('check') : 2 ?></i><span><strong>Saldo minimal <?= e(rupiah($minimum)) ?></strong>Fee yang diproses masuk otomatis, atau pakai tombol Klaim.</span></li>
         <li><i>3</i><span><strong>Tekan Tarik</strong>Admin mentransfer, biasanya <?= e($eta) ?>.</span></li>
       </ol>
       <button class="btn primary block" type="button" data-open="<?= $method ? 'withdraw' : 'payout' ?>"><?= icon($method ? 'up' : 'bank') ?><?= $method ? 'Tarik saldo' : 'Atur rekening' ?></button>
@@ -172,7 +163,7 @@ $autoOpen = $methodErrors ? 'payout' : (!empty($errors['amount']) ? 'withdraw' :
   <?php if (!$claims): ?>
     <div class="sheet-state"><?= icon('coins') ?><strong>Belum ada fee yang bisa diklaim</strong><p>Klaim awal tersedia di campaign yang mengaktifkannya. Fee biasa tetap masuk otomatis setelah masa tahan.</p><a class="btn outline" href="/campaign">Lihat campaign<?= icon('arrow') ?></a></div>
   <?php else: ?>
-    <p class="hint">Cairkan fee yang sudah terhitung ke saldo sekarang, tanpa menunggu masa tahan.</p>
+    <p class="hint">Cairkan fee yang sudah terhitung ke saldo sekarang, tanpa menunggu proses.</p>
     <?php if (count($claimable) > 1): ?>
     <form class="claim-all" method="post" action="/saldo/klaim-semua" data-once="Memproses..." data-confirm="Klaim <?= e(rupiah($claimNow)) ?> dari <?= count($claimable) ?> campaign ke saldo? Fee ditarik kembali bila utasnya dihapus atau ditolak sebelum diperiksa admin.">
       <?= csrf_field() ?><input type="hidden" name="total" value="<?= $claimNow ?>">
@@ -231,4 +222,18 @@ $autoOpen = $methodErrors ? 'payout' : (!empty($errors['amount']) ? 'withdraw' :
       <button class="btn primary block" type="submit"><?= $method ? 'Kirim ke admin' : 'Simpan rekening' ?></button>
     </form>
   </details>
+</dialog>
+
+<?php /* ---------- Lembar: saldo diproses ---------- */ ?>
+<dialog class="modal sheet" id="processing" aria-label="Saldo diproses">
+  <div class="sheet-title"><h2>Saldo diproses</h2><button class="icon-btn" type="button" data-close aria-label="Tutup"><?= icon('close') ?></button></div>
+  <p class="proc-amount"><?= e(rupiah($processing)) ?></p>
+  <ol class="proc-flow">
+    <li class="ok"><i><?= icon('send') ?></i><span><strong>Utas dikirim dan disetujui</strong>Admin memeriksa utas sesuai brief.</span></li>
+    <li class="ok"><i><?= icon('eye') ?></i><span><strong>Views naik, fee dihitung</strong>Setiap 1.000 views menambah fee.</span></li>
+    <li class="now"><i><?= icon('clock') ?></i><span><strong>Sedang diproses</strong>Fee diperiksa supaya adil. Kamu di tahap ini.</span></li>
+    <li><i><?= icon('wallet') ?></i><span><strong>Masuk saldo</strong>Otomatis, lalu bisa langsung ditarik.</span></li>
+  </ol>
+  <p class="hint">Fee yang diproses sudah tercatat dan tidak hilang.<?= $claimNow ? ' Mau lebih cepat? Sebagian bisa diklaim sekarang.' : '' ?></p>
+  <?php if ($claimNow): ?><button class="btn primary block mt-3" type="button" data-close data-open="claim"><?= icon('coins') ?>Klaim <?= e(rupiah($claimNow)) ?> sekarang</button><?php endif ?>
 </dialog>

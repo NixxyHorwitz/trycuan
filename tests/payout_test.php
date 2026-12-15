@@ -278,6 +278,9 @@ try {
     $check('User lain tidak bisa membuka bukti', $wb->get("/penarikan/$w2/bukti")->status === 404);
     $check('Yang sudah dibayar tidak bisa ditolak', $wc->post("/admin/penarikan/$w2", ['keputusan' => 'tolak', 'alasan' => 'abc'], '/admin/campaign/baru')->status === 422 && Withdrawal::find($w2)['status'] === 'paid');
     $check('Saldo tetap setelah dibayar', Ledger::balance($ids['a']) === 90000);
+    $check('Riwayat penarikan lengkap dengan status dan bukti', $wa->get('/riwayat')->status === 200 && str_contains($wa->body, 'Berhasil') && str_contains($wa->body, "/penarikan/$w2/bukti") && str_contains($wa->body, 'Diajukan'));
+    $check('Riwayat mutasi saldo', $wa->get('/riwayat?tab=mutasi')->status === 200 && str_contains($wa->body, 'Penarikan'));
+    $check('Saldo tidak lagi memuat daftar mutasi, ada tautan Riwayat', !str_contains($wa->get('/saldo')->body, 'data-filter="refund"') && str_contains($wa->body, 'href="/riwayat"'));
     $check('Halaman pencairan fee', $wc->get('/admin/fee')->status === 200);
     $check('Ledger selalu sama dengan jumlah mutasi', (int) $db->query("SELECT SUM(amount) FROM ledger WHERE user_id = {$ids['a']}")->fetchColumn() === 150000 - 60000);
 } finally {

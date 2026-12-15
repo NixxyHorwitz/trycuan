@@ -25,6 +25,7 @@ $rid = (int) $real['id'];
   <?php if (!$realPosts): ?><p class="hint p-5">Belum ada utas tiruan untuk akun ini.</p><?php endif ?>
   <?php $posts = $realPosts; $owner = $real['username']; $linkAt = $real['link_at']; require ROOT . '/app/Views/admin/demo_posts.php' ?>
 </section>
+<div class="two">
 <form class="card" method="post" action="/admin/threads-demo/asli/<?= $rid ?>" data-once="Membuat...">
   <?= csrf_field() ?><input type="hidden" name="tindakan" value="utas">
   <div class="head mb-1"><span class="tile amber"><?= icon('plus') ?></span><div><h2>Utas tiruan baru</h2><p class="hint">Link-nya dikirim dari akun freelancer ini seperti utas biasa</p></div></div>
@@ -37,3 +38,15 @@ $rid = (int) $real['id'];
   ?></div>
   <button class="btn primary" type="submit">Buat utas tiruan</button>
 </form>
+<form class="card" method="post" action="/admin/threads-demo/asli/<?= $rid ?>" data-once="Mengirim...">
+  <?= csrf_field() ?><input type="hidden" name="tindakan" value="klik">
+  <div class="head mb-1"><span class="tile violet"><?= icon('click') ?></span><div><h2>Kirim klik tiruan</h2><p class="hint">Masuk ke link bio akun ini, terlihat di Insight</p></div></div>
+  <?php
+  $field('jumlah', 'Jumlah klik', 'text', ['attrs' => 'data-money data-plain inputmode="numeric"', 'value' => '50']);
+  $field('valid', 'Lolos filter (%)', 'text', ['attrs' => 'inputmode="numeric" maxlength="3"', 'value' => '85']);
+  $field('jam', 'Disebar dalam (jam)', 'text', ['attrs' => 'inputmode="numeric" maxlength="3"', 'value' => '6']);
+  ?>
+  <button class="btn primary" type="submit"<?= $realCampaign ? '' : ' disabled' ?>>Kirim klik</button>
+  <?php if (!$realCampaign): ?><p class="hint">Aktif setelah akun ini ikut campaign yang berjalan.</p><?php endif ?>
+</form>
+</div>

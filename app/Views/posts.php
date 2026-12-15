@@ -14,21 +14,19 @@ $tabs = ['' => ['Semua', $stats['total']], 'pending' => ['Menunggu', $stats['pen
 </div>
 <div class="posts-layout gap">
   <aside class="posts-side">
-    <section class="card flush" id="kirim">
-      <div class="card-head"><div class="head"><span class="tile"><?= icon('send') ?></span><div><h2>Kirim utas</h2><p><?= $current ? e($current['title']) : 'Belum ikut campaign' ?></p></div></div></div>
-      <div class="p-4 sm:p-5">
-      <?php if (!$current): ?><p class="hint mb-3">Ikut campaign dulu, lalu posting sesuai brief.</p><a class="btn primary" href="/campaign">Lihat campaign</a>
+    <section class="card submit-mini" id="kirim">
+      <div class="submit-mini-head"><span class="tile"><?= icon('send') ?></span><div class="min-w-0"><strong>Kirim utas</strong><small><?= $current ? e($current['title']) : 'Belum ikut campaign' ?></small></div></div>
+      <?php if (!$current): ?><a class="btn primary small" href="/campaign">Lihat campaign</a>
       <?php elseif (!$open): ?><p class="hint">Campaign ini sedang tidak menerima utas.</p>
-      <?php elseif (!$linked): ?><p class="hint mb-3">Pasang link pribadimu di bio Threads dulu. Utas yang diposting sebelum link terdeteksi akan ditolak.</p><a class="btn primary" href="/akun-threads#link">Pasang link</a>
+      <?php elseif (!$linked): ?><p class="hint">Pasang link di bio Threads dulu.</p><a class="btn primary small" href="/akun-threads#link">Pasang link</a>
       <?php else: ?>
-        <?php if ($form): ?><div class="notice bad" role="alert"><?= icon('alert') ?><span><?= e($form['error']) ?></span></div><?php endif ?>
-        <form method="post" action="/campaign/<?= (int) $current['id'] ?>/utas" data-once="Memeriksa utas...">
+        <?php if ($form): ?><p class="error" role="alert"><?= e($form['error']) ?></p><?php endif ?>
+        <form class="bare submit-row" method="post" action="/campaign/<?= (int) $current['id'] ?>/utas" data-once="Memeriksa...">
           <?= csrf_field() ?><input type="hidden" name="kembali" value="utas">
-          <?php (function () use ($form) { $key = 'url'; $label = 'Link utas'; $type = 'text'; $value = $form['url'] ?? ''; $error = null; $hint = 'Salin dari titik tiga, tombol bagikan, atau alamat browser.'; $attrs = App\Services\Threads\PostLink::FIELD; require ROOT . '/app/Views/partials/field.php'; })() ?>
-          <button class="btn primary block" type="submit"><?= icon('send') ?><span>Kirim utas</span></button>
+          <input name="url" value="<?= e($form['url'] ?? '') ?>" aria-label="Link utas" required <?= App\Services\Threads\PostLink::FIELD ?>>
+          <button class="btn primary" type="submit" aria-label="Kirim utas"><?= icon('send') ?></button>
         </form>
       <?php endif ?>
-      </div>
     </section>
     <a class="doc-banner" href="/views"><span class="tile amber"><?= icon('upload') ?></span><span><strong>Update views</strong><small><?= $stats['blank'] ? angka($stats['blank']) . ' utas belum ada views. Kirim screenshot insight.' : 'Kirim screenshot insight terbaru' ?></small></span><?= icon('chevron') ?></a>
   </aside>
@@ -41,20 +39,48 @@ $tabs = ['' => ['Semua', $stats['total']], 'pending' => ['Menunggu', $stats['pen
     <div class="chips"><?php foreach ($tabs as $key => [$label, $n]): ?><a class="chip" href="<?= e($link(['status' => $key])) ?>" data-turbo-action="replace"<?= $status === $key ? ' aria-current="true"' : '' ?>><?= $label ?> <b><?= angka($n) ?></b></a><?php endforeach ?></div>
     <?php if (!$stats['total']): ?><section class="empty"><?= icon('file') ?><h2>Belum ada utas</h2><p>Utas yang kamu kirim akan muncul di sini, lengkap dengan statusnya.</p></section>
     <?php elseif (!$posts): ?><section class="empty"><?= icon('search') ?><p>Tidak ada utas yang cocok.</p></section><?php endif ?>
-    <div class="post-list">
+    <div class="post-list" data-post-list data-csrf="<?= e(App\Core\Csrf::token()) ?>">
     <?php foreach ($posts as $p):
-        $counted = $p['status'] === 'approved' && $p['missing_at'] === null;
-        $steps = [['Terkirim', true], [$p['status'] === 'rejected' ? 'Ditolak' : 'Disetujui', $p['status'] === 'approved'], ['Views tercatat', $p['views'] !== null], ['Masuk hitungan', $counted && $p['views'] !== null]];
-        $report = ViewReports::open(['status' => $p['campaign_status'], 'starts_at' => $p['starts_at'], 'ends_at' => $p['ends_at']]) && $p['status'] !== 'rejected';
+        $st = $p['status'];
+        $views = $p['views'] === null ? null : (int) $p['views'];
+        $counted = $st === 'approved' && $p['missing_at'] === null && $views !== null;
+        // Urutan: terkirim, ditinjau admin, views terbaca, dihitung ke fee.
+        $steps = [
+            ['Terkirim', 'done'],
+            [$st === 'pending' ? 'Ditinjau admin' : ($st === 'rejected' ? 'Ditolak' : 'Disetujui'), $st === 'pending' ? 'now' : ($st === 'rejected' ? 'fail' : 'done')],
+            ['Views terbaca', $st !== 'approved' ? '' : ($views !== null ? 'done' : 'now')],
+            ['Dihitung ke fee', $counted ? 'done' : ''],
+        ];
+        $day = $views !== null && $p['views_day'] !== null ? max(0, $views - (int) $p['views_day']) : null;
+        $fee = $views !== null ? (int) floor($views / 1000 * (int) $p['rate_snapshot']) : 0;
+        $rate = $views && $p['likes'] !== null ? $p['likes'] / $views * 100 : null;
+        $refreshable = $st !== 'rejected' && App\Services\ViewRefresher::allowed(['status' => $p['campaign_status'], 'ends_at' => $p['ends_at']]);
+        $report = ViewReports::open(['status' => $p['campaign_status'], 'starts_at' => $p['starts_at'], 'ends_at' => $p['ends_at']]) && $st !== 'rejected';
+        $ago = $p['last_checked_at'] ? max(0, time() - strtotime($p['last_checked_at'])) : null;
     ?>
-    <article class="card post">
-      <div class="row"><a class="hint" href="/campaign/<?= (int) $p['campaign_id'] ?>"><?= e($p['title']) ?></a><span class="hint"><?= e(date('d/m/Y H:i', strtotime($p['posted_at']))) ?> WIB</span></div>
+    <article class="card post p2">
+      <header class="p2-head">
+        <a class="p2-camp" href="/campaign/<?= (int) $p['campaign_id'] ?>"><?= e($p['title']) ?></a>
+        <span class="tag<?= ['approved' => ' good', 'rejected' => ' fail'][$st] ?? ' wait' ?>"><?= ['pending' => 'Menunggu review', 'approved' => 'Disetujui', 'rejected' => 'Ditolak'][$st] ?></span>
+      </header>
       <p class="post-text"><?= e($p['excerpt'] !== '' ? $p['excerpt'] : 'Utas tanpa teks') ?></p>
-      <ol class="track"><?php foreach ($steps as [$name, $done]): ?><li class="<?= $name === 'Ditolak' ? 'fail' : ($done ? 'done' : '') ?>"><span><?= icon($name === 'Ditolak' ? 'close' : 'check') ?></span><?= $name ?></li><?php endforeach ?></ol>
+      <dl class="p2-stats">
+        <div class="main"><dt><?= icon('eye') ?>Views</dt><dd><?= $views === null ? '-' : angka($views) ?><?php if ($day): ?><small class="up">+<?= angka($day) ?> 24 jam</small><?php endif ?></dd></div>
+        <div><dt><?= icon('star') ?>Suka</dt><dd><?= $p['likes'] === null ? '-' : angka((int) $p['likes']) ?><?php if ($rate !== null): ?><small><?= number_format($rate, 1, ',', '.') ?>%</small><?php endif ?></dd></div>
+        <div><dt><?= icon('coins') ?>Estimasi fee</dt><dd><?= $st === 'rejected' ? '-' : e(rupiah($fee)) ?></dd></div>
+        <div><dt><?= icon('clock') ?>Dicek</dt><dd class="sm"><?= $ago === null ? 'Belum' : ($ago < 60 ? 'Baru saja' : ($ago < 3600 ? intdiv($ago, 60) . ' mnt lalu' : ($ago < 86400 ? intdiv($ago, 3600) . ' jam lalu' : e(date('d/m H:i', strtotime($p['last_checked_at'])))))) ?><?php if ($p['view_source'] === 'insight' && $views !== null): ?><small>Insight</small><?php endif ?></dd></div>
+      </dl>
+      <ol class="p2-steps"><?php foreach ($steps as $i => [$name, $state]): ?><li class="<?= $state ?>"><i><?= $state === 'fail' ? icon('close') : ($state === 'done' ? icon('check') : $i + 1) ?></i><span><?= e($name) ?></span></li><?php endforeach ?></ol>
       <?php if ($p['reject_reason']): ?><p class="error">Alasan: <?= e($p['reject_reason']) ?></p><?php endif ?>
-      <?php if ($p['missing_at']): ?><p class="error">Utas tidak ditemukan di Threads, jadi tidak dihitung.</p><?php endif ?>
-      <div class="row"><strong class="tabular-nums"><?= $p['views'] === null ? 'Views belum ada' : angka($p['views']) . ' views' ?><?php if ($p['view_source'] === 'insight' && $p['views'] !== null): ?> <span class="tag">Insight</span><?php endif ?></strong>
-        <div class="actions"><?php if ($p['reported']): ?><span class="tag wait">Setoran ditinjau</span><?php elseif ($report): ?><a class="btn outline small" href="/views#utas-<?= (int) $p['id'] ?>"><?= icon('upload') ?>Update views</a><?php endif ?><a class="btn ghost small" href="https://www.threads.com/@<?= e($account['username']) ?>/post/<?= e($p['post_code']) ?>" target="_blank" rel="noopener noreferrer"><?= icon('external') ?>Buka</a></div></div>
+      <?php if ($p['missing_at']): ?><p class="error">Utas tidak ditemukan di Threads, jadi tidak dihitung.</p><?php elseif ($p['last_error'] && $st !== 'rejected'): ?><p class="hint">Terakhir gagal dibaca: <?= e($p['last_error']) ?></p><?php endif ?>
+      <footer class="p2-foot">
+        <span class="hint">Diposting <?= e(date('d/m/Y H:i', strtotime($p['posted_at']))) ?></span>
+        <div class="actions">
+          <?php if ($refreshable): ?><button class="btn outline small" type="button" data-post-refresh="<?= (int) $p['id'] ?>"><?= icon('refresh') ?><span>Perbarui</span></button><?php endif ?>
+          <?php if ($p['reported']): ?><span class="tag wait">Setoran ditinjau</span><?php elseif ($report && $views === null): ?><a class="btn outline small" href="/views#utas-<?= (int) $p['id'] ?>"><?= icon('upload') ?>Setor views</a><?php endif ?>
+          <a class="btn ghost small" href="https://www.threads.com/@<?= e($account['username']) ?>/post/<?= e($p['post_code']) ?>" target="_blank" rel="noopener noreferrer"><?= icon('external') ?>Buka</a>
+        </div>
+      </footer>
     </article>
     <?php endforeach ?>
     </div>

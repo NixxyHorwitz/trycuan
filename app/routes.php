@@ -93,6 +93,7 @@ return static function (Router $r): void {
     $r->add('POST', '/akun-threads/link', [AccountController::class, 'checkLink'], 'auth');
     $r->add('POST', '/akun-threads/profil', [AccountController::class, 'refreshProfile'], 'auth');
     $r->add('GET', '/saldo', [BalanceController::class, 'index'], 'auth');
+    $r->add('GET', '/riwayat', [BalanceController::class, 'history'], 'auth');
     $r->add('GET', '/saldo/rekening', [BalanceController::class, 'index'], 'auth');
     $r->add('POST', '/saldo/rekening', [BalanceController::class, 'method'], 'auth');
     $r->add('POST', '/saldo/rekening/batal', [BalanceController::class, 'cancelChange'], 'auth');

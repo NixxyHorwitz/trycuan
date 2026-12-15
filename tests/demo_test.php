@@ -71,11 +71,12 @@ try {
     $url = "https://www.threads.com/@demo.tes$run/post/{$post['code']}";
     $check('Link utas tampil di admin', str_contains($admin->get("/admin/threads-demo?akun=$demoId")->body, $post['code']));
     $bad = $t->post("/campaign/$campaign/utas", ['url' => 'https://www.threads.com/@demo.tes/post/AAAAAAAB', 'kembali' => 'utas'], '/utas');
-    $check('Gagal dari halaman Utas kembali dengan pesan', $bad->status === 303 && str_contains($bad->headers, '/utas#kirim') && str_contains($t->get('/utas')->body, 'notice bad') && !str_contains($t->get('/utas')->body, 'notice bad'));
+    $check('Gagal dari halaman Utas kembali dengan pesan', $bad->status === 303 && str_contains($bad->headers, '/utas#kirim') && str_contains($t->get('/utas')->body, 'class="error" role="alert"') && !str_contains($t->get('/utas')->body, 'class="error" role="alert"'));
     sleep(5);
     $ok = $t->post("/campaign/$campaign/utas", ['url' => $url, 'kembali' => 'utas'], '/utas');
     $check('Tester mengirim utas dari halaman Utas', $ok->status === 303 && str_contains($ok->headers, 'Location: /utas') && str_contains($t->get('/utas')->body, $post['code']));
     $sub = $db->query("SELECT s.* FROM submissions s JOIN participations p ON p.id = s.participation_id WHERE p.campaign_id = $campaign")->fetch();
+    $check('Halaman Utas menampilkan statistik dan tombol Perbarui', str_contains($t->get('/utas')->body, 'p2-stats') && str_contains($t->body, 'data-post-refresh') && str_contains($t->body, 'Ditinjau admin'));
     $check('Views awal terbaca', $sub && (int) $sub['views'] === 1200 && (int) $sub['likes'] === 48);
 
     // Engagement diatur admin, lalu dibaca lewat refresh tester.
@@ -121,6 +122,7 @@ try {
     $read = $fake ? DemoSource::make()->post($fake['code']) : null;
     $check('Utas tiruan terbaca sebagai milik akun asli', $read && $read->ownerUsername === "asli.$run" && $read->ownerPk === $realPk && $read->views === 1200);
     $check('Akun demo tidak bisa dipakai lewat rute akun asli', $admin->post('/admin/threads-demo/asli/' . (int) $account['id'], ['tindakan' => 'utas', 'text' => 'abc def'], '/admin/threads-demo')->status === 404);
+    $check('Klik tiruan untuk akun asli butuh campaign berjalan', $admin->post("/admin/threads-demo/asli/$realId", ['tindakan' => 'klik', 'jumlah' => '5', 'valid' => '100', 'jam' => '1'], "/admin/threads-demo?asli=$realId")->status === 422);
     $check('Utas tiruan bisa dibuang', $admin->post('/admin/threads-demo/utas/' . (int) $fake['id'], ['tindakan' => 'buang'], "/admin/threads-demo?asli=$realId")->status === 303 && DemoThreads::realPosts($realId) === []);
 
     $f = new Client($base);

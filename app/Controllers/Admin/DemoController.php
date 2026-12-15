@@ -74,6 +74,17 @@ final class DemoController
     {
         $this->guard();
         $account = DemoThreads::realAccount($id) ?? throw new HttpException(404, 'Akun Threads tidak ditemukan.');
+        if (post('tindakan') === 'klik') {
+            try {
+                $n = DemoThreads::clicks(['account_id' => $id], $this->int('jumlah', 1, 2000), $this->int('valid', 0, 100), $this->int('jam', 1, 168));
+            } catch (VerificationException $error) {
+                $this->show(['asli' => $error->getMessage()], $_POST, null, $id);
+                return;
+            }
+            Audit::add($this->admin(), 'demo.real_clicks', 'account:' . $id, ['count' => $n, 'username' => $account['username']]);
+            Session::flash("$n klik tiruan dikirim ke link bio @{$account['username']}.");
+            redirect("/admin/threads-demo?asli=$id");
+        }
         if (post('tindakan') !== 'utas') throw new HttpException(400, 'Tindakan tidak dikenal.');
         try {
             $text = trim(str_replace("\r\n", "\n", post('text')));

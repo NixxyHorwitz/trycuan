@@ -2,7 +2,7 @@
 /** Variabel: $claims dari EarlyClaim::forUser, $errors['claim']. */
 ?>
 <section class="card flush claim-card" id="klaim">
-  <div class="card-head"><div class="head"><span class="tile"><?= icon('coins') ?></span><div><h2>Klaim awal</h2><p>Cairkan fee sekarang, tanpa menunggu masa tahan</p></div></div></div>
+  <div class="card-head"><div class="head"><span class="tile"><?= icon('coins') ?></span><div><h2>Klaim awal</h2><p>Cairkan fee sekarang, tanpa menunggu proses</p></div></div></div>
   <?php if (!empty($errors['claim'])): ?><div class="notice bad mx-4 sm:mx-5" role="alert" data-form-error><?= icon('alert') ?><span><?= e($errors['claim']) ?></span></div><?php endif ?>
   <ul class="claim-list">
     <?php foreach ($claims as $c): $r = $c['claim']; ?>

@@ -58,6 +58,30 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowLeft') exShow(exAt - 1);
 });
 
+// Halaman Utas: perbarui views satu utas langsung dari Threads, lalu muat ulang daftarnya.
+document.addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-post-refresh]');
+  if (!btn || btn.disabled) return;
+  const list = btn.closest('[data-post-list]');
+  btn.disabled = true;
+  btn.querySelector('.icon')?.classList.add('animate-spin');
+  const label = btn.querySelector('span');
+  if (label) label.textContent = 'Membaca...';
+  const say = { ok: 'Views diperbarui.', wait: 'Baru saja diperbarui. Coba lagi sebentar lagi.', closed: 'Utas ini sudah tidak bisa diperbarui.', missing: 'Utas tidak ditemukan di Threads.', failed: 'Gagal membaca Threads. Coba lagi nanti.' };
+  try {
+    const res = await fetch(`/utas/${btn.dataset.postRefresh}/segarkan`, { method: 'POST', headers: { 'X-CSRF-Token': list?.dataset.csrf || '', Accept: 'application/json' }, credentials: 'same-origin' });
+    const data = await res.json().catch(() => ({}));
+    const result = data.result || 'failed';
+    (result === 'ok' ? toast.success : toast.error)(say[result] || say.failed);
+    if (window.Turbo) window.Turbo.visit(location.href, { action: 'replace' }); else location.reload();
+  } catch {
+    toast.error('Koneksi terputus. Coba lagi.');
+    btn.disabled = false;
+    btn.querySelector('.icon')?.classList.remove('animate-spin');
+    if (label) label.textContent = 'Perbarui';
+  }
+});
+
 // Data manager: tombol hapus baru aktif setelah kata konfirmasi diketik persis.
 const dmSync = (input) => {
   const go = input.form?.querySelector('[data-dm-go]');

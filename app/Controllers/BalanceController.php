@@ -167,6 +167,22 @@ final class BalanceController
         ProofFile::send($row['proof_file']);
     }
 
+    /** Halaman Riwayat: penarikan lengkap dan semua mutasi saldo. */
+    public function history(): void
+    {
+        $id = (int) Auth::user()['id'];
+        $tab = query('tab') === 'mutasi' ? 'mutasi' : 'penarikan';
+        $withdrawals = Withdrawal::forUser($id);
+        View::render('history', [
+            'title' => 'Riwayat', 'active' => 'history', 'tab' => $tab,
+            'withdrawals' => $withdrawals,
+            'entries' => Ledger::forUser($id, 300),
+            'paid' => (int) self::sum("SELECT COALESCE(SUM(amount), 0) FROM withdrawals WHERE user_id = ? AND status = 'paid'", $id),
+            'requested' => (int) self::sum("SELECT COALESCE(SUM(amount), 0) FROM withdrawals WHERE user_id = ? AND status = 'pending'", $id),
+            'earned' => (int) self::sum("SELECT COALESCE(SUM(amount), 0) FROM ledger WHERE user_id = ? AND type IN ('fee', 'claim', 'clawback')", $id),
+        ], 'app');
+    }
+
     private static function sum(string $sql, int $userId): int
     {
         $st = \App\Core\Database::pdo()->prepare($sql);
@@ -185,6 +201,7 @@ final class BalanceController
             'change' => PayoutChange::pendingFor($id),
             'lastChange' => PayoutChange::lastFor($id),
             'pending' => Withdrawal::pendingFor($id),
+            'recent' => Withdrawal::forUser($id, 3),
             'entries' => Ledger::forUser($id),
             'flow' => \App\Services\FeeFlow::forUser($id),
             'earned' => (int) self::sum("SELECT COALESCE(SUM(amount), 0) FROM ledger WHERE user_id = ? AND type IN ('fee', 'claim', 'clawback')", $id),
