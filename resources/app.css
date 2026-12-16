@@ -2797,3 +2797,38 @@ select:not(.tomselected) { appearance: none; }
   .lp-card { padding: 12px; }
   .lp-card .row { flex-wrap: wrap; gap: 6px; }
 }
+
+/* Kelola penarikan (admin). */
+@layer components {
+  .wd-kpis { @apply mb-3; }
+  .wd-filter { @apply mb-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))_repeat(2,minmax(0,0.9fr))_minmax(0,1fr)]; }
+  .wd-filter .search { @apply sm:col-span-2 lg:col-span-1; }
+  .wd-filter select, .wd-filter input[type="date"] { @apply h-10 w-full; }
+  .wd-date { @apply grid gap-0.5 text-[11px] text-soft; }
+  .wd-date span { @apply lg:hidden; }
+  .wd-filter-act { @apply flex flex-wrap items-center gap-2 sm:col-span-2 lg:col-span-6; }
+  .wd-found { @apply mb-2; }
+  .wd-card { @apply flex flex-col gap-1; }
+  .wd-card-head { @apply flex items-center justify-between gap-2; }
+  .wd-card-head .tag.mono { text-decoration: none; }
+  .wd-dest-big { @apply flex items-center gap-3; }
+  .wd-dest-big > div { @apply grid; }
+  .wd-dest-big strong { @apply text-[16px]; }
+  .wd-dest-big span { @apply text-[13px] text-soft; }
+  .wd-log { @apply mt-2 grid gap-2 p-0; list-style: none; }
+  .wd-log li { @apply grid grid-cols-[auto_1fr] gap-2 text-[12.5px]; }
+  .wd-log b { @apply font-mono text-[11.5px] text-soft; }
+  .text-bad { color: var(--c-bad); }
+}
+@layer components {
+  .wd-manage { @apply grid gap-3; }
+  .wd-manage > details > summary { @apply cursor-pointer justify-self-start; list-style: none; }
+  .wd-manage > details > summary::-webkit-details-marker { display: none; }
+  .wd-manage > details > form { @apply mt-3 grid gap-3 rounded-xl border border-line p-3; }
+  .wd-edit-grid { @apply grid gap-3 sm:grid-cols-2; }
+  .wd-edit-grid .field { @apply grid gap-1 text-xs text-soft; }
+  .wd-edit-grid .wide { @apply sm:col-span-2; }
+  .wd-manage .btn { @apply justify-self-start; }
+  .wd-delete form .field { @apply grid gap-1 text-xs text-soft; }
+  .danger-text { color: var(--c-bad); }
+}

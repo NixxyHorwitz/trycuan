@@ -51,6 +51,10 @@ final class PayoutController
 
     public function withdrawals(?int $id = null): void
     {
+        if ($id !== null) {
+            $this->showDetail($id);
+            return;
+        }
         $this->showWithdrawals();
     }
 
@@ -69,14 +73,30 @@ final class PayoutController
                     WithdrawalService::reject($id, $admin, $reason);
                     Session::flash('Penarikan ditolak dan saldo dikembalikan.');
                     break;
+                case 'ubah':
+                    WithdrawalService::edit($id, [
+                        'amount' => (int) preg_replace('/\D/', '', post('nominal')), 'provider' => post('tujuan'), 'account_name' => post('pemilik'), 'account_no' => post('nomor'),
+                        'note' => trim((string) preg_replace('/[\s\p{C}]+/u', ' ', post('catatan'))), 'reason' => trim((string) preg_replace('/[\s\p{C}]+/u', ' ', post('alasan'))), 'processed_at' => post('diproses'),
+                    ], is_array($_FILES['bukti'] ?? null) ? $_FILES['bukti'] : [], post('hapus_bukti') === '1', $admin);
+                    Session::flash('Data penarikan diperbarui.');
+                    break;
+                case 'buka':
+                    WithdrawalService::reopen($id, $admin);
+                    Session::flash('Penarikan dibuka lagi dan kembali ke status Menunggu.');
+                    break;
+                case 'hapus':
+                    $row = WithdrawalService::delete($id, post('kembalikan') === '1', self::reason(), $admin);
+                    Session::flash('Penarikan ' . $row['trx_id'] . ' dihapus' . (post('kembalikan') === '1' || $row['status'] === 'pending' ? ' dan nominalnya kembali ke saldo.' : '. Saldo tidak berubah.'));
+                    redirect('/admin/penarikan?status=semua');
                 default:
                     throw new HttpException(400, 'Keputusan tidak dikenal.');
             }
         } catch (PayoutException $error) {
-            $this->showWithdrawals([$id => $error->getMessage()]);
+            if (post('kembali') === 'detail') $this->showDetail($id, [$id => $error->getMessage()]);
+            else $this->showWithdrawals([$id => $error->getMessage()]);
             return;
         }
-        redirect('/admin/penarikan');
+        redirect(post('kembali') === 'detail' ? "/admin/penarikan/$id" : '/admin/penarikan');
     }
 
     /** Catat transfer di luar alur pengajuan: transfer manual (memotong saldo) atau data uji (server uji saja). */
@@ -105,12 +125,15 @@ final class PayoutController
     }
 
     /** Nomor rekening tetap disamarkan di berkas ekspor. */
+    /** Ekspor CSV mengikuti saringan yang sedang dipakai. Nomor rekening tetap disamarkan. */
     public function export(): void
     {
-        $rows = Withdrawal::forAdmin('', 5000);
-        Audit::add((int) Auth::user()['id'], 'withdrawal.exported', 'withdrawals', ['rows' => count($rows)]);
-        Csv::send('penarikan', ['ID', 'Nama', 'Threads', 'Nominal', 'Tujuan', 'Nomor', 'Pemilik', 'Status', 'Diajukan', 'Diproses', 'Alasan'], array_map(static fn (array $w): array => [
-            $w['id'], $w['name'], $w['username'], $w['amount'], \App\Models\PayoutProvider::name($w['provider']), PayoutMethod::masked($w), $w['account_name'], $w['status'], $w['created_at'], $w['processed_at'], $w['reason'],
+        $f = Withdrawal::filters($_GET);
+        [$rows] = Withdrawal::search($f, 1, 5000);
+        Audit::add((int) Auth::user()['id'], 'withdrawal.exported', 'withdrawals', ['rows' => count($rows), 'filter' => array_filter($f)]);
+        Csv::send('penarikan', ['ID transaksi', 'Nama', 'Email', 'Threads', 'Nominal', 'Tujuan', 'Nomor', 'Pemilik', 'Status', 'Sumber', 'Diajukan', 'Diproses', 'Diproses oleh', 'Alasan', 'Catatan'], array_map(static fn (array $w): array => [
+            $w['trx_id'], $w['name'], $w['email'], $w['username'], $w['amount'], \App\Models\PayoutProvider::name($w['provider']), PayoutMethod::masked($w), $w['account_name'],
+            Withdrawal::STATUS[$w['status']], Withdrawal::SOURCES[$w['source']] ?? $w['source'], $w['created_at'], $w['processed_at'], $w['admin_name'], $w['reason'], $w['note'],
         ], $rows));
     }
 
@@ -159,7 +182,16 @@ final class PayoutController
 
     private function showWithdrawals(array $errors = []): void
     {
-        $tab = in_array(query('status'), ['paid', 'rejected'], true) ? query('status') : ($errors ? '' : 'pending');
-        View::render('admin/withdrawals', ['title' => 'Penarikan', 'active' => 'withdrawals', 'rows' => Withdrawal::forAdmin($tab), 'tab' => $tab, 'counts' => Withdrawal::counts(), 'errors' => $errors], 'admin', $errors ? 422 : 200);
+        $f = Withdrawal::filters($_GET);
+        $page = ctype_digit(query('halaman')) ? max(1, min(1000, (int) query('halaman'))) : 1;
+        [$rows, $total, $sum] = Withdrawal::search($f, $page);
+        View::render('admin/withdrawals', ['title' => 'Penarikan', 'active' => 'withdrawals', 'rows' => $rows, 'total' => $total, 'sum' => $sum, 'page' => $page,
+            'pages' => max(1, (int) ceil($total / Withdrawal::PER_PAGE)), 'f' => $f, 'tab' => $f['status'], 'counts' => Withdrawal::counts(), 'summary' => Withdrawal::summary(), 'errors' => $errors], 'admin', $errors ? 422 : 200);
+    }
+
+    private function showDetail(int $id, array $errors = []): void
+    {
+        $w = Withdrawal::detail($id) ?? throw new HttpException(404, 'Penarikan tidak ditemukan.');
+        View::render('admin/withdrawal', ['title' => 'Penarikan ' . $w['trx_id'], 'active' => 'withdrawals', 'w' => $w, 'errors' => $errors], 'admin', $errors ? 422 : 200);
     }
 }

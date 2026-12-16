@@ -1,6 +1,24 @@
-<?php use App\Core\Crypto; use App\Models\PayoutMethod; ?>
-<div class="page-head row"><div><h1>Penarikan</h1><p>Transfer manual dulu, lalu tandai dibayar. Bukti transfer opsional.</p></div><a class="btn outline" href="/admin/penarikan/ekspor" data-turbo="false"><?= icon('download') ?>Ekspor CSV</a></div>
+<?php
+/** Variabel: $rows, $total, $sum, $page, $pages, $f, $counts, $summary, $errors */
+use App\Core\Crypto;
+use App\Models\PayoutMethod;
+use App\Models\PayoutProvider;
+use App\Models\Withdrawal;
+
+$link = static fn (array $over): string => '/admin/penarikan?' . http_build_query(array_filter($over + ['status' => $f['status'], 'cari' => $f['q'], 'tujuan' => $f['provider'], 'sumber' => $f['source'], 'dari' => $f['from'], 'sampai' => $f['to'], 'urut' => $f['sort']], static fn ($v): bool => $v !== '' && $v !== null && $v !== 'baru'));
+$filtered = $f['q'] !== '' || $f['provider'] !== '' || $f['source'] !== '' || $f['from'] !== '' || $f['to'] !== '';
+$wait = $summary['oldest_pending'] ? max(0, time() - strtotime((string) $summary['oldest_pending'])) : 0;
+?>
+<div class="page-head row"><div><h1>Penarikan</h1><p>Transfer dulu, lalu tandai dibayar. Bukti transfer opsional.</p></div><a class="btn outline" href="<?= e(str_replace('/admin/penarikan?', '/admin/penarikan/ekspor?', $link([]))) ?>" data-turbo="false"><?= icon('download') ?>Ekspor CSV</a></div>
 <?php if ($changes = App\Models\PayoutChange::pendingCount()): ?><a class="doc-banner mb-3" href="/admin/rekening"><span class="bubble out"><?= icon('wallet') ?></span><span><strong><?= $changes ?> permintaan ganti rekening</strong><small>Setujui atau tolak sebelum freelancer menarik ke tujuan baru</small></span><?= icon('chevron') ?></a><?php endif ?>
+
+<div class="kpis wd-kpis">
+  <a class="kpi<?= $summary['pending_n'] ? ' todo' : '' ?>" href="/admin/penarikan"><span><?= icon('clock') ?>Menunggu</span><strong><?= e(rupiah($summary['pending_sum'])) ?></strong><small><?= (int) $summary['pending_n'] ?> penarikan<?= $wait ? ' · terlama ' . ($wait < 60 ? 'baru saja' : ($wait < 3600 ? intdiv($wait, 60) . ' mnt' : ($wait < 86400 ? intdiv($wait, 3600) . ' jam' : intdiv($wait, 86400) . ' hari'))) : '' ?></small></a>
+  <div class="kpi"><span><?= icon('check') ?>Dibayar hari ini</span><strong><?= e(rupiah($summary['today_sum'])) ?></strong><small><?= (int) $summary['today_n'] ?> transfer</small></div>
+  <div class="kpi"><span><?= icon('calendar') ?>Bulan ini</span><strong><?= e(rupiah($summary['month_sum'])) ?></strong><small>Total dibayar <?= e(rupiah($summary['paid_sum'])) ?></small></div>
+  <a class="kpi" href="/admin/penarikan?status=rejected"><span><?= icon('close') ?>Ditolak</span><strong><?= (int) $summary['rejected_n'] ?></strong><small>saldo dikembalikan</small></a>
+</div>
+
 <?php $demo = App\Services\DemoThreads::enabled(); ?>
 <details class="card wd-record"<?= !empty($errors['catat']) ? ' open' : '' ?>>
   <summary><span class="tile violet"><?= icon('plus') ?></span><span><strong>Catat transfer</strong><small>Transfer yang dibayar di luar pengajuan<?= $demo ? ', atau data uji' : '' ?></small></span><?= icon('down') ?></summary>
@@ -19,43 +37,47 @@
     <button class="btn primary" type="submit"><?= icon('check') ?>Simpan catatan</button>
   </form>
 </details>
-<div class="chips"><?php foreach (['pending' => 'Menunggu', 'paid' => 'Dibayar', 'rejected' => 'Ditolak'] as $key => $label): ?><a class="chip" href="/admin/penarikan<?= $key === 'pending' ? '' : "?status=$key" ?>"<?= $tab === $key ? ' aria-current="true"' : '' ?>><?= $label ?> <b><?= (int) $counts[$key] ?></b></a><?php endforeach ?></div>
-<?php if (!$rows): ?><section class="empty"><?= icon('bank') ?><h2>Tidak ada penarikan</h2><p>Permintaan dari freelancer akan muncul di sini.</p></section><?php endif ?>
+
+<form class="card wd-filter bare" method="get" action="/admin/penarikan" data-turbo-action="replace">
+  <input type="hidden" name="status" value="<?= e($f['status']) ?>">
+  <div class="search"><?= icon('search') ?><input type="search" name="cari" value="<?= e($f['q']) ?>" placeholder="Nama, email, @threads, ID transaksi, pemilik rekening" aria-label="Cari penarikan" maxlength="60"></div>
+  <select name="tujuan" aria-label="Tujuan"><option value="">Semua tujuan</option><?php foreach (PayoutProvider::all() as $pv): ?><option value="<?= e($pv['code']) ?>"<?= $f['provider'] === $pv['code'] ? ' selected' : '' ?>><?= e($pv['name']) ?></option><?php endforeach ?></select>
+  <select name="sumber" aria-label="Sumber"><option value="">Semua sumber</option><?php foreach (Withdrawal::SOURCES as $k => $label): ?><option value="<?= $k ?>"<?= $f['source'] === $k ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach ?></select>
+  <label class="wd-date"><span>Dari</span><input type="date" name="dari" value="<?= e($f['from']) ?>"></label>
+  <label class="wd-date"><span>Sampai</span><input type="date" name="sampai" value="<?= e($f['to']) ?>"></label>
+  <select name="urut" aria-label="Urutan"><?php foreach (Withdrawal::SORTS as $k => $label): ?><option value="<?= $k ?>"<?= $f['sort'] === $k ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach ?></select>
+  <div class="wd-filter-act"><button class="btn primary small" type="submit"><?= icon('filter') ?>Terapkan</button><?php if ($filtered): ?><a class="btn ghost small" href="/admin/penarikan?status=<?= e($f['status']) ?>">Hapus saringan</a><?php endif ?></div>
+</form>
+
+<nav class="chips"><?php foreach (Withdrawal::STATUS + ['semua' => 'Semua'] as $key => $label): ?><a class="chip" href="<?= e($link(['status' => $key, 'halaman' => null])) ?>"<?= $f['status'] === $key ? ' aria-current="true"' : '' ?>><?= $label ?> <b><?= $key === 'semua' ? array_sum($counts) : (int) ($counts[$key] ?? 0) ?></b></a><?php endforeach ?></nav>
+<p class="hint wd-found"><?= number_format($total, 0, ',', '.') ?> penarikan<?= $filtered ? ' cocok' : '' ?> · total <?= e(rupiah($sum)) ?></p>
+
+<?php if (!$rows): ?><section class="empty"><?= icon('bank') ?><h2>Tidak ada penarikan</h2><p><?= $filtered ? 'Coba ubah atau hapus saringan.' : 'Permintaan dari freelancer akan muncul di sini.' ?></p></section><?php endif ?>
 <div class="cards wide">
 <?php foreach ($rows as $w): $id = (int) $w['id']; ?>
-<section class="card">
+<section class="card wd-card">
   <div class="tags">
-    <span class="tag<?= ['paid' => ' good', 'rejected' => ' fail'][$w['status']] ?? ' wait' ?>"><?= ['pending' => 'Menunggu', 'paid' => 'Dibayar', 'rejected' => 'Ditolak'][$w['status']] ?></span>
+    <span class="tag<?= ['paid' => ' good', 'rejected' => ' fail'][$w['status']] ?? ' wait' ?>"><?= Withdrawal::STATUS[$w['status']] ?></span>
     <?php if ($w['source'] === 'manual'): ?><span class="tag">Dicatat admin</span><?php elseif ($w['source'] === 'test'): ?><span class="tag wait">Data uji</span><?php endif ?>
-    <span class="tag mono"><?= e((string) $w['trx_id']) ?></span>
     <?php if ($w['shared']): ?><span class="tag fail">Rekening dipakai user lain</span><?php endif ?>
     <?php if ($w['user_status'] === 'blocked'): ?><span class="tag fail">User diblokir</span><?php endif ?>
   </div>
-  <p class="amount"><?= e(rupiah((int) $w['amount'])) ?></p>
-  <p><strong><?= e($w['name']) ?></strong><?= $w['username'] ? ' @' . e($w['username']) : '' ?></p>
-  <p class="hint">Diajukan <?= e(date('d/m/Y H:i', strtotime($w['created_at']))) ?> WIB</p>
+  <div class="wd-card-head"><p class="amount"><?= e(rupiah((int) $w['amount'])) ?></p><a class="tag mono" href="/admin/penarikan/<?= $id ?>" title="Buka detail"><?= e((string) $w['trx_id']) ?></a></div>
+  <p><a class="font-semibold" href="/admin/user/<?= (int) $w['user_id'] ?>"><?= e($w['name']) ?></a><?= $w['username'] ? ' <span class="hint">@' . e($w['username']) . '</span>' : '' ?></p>
+  <p class="hint"><?= e($w['email']) ?></p>
   <dl class="facts gap">
-    <div><dt>Tujuan</dt><dd class="flex items-center gap-2"><?php $provider = $w['provider']; $size = 'sm'; require ROOT . '/app/Views/partials/wallet_logo.php'; unset($size) ?><?= e(App\Models\PayoutProvider::name($w['provider'])) ?></dd></div>
+    <div><dt>Tujuan</dt><dd class="flex items-center gap-2"><?php $provider = $w['provider']; $size = 'sm'; require ROOT . '/app/Views/partials/wallet_logo.php'; unset($size) ?><?= e(PayoutProvider::name($w['provider'])) ?></dd></div>
     <div><dt>Nomor</dt><dd><output id="rek-<?= $id ?>"><?= e($w['status'] === 'pending' ? Crypto::decrypt($w['account_enc']) : PayoutMethod::masked($w)) ?></output><?php if ($w['status'] === 'pending'): ?> <button class="hint underline" type="button" data-copy="rek-<?= $id ?>">Salin</button><?php endif ?></dd></div>
     <div><dt>Nama</dt><dd><?= e($w['account_name']) ?></dd></div>
   </dl>
+  <p class="hint">Diajukan <?= e(date('d/m/Y H:i', strtotime($w['created_at']))) ?><?php if ($w['processed_at']): ?> · diproses <?= e(date('d/m/Y H:i', strtotime($w['processed_at']))) ?><?= $w['admin_name'] ? ' oleh ' . e($w['admin_name']) : '' ?><?php endif ?></p>
   <?php if (isset($errors[$id])): ?><p class="error gap" role="alert"><?= e($errors[$id]) ?></p><?php endif ?>
-  <?php if ($w['status'] === 'pending'): ?>
-  <form class="mt-4 border-t border-line pt-4" method="post" action="/admin/penarikan/<?= $id ?>" enctype="multipart/form-data" data-once="Menyimpan..." data-confirm="Tandai <?= e(rupiah((int) $w['amount'])) ?> sudah ditransfer? Ini tidak bisa dibatalkan.">
-    <?= csrf_field() ?>
-    <div class="field"><label for="bukti-<?= $id ?>">Bukti transfer <span class="hint">(opsional)</span></label><div class="file"><input id="bukti-<?= $id ?>" name="bukti" type="file" data-max="2097152" accept="image/jpeg,image/png,image/webp,application/pdf"><?= icon('upload') ?><span><strong data-file="Pilih atau seret berkas">Pilih atau seret berkas</strong><span class="hint">JPG, PNG, WebP, atau PDF, maksimal 2 MB.</span></span></div></div>
-    <input type="hidden" name="keputusan" value="bayar">
-    <button class="btn primary" type="submit">Tandai dibayar</button>
-  </form>
-  <details class="mt-2"><summary>Tolak penarikan<?= icon('down') ?></summary><form method="post" action="/admin/penarikan/<?= $id ?>" data-confirm="Tolak penarikan ini dan kembalikan saldonya?">
-    <?= csrf_field() ?>
-    <input type="hidden" name="keputusan" value="tolak">
-    <div class="field"><label for="tolak-<?= $id ?>">Alasan penolakan</label><input id="tolak-<?= $id ?>" name="alasan" type="text" minlength="3" maxlength="300" autocomplete="off" required></div>
-    <button class="btn danger" type="submit">Tolak dan kembalikan saldo</button>
-  </form></details>
+  <?php if ($w['status'] === 'pending'): require ROOT . '/app/Views/admin/withdrawal_actions.php'; ?>
   <?php elseif ($w['proof_file']): ?><p class="gap"><a href="/admin/penarikan/<?= $id ?>/bukti" target="_blank" rel="noopener">Lihat bukti</a><?= $w['note'] ? ' · ' . e($w['note']) : '' ?></p>
   <?php elseif ($w['note']): ?><p class="hint gap"><?= e($w['note']) ?></p>
   <?php elseif ($w['reason']): ?><p class="hint gap">Alasan: <?= e($w['reason']) ?></p><?php endif ?>
+  <a class="more mt-auto" href="/admin/penarikan/<?= $id ?>">Detail<?= icon('chevron') ?></a>
 </section>
 <?php endforeach ?>
 </div>
+<?php if ($pages > 1): ?><nav class="pager" aria-label="Halaman"><?php if ($page > 1): ?><a class="btn outline" href="<?= e($link(['halaman' => $page - 1])) ?>">Sebelumnya</a><?php else: ?><span></span><?php endif ?><span class="hint"><?= $page ?> dari <?= $pages ?></span><?php if ($page < $pages): ?><a class="btn outline" href="<?= e($link(['halaman' => $page + 1])) ?>">Berikutnya</a><?php else: ?><span></span><?php endif ?></nav><?php endif ?>
