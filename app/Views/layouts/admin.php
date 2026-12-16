@@ -15,7 +15,7 @@ try {
     error_log('Lencana live chat gagal: ' . $error->getMessage());
     $chatCounts = [];
 }
-$todo = ['insight' => $count([App\Models\ViewReport::class, 'pendingCount']), 'reviews' => $count([App\Models\Submission::class, 'pendingCount']), 'withdrawals' => $count([App\Models\Withdrawal::class, 'pendingCount']), 'changes' => $count([App\Models\PayoutChange::class, 'pendingCount']), 'chat' => ($chatCounts['menunggu'] ?? 0) + ($chatCounts['antrean'] ?? 0)];
+$todo = ['insight' => $count([App\Models\ViewReport::class, 'pendingCount']), 'reviews' => $count([App\Models\Submission::class, 'pendingCount']), 'withdrawals' => $count([App\Models\Withdrawal::class, 'pendingCount']), 'fees' => $count([App\Services\EarlyClaim::class, 'pendingCount']), 'changes' => $count([App\Models\PayoutChange::class, 'pendingCount']), 'chat' => ($chatCounts['menunggu'] ?? 0) + ($chatCounts['antrean'] ?? 0)];
 $pendingMigrations = App\Core\Migrations::pending();
 $menu = [
     '' => [['overview', '/admin', 'grid', 'Ringkasan']],

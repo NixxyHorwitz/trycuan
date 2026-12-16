@@ -93,6 +93,8 @@ try {
     foreach (array_keys(Setting::groups()) as $group) $check("Nilai bawaan $group tersimpan lagi", $saveSettings($group, []) === 303);
     $check('Nama situs dipakai', $saveSettings('umum', ['site_name' => "Situs $run"]) === 303 && str_contains($guest->get('/')->body, "Situs $run"));
     $check('Isian salah ditolak', $saveSettings('umum', ['site_name' => 'x']) === 422 && $saveSettings('umum', ['accent' => 'abu']) === 422 && $saveSettings('umum', ['contact_url' => 'javascript:alert(1)']) === 422 && $saveSettings('beranda', ['faq' => 'tanpa pemisah']) === 422);
+    $home = $guest->get('/')->body;
+    $check('Halaman depan: form masuk, tanpa campaign, tutorial, atau panduan', str_contains($home, 'action="/masuk"') && !str_contains($home, 'href="/program') && !str_contains($home, 'href="/tutorial"') && !str_contains($home, 'href="/panduan"') && !str_contains($home, 'program_card'));
     $check('Teks di-escape', $saveSettings('beranda', ['home_title' => '<b>Judul</b>']) === 303 && str_contains($guest->get('/')->body, '&lt;b&gt;Judul') && !str_contains($guest->body, '<b>Judul</b>'));
     $saveSettings('umum', ['register_open' => '0']);
     $check('Pendaftaran bisa ditutup', str_contains($guest->get('/daftar')->body, 'ditutup') && $guest->post('/daftar', ['name' => 'Coba', 'email' => "tutup-$run@example.test", 'password' => "Panjang-$run!", 'password_again' => "Panjang-$run!", 'terms' => '1'], '/masuk')->status === 422 && !User::findByEmail("tutup-$run@example.test"));

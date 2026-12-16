@@ -12,6 +12,7 @@ use App\Models\PayoutChange;
 use App\Models\PayoutMethod;
 use App\Models\Withdrawal;
 use App\Services\Csv;
+use App\Services\EarlyClaim;
 use App\Services\FeeCredit;
 use App\Services\PayoutException;
 use App\Services\ProofFile;
@@ -24,28 +25,19 @@ final class PayoutController
         $this->showFees();
     }
 
+    /** Keputusan atas klaim fee freelancer. $id adalah ID klaim. */
     public function decideFee(int $id): void
     {
         $admin = (int) Auth::user()['id'];
-        $reason = self::reason();
         try {
             switch (post('keputusan')) {
-                case 'kreditkan':
-                    FeeCredit::approve($id, (int) post('nominal'), $admin);
-                    Session::flash('Fee masuk ke saldo freelancer.');
-                    break;
-                case 'paksa':
-                    FeeCredit::force($id, (int) post('paksa_nominal'), $admin, $reason);
-                    Session::flash('Fee di-acc paksa dan masuk ke saldo freelancer.');
+                case 'setujui':
+                    $got = EarlyClaim::approve($id, $admin);
+                    Session::flash(rupiah($got) . ' masuk ke saldo freelancer.');
                     break;
                 case 'tolak':
-                    if ($reason === '') throw new PayoutException('Isi alasan, 3 sampai 300 karakter.');
-                    FeeCredit::setTrust($id, 'rejected', $admin, $reason);
-                    Session::flash('Fee yang belum cair dibatalkan.');
-                    break;
-                case 'pulihkan':
-                    FeeCredit::setTrust($id, 'review', $admin, $reason);
-                    Session::flash('Akun dipulihkan.');
+                    EarlyClaim::reject($id, $admin, self::reason(), post('tolak_akun') === '1');
+                    Session::flash(post('tolak_akun') === '1' ? 'Klaim ditolak dan fee akun di campaign ini dibatalkan.' : 'Klaim ditolak. Freelancer bisa mengajukan lagi.');
                     break;
                 default:
                     throw new HttpException(400, 'Keputusan tidak dikenal.');
@@ -161,7 +153,8 @@ final class PayoutController
 
     private function showFees(array $errors = []): void
     {
-        View::render('admin/fees', ['title' => 'Pencairan fee', 'active' => 'fees', 'rows' => FeeCredit::queue(), 'tab' => $errors ? '' : query('status'), 'errors' => $errors], 'admin', $errors ? 422 : 200);
+        $tab = isset(EarlyClaim::STATUS[query('status')]) ? query('status') : 'pending';
+        View::render('admin/fees', ['title' => 'Pencairan fee', 'active' => 'fees', 'rows' => EarlyClaim::queue($tab), 'tab' => $tab, 'counts' => EarlyClaim::counts(), 'errors' => $errors], 'admin', $errors ? 422 : 200);
     }
 
     private function showWithdrawals(array $errors = []): void

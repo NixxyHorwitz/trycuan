@@ -1,5 +1,6 @@
 <?php
-// Tes klaim awal: php tests/claim_test.php [base_url]
+// Tes klaim fee: php tests/claim_test.php [base_url]
+// Alur: fee terhitung -> freelancer klaim -> menunggu acc admin -> masuk saldo.
 // Fokus pada celah uang: klaim ganda, balapan, nominal diakali, milik orang lain, utas dihapus setelah klaim.
 // Memakai data sementara; dihapus di akhir.
 declare(strict_types=1);
@@ -31,6 +32,7 @@ if (($argv[1] ?? '') === '--worker') {
             'claim' => EarlyClaim::claim((int) $argv[3], (int) $argv[4], (int) $argv[5]),
             'recalc' => Fee::recalculate((int) $argv[3]),
             'force' => FeeCredit::force((int) $argv[3], (int) $argv[4], (int) $argv[5], ''),
+            'approve' => EarlyClaim::approve((int) $argv[3], (int) $argv[4]),
         };
         echo 'ok';
     } catch (PayoutException) {
@@ -103,158 +105,90 @@ $clear = static function () use ($ids): void {
 $clear();
 
 try {
-    // Dasar perhitungan: semua fee terhitung bisa diklaim
+    // Dasar: fee terhitung bisa diklaim, tapi belum masuk saldo
     $views(5000);
     $check('Fee terhitung 50.000', (int) $part()['fee_total'] === 50000);
-    $check('Bisa klaim semua = 50.000', $can()['amount'] === 50000 && $can()['reason'] === null);
+    $check('Bisa klaim 50.000', $can()['amount'] === 50000 && $can()['reason'] === null);
+    $check('Antrean admin kosong sebelum klaim', !in_array($p, array_map('intval', array_column(EarlyClaim::queue(), 'participation_id')), true));
     $db->exec("UPDATE campaigns SET early_claim = 0 WHERE id = $campaign");
-    $check('Campaign tertutup: tidak bisa klaim', $can()['amount'] === 0 && $error(static fn () => EarlyClaim::claim($a, $p, 50000)) !== '' && $bal() === 0);
+    $check('Klaim berlaku untuk semua campaign', $can()['amount'] === 50000);
     $db->exec("UPDATE campaigns SET early_claim = 1 WHERE id = $campaign");
 
     // Lewat web
     $wa = new Client($base);
     $wa->post('/masuk', ['email' => "claim-a-$run@example.test", 'password' => $password], '/masuk');
     $page = $wa->get('/saldo');
-    $check('Kartu klaim tampil di saldo', $page->status === 200 && str_contains($page->body, 'Klaim awal') && str_contains($page->body, 'Rp50.000'));
+    $check('Lembar klaim tampil di saldo', $page->status === 200 && str_contains($page->body, 'Klaim fee') && str_contains($page->body, 'Rp50.000') && str_contains($page->body, 'Acc admin'));
     foreach ([['amount' => '-1'], ['amount' => '50000.5'], ['amount' => '1e9'], ['amount' => ''], ['participation' => 'x'], ['participation' => "$p OR 1=1"]] as $i => $bad) {
         $r = $wa->post('/saldo/klaim', $bad + ['participation' => (string) $p, 'amount' => '50000'], '/saldo');
-        $check("Masukan rusak #$i ditolak", $r->status === 422 && $bal() === 0);
+        $check("Masukan rusak #$i ditolak", $r->status === 422 && EarlyClaim::pending($p) === null);
     }
-    $check('Saldo punya tombol Tarik, Klaim, Rekening, dan lembarnya', str_contains($page->body, 'data-open="withdraw"') && str_contains($page->body, 'id="claim"') && str_contains($page->body, 'id="payout"') && str_contains($page->body, 'bisa diklaim sekarang'));
-    $check('Klaim semua dengan total berbeda ditolak', $wa->post('/saldo/klaim-semua', ['total' => '999999'], '/saldo')->status === 422 && str_contains($wa->body, 'berubah') && $bal() === 0);
-    $check('Klaim semua tanpa angka ditolak', $wa->post('/saldo/klaim-semua', ['total' => 'abc'], '/saldo')->status === 422 && $bal() === 0);
-    $check('Nominal dinaikkan ditolak', $wa->post('/saldo/klaim', ['participation' => (string) $p, 'amount' => '60000'], '/saldo')->status === 422 && $bal() === 0);
-    $check('Nominal diturunkan juga ditolak', $wa->post('/saldo/klaim', ['participation' => (string) $p, 'amount' => '1000'], '/saldo')->status === 422 && $bal() === 0);
-    $check('Klaim partisipasi orang lain ditolak', $wa->post('/saldo/klaim', ['participation' => (string) $parts['b'], 'amount' => '0'], '/saldo')->status === 422
-        && (int) $part($parts['b'])['fee_credited'] === 0 && Ledger::balance($ids['b']) === 0);
+    $check('Klaim semua dengan total berbeda ditolak', $wa->post('/saldo/klaim-semua', ['total' => '999999'], '/saldo')->status === 422 && str_contains($wa->body, 'berubah') && EarlyClaim::pending($p) === null);
+    $check('Nominal diubah ditolak', $wa->post('/saldo/klaim', ['participation' => (string) $p, 'amount' => '60000'], '/saldo')->status === 422 && EarlyClaim::pending($p) === null);
     $views(3000, 'b');
-    $check('Nominal benar milik orang lain tetap ditolak', $wa->post('/saldo/klaim', ['participation' => (string) $parts['b'], 'amount' => (string) $can($parts['b'])['amount']], '/saldo')->status === 422 && Ledger::balance($ids['b']) === 0 && $bal() === 0);
+    $check('Klaim partisipasi orang lain ditolak', $wa->post('/saldo/klaim', ['participation' => (string) $parts['b'], 'amount' => (string) $can($parts['b'])['amount']], '/saldo')->status === 422 && EarlyClaim::pending($parts['b']) === null);
     $raw = new Client($base);
-    $check('Tanpa login dialihkan', $raw->post('/saldo/klaim', ['participation' => (string) $p, 'amount' => '50000'])->status !== 200 && $bal() === 0);
-    $check('Klaim sah lewat web', $wa->post('/saldo/klaim', ['participation' => (string) $p, 'amount' => '50000'], '/saldo')->status === 303 && $bal() === 50000 && (int) $part()['fee_credited'] === 50000);
-    $check('Klaim ulang langsung ditolak (jeda)', $wa->post('/saldo/klaim', ['participation' => (string) $p, 'amount' => '50000'], '/saldo')->status === 422 && $bal() === 50000);
-    $check('Mutasi tercatat sebagai klaim awal', (int) $db->query("SELECT COUNT(*) FROM ledger WHERE user_id = $a AND type = 'claim'")->fetchColumn() === 1);
+    $check('Tanpa login dialihkan', $raw->post('/saldo/klaim', ['participation' => (string) $p, 'amount' => '50000'])->status !== 200 && EarlyClaim::pending($p) === null);
+    $check('Klaim sah: menunggu acc, saldo belum bertambah', $wa->post('/saldo/klaim', ['participation' => (string) $p, 'amount' => '50000'], '/saldo')->status === 303 && $bal() === 0
+        && (int) EarlyClaim::pending($p)['amount'] === 50000 && preg_match('/^KL[2-9A-HJKMNP-Z]{12}$/', EarlyClaim::pending($p)['trx_id']) === 1);
+    $check('Klaim kedua ditolak selama menunggu', $wa->post('/saldo/klaim', ['participation' => (string) $p, 'amount' => '50000'], '/saldo')->status === 422 && $can()['pending'] === 50000);
+    $check('Riwayat klaim tampil menunggu acc', str_contains($wa->get('/riwayat?tab=klaim')->body, EarlyClaim::pending($p)['trx_id']) && str_contains($wa->body, 'Menunggu acc'));
 
-    // Bertambah lagi
+    // Admin
+    $wc = new Client($base);
+    $wc->post('/admin/masuk', ['email' => "claim-admin-$run@example.test", 'password' => $password], '/admin/masuk');
+    $claim = (int) EarlyClaim::pending($p)['id'];
+    $check('Klaim muncul di antrean Pencairan fee', $wc->get('/admin/fee')->status === 200 && str_contains($wc->body, "@claim.a.$run") && str_contains($wc->body, 'Setujui Rp50.000'));
+    $check('Freelancer tidak bisa menyetujui', $wa->post("/admin/fee/$claim", ['keputusan' => 'setujui'], '/saldo')->status !== 303 && $bal() === 0);
+    $out = $parallel(array_fill(0, 6, ['approve', $claim, $ids['admin']]));
+    $check('Setujui serentak hanya masuk sekali', ($out['ok'] ?? 0) === 1 && $bal() === 50000 && (int) $part()['fee_credited'] === 50000 && (int) $part()['fee_secured'] === 50000);
+    $check('Mutasi tercatat sebagai klaim', (int) $db->query("SELECT COUNT(*) FROM ledger WHERE user_id = $a AND type = 'claim'")->fetchColumn() === 1);
+    $check('Disetujui dua kali ditolak', $wc->post("/admin/fee/$claim", ['keputusan' => 'setujui'], '/admin/fee')->status === 422 && $bal() === 50000);
+
+    // Views naik: klaim hanya selisih
     $views(9000);
-    $cool();
     $check('Views naik: klaim lagi hanya selisih', $can()['amount'] === 40000);
     $views(9500);
     $check('Belum genap seribu views: nominal tetap', $can()['amount'] === 40000);
-    $db->exec("UPDATE submissions SET last_checked_at = NOW() - INTERVAL 2 HOUR WHERE id = {$subs['a']}");
-    $check('Views lama tidak bisa jadi dasar klaim', $can()['amount'] === 0 && str_contains((string) $can()['reason'], 'Refresh'));
-    $views(9500);
-
-    // Balapan: 8 klaim serentak dengan nominal yang sama
     $out = $parallel(array_fill(0, 8, ['claim', $a, $p, 40000]));
-    $check('Klaim serentak hanya masuk sekali', ($out['ok'] ?? 0) === 1 && $bal() === 90000 && (int) $part()['fee_credited'] === 90000);
-    $check('Ledger sama dengan kredit', (int) $db->query("SELECT SUM(amount) FROM ledger WHERE participation_id = $p")->fetchColumn() === (int) $part()['fee_credited']);
+    $check('Klaim serentak hanya tercatat sekali', ($out['ok'] ?? 0) === 1 && (int) $db->query("SELECT COUNT(*) FROM fee_claims WHERE participation_id = $p AND status = 'pending'")->fetchColumn() === 1);
+
+    // Ditolak admin: fee tetap ada dan bisa diklaim lagi
+    $claim = (int) EarlyClaim::pending($p)['id'];
+    $check('Tolak tanpa alasan ditolak', $wc->post("/admin/fee/$claim", ['keputusan' => 'tolak', 'alasan' => ''], '/admin/fee')->status === 422 && EarlyClaim::pending($p) !== null);
+    $check('Klaim ditolak dengan alasan', $wc->post("/admin/fee/$claim", ['keputusan' => 'tolak', 'alasan' => 'Klik mencurigakan'], '/admin/fee')->status === 303 && $bal() === 50000 && EarlyClaim::pending($p) === null);
+    $check('Freelancer melihat alasan penolakan', str_contains($wa->get('/riwayat?tab=klaim')->body, 'Klik mencurigakan'));
+    $check('Setelah ditolak bisa klaim lagi', $can()['amount'] === 40000);
+
+    // Views turun setelah klaim: yang masuk menyesuaikan
+    EarlyClaim::claim($a, $p, 40000);
+    $views(7000);
+    $claim = (int) EarlyClaim::pending($p)['id'];
+    $check('Views turun: yang disetujui hanya fee yang masih ada', EarlyClaim::approve($claim, $ids['admin']) === 20000 && $bal() === 70000);
     $check('Kredit tidak melebihi fee terhitung', (int) $part()['fee_credited'] <= (int) $part()['fee_total']);
+    $check('Ledger sama dengan kredit', (int) $db->query("SELECT SUM(amount) FROM ledger WHERE participation_id = $p")->fetchColumn() === (int) $part()['fee_credited']);
 
-    // Minimal klaim
-    $db->exec("UPDATE campaigns SET early_claim_min = 20000 WHERE id = $campaign");
+    // Utas hilang setelah disetujui: fee yang sudah di-acc tidak ditarik kembali
+    $db->exec("UPDATE submissions SET missing_at = NOW() WHERE id = {$subs['a']}");
+    Fee::recalculate($p);
+    $check('Yang sudah di-acc tidak ditarik kembali', $bal() === 70000);
     $views(10000);
-    $cool();
-    $check('Di bawah minimal tidak bisa', $can()['amount'] === 0 && str_contains((string) $can()['reason'], 'Minimal'));
-    $db->exec("UPDATE campaigns SET early_claim_min = 10000 WHERE id = $campaign");
-    $views(9000);
 
-    // Utas hilang: klaim awal ditarik kembali
-    $db->exec("UPDATE submissions SET missing_at = NOW() WHERE id = {$subs['a']}");
-    Fee::recalculate($p);
-    $check('Utas hilang: kredit ditarik kembali', (int) $part()['fee_credited'] === 0 && $bal() === 0);
-    $check('Mutasi penarikan kembali tercatat', (int) $db->query("SELECT SUM(amount) FROM ledger WHERE user_id = $a AND type = 'clawback'")->fetchColumn() === -90000);
-    $views(5000);
-    $cool();
-    $check('Utas kembali: klaim dari awal lagi', $can()['amount'] === 50000);
-    EarlyClaim::claim($a, $p, 50000);
-    $check('Kunci mutasi tidak bentrok setelah penarikan kembali', $bal() === 50000);
-
-    // Saldo dipakai lalu utas dihapus: saldo minus, penarikan diblokir
-    PayoutMethod::save($a, 'DANA', 'Tes A', '081234567890');
-    WithdrawalService::request($a, 50000, bin2hex(random_bytes(16)));
-    $w = (int) Withdrawal::pendingFor($a)['id'];
-    $db->exec("UPDATE submissions SET missing_at = NOW() WHERE id = {$subs['a']}");
-    Fee::recalculate($p);
-    $check('Saldo minus setelah utas dihapus', $bal() === -50000);
-    $guard = $error(static function () use ($w): void {
-        // pay() butuh berkas bukti; penjaga saldo minus diuji langsung dengan kunci yang sama.
-        $db = Database::pdo();
-        $db->beginTransaction();
-        try {
-            $row = Withdrawal::find($w, true);
-            $db->prepare('SELECT id FROM users WHERE id = ? FOR UPDATE')->execute([$row['user_id']]);
-            if (Ledger::balance((int) $row['user_id']) < 0) throw new PayoutException('minus');
-        } finally {
-            $db->rollBack();
-        }
-    });
-    $check('Penjaga saldo minus aktif', $guard === 'minus');
-    WithdrawalService::reject($w, $ids['admin'], 'utas dihapus');
-    $check('Ditolak: saldo kembali nol, tidak ada uang hilang', $bal() === 0);
-    $check('Penarikan baru ditolak saat saldo nol', $error(static fn () => WithdrawalService::request($a, 10000, bin2hex(random_bytes(16)))) !== '');
-
-    // Kunci klaim awal: setelah masa tahan, admin mengunci tanpa mengirim uang lagi
-    $views(5000);
-    $cool();
-    EarlyClaim::claim($a, $p, 50000);
-    $check('Sebelum masa tahan tidak ada yang bisa dikunci', FeeCredit::eligible($part())['secure'] === 0 && $error(static fn () => FeeCredit::approve($p, 0, $ids['admin'])) !== '');
-    $db->exec("UPDATE fee_holds SET reached_at = reached_at - INTERVAL 80 HOUR WHERE participation_id = $p");
-    $views(5000);
-    $e = FeeCredit::eligible($part());
-    $check('Masa tahan selesai: klaim awal bisa dikunci', $e['ready'] === 0 && $e['secure'] === 50000);
-    $check('Antrean admin memuat klaim yang perlu dikunci', in_array($p, array_map('intval', array_column(FeeCredit::queue(), 'id')), true));
-    $check('Nominal salah saat mengunci ditolak', $error(static fn () => FeeCredit::approve($p, 50000, $ids['admin'])) !== '' && (int) $part()['fee_secured'] === 0);
-    FeeCredit::approve($p, 0, $ids['admin']);
-    $check('Dikunci: tanpa uang tambahan', $bal() === 50000 && (int) $part()['fee_secured'] === 50000 && (int) $part()['fee_credited'] === 50000);
-    $check('Mengunci dua kali ditolak', $error(static fn () => FeeCredit::approve($p, 0, $ids['admin'])) !== '');
-    $db->exec("UPDATE submissions SET missing_at = NOW() WHERE id = {$subs['a']}");
-    Fee::recalculate($p);
-    $check('Yang sudah dikunci tidak ditarik kembali', $bal() === 50000);
-
-    // Campuran: klaim awal lalu fee biasa
-    $views(20000);
-    $cool();
-    $check('Klaim dari total baru', $can()['amount'] === 150000);
-    EarlyClaim::claim($a, $p, 150000);
-    $views(25000);
-    $db->exec("UPDATE fee_holds SET reached_at = reached_at - INTERVAL 80 HOUR WHERE participation_id = $p");
-    $views(25000);
-    $e = FeeCredit::eligible($part());
-    $check('Sisa yang belum diklaim siap dikreditkan', $e['ready'] === 50000);
-    FeeCredit::approve($p, 50000, $ids['admin']);
-    $check('Dikreditkan: total pas dan semua aman', $bal() === 250000 && (int) $part()['fee_secured'] === 250000);
-
-    // Akun ditolak admin: klaim awal yang belum dikunci ditarik
-    $views(40000);
-    $cool();
-    EarlyClaim::claim($a, $p, 150000);
-    $check('Klaim sebelum penolakan', $bal() === 400000);
-    FeeCredit::setTrust($p, 'rejected', $ids['admin'], 'curang');
-    $check('Akun ditolak: kembali ke yang dikunci admin', $bal() === 250000 && (int) $part()['fee_credited'] === 250000 && (int) $part()['fee_total'] === 250000);
-    $cool();
-    $check('Akun ditolak tidak bisa klaim', $can()['amount'] === 0);
+    // Tolak sekaligus batalkan akun
+    $amount = $can()['amount'];
+    EarlyClaim::claim($a, $p, $amount);
+    $claim = (int) EarlyClaim::pending($p)['id'];
+    EarlyClaim::reject($claim, $ids['admin'], 'curang', true);
+    $check('Akun ditolak: klaim tertutup', $part()['trust_status'] === 'rejected' && $can()['amount'] === 0 && $bal() === 70000);
     FeeCredit::setTrust($p, 'review', $ids['admin'], 'salah');
 
-    // Balapan klaim dan perhitungan ulang bersamaan tidak membuat uang ganda
-    $views(50000);
-    $cool();
-    $amount = $can()['amount'];
-    $before = $bal();
-    $out = $parallel([...array_fill(0, 4, ['claim', $a, $p, $amount]), ...array_fill(0, 4, ['recalc', $p])]);
-    $check('Klaim dan hitung ulang serentak tetap konsisten', $amount === 250000 && $bal() === $before + $amount && (int) $db->query("SELECT SUM(amount) FROM ledger WHERE participation_id = $p")->fetchColumn() === (int) $part()['fee_credited']);
-    $check('Kredit tidak pernah melebihi fee terhitung', (int) $part()['fee_credited'] <= max((int) $part()['fee_secured'], (int) $part()['fee_total']));
+    // Kredit otomatis hanya setelah klaim
+    test_settings(['auto_credit' => '1']);
+    $views(12000);
+    $check('Kredit otomatis tidak jalan tanpa klaim', !App\Services\AutoCredit::run($p) && $bal() === 70000);
 
-    // Campaign selesai lama: views tidak lagi dibaca, klaim ditutup
-    $db->exec("UPDATE campaigns SET ends_at = NOW() - INTERVAL 60 DAY WHERE id = $campaign");
-    $views(60000);
-    $cool();
-    $check('Campaign lama selesai: klaim ditutup', $can()['amount'] === 0);
-    $db->exec("UPDATE campaigns SET ends_at = NOW() + INTERVAL 10 DAY WHERE id = $campaign");
-
-    $check('Riwayat menampilkan klaim dan penarikan kembali', str_contains($wa->get('/riwayat?tab=mutasi')->body, 'Klaim awal ditarik kembali'));
-    $check('Jejak audit klaim dan kunci', (int) $db->query("SELECT COUNT(*) FROM audit_logs WHERE action = 'fee.claimed' AND target = 'participation:$p'")->fetchColumn() >= 5
-        && (int) $db->query("SELECT COUNT(*) FROM audit_logs WHERE action = 'fee.secured' AND target = 'participation:$p'")->fetchColumn() === 1);
+    $check('Jejak audit klaim', (int) $db->query("SELECT COUNT(*) FROM audit_logs WHERE action = 'fee.claim_requested' AND target = 'participation:$p'")->fetchColumn() >= 3
+        && (int) $db->query("SELECT COUNT(*) FROM audit_logs WHERE action = 'fee.claim_approved' AND target = 'participation:$p'")->fetchColumn() >= 2);
     // Acc paksa: admin mengkreditkan semua fee terhitung tanpa masa tahan, dan fee itu tidak ditarik kembali
     $b = $parts['b'];
     $balB = static fn (): int => Ledger::balance($ids['b']);

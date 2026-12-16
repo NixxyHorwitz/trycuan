@@ -54,7 +54,7 @@ try {
     $desktop = getimagesize(ROOT . '/public/media/' . $row['image_desktop']);
     $mobile = getimagesize(ROOT . '/public/media/' . $row['image_mobile']);
     $check('Gambar dipotong ke ukuran tetap', [$desktop[0], $desktop[1]] === Banner::DESKTOP && [$mobile[0], $mobile[1]] === Banner::MOBILE);
-    $check('Tampil di beranda dan halaman depan', str_contains($a->get('/dashboard')->body, "/banner/{$row['id']}") && str_contains($a->body, 'data-slider') && str_contains((new Client($base))->get('/')->body, "/banner/{$row['id']}"));
+    $check('Tampil di beranda freelancer, tidak di halaman depan', str_contains($a->get('/dashboard')->body, "/banner/{$row['id']}") && str_contains($a->body, 'data-slider') && !str_contains((new Client($base))->get('/')->body, "/banner/{$row['id']}"));
     $go = (new Client($base))->get("/banner/{$row['id']}");
     $check('Klik dicatat lalu diteruskan', $go->status === 303 && str_contains($go->headers, 'Location: /campaign') && (int) Banner::find((int) $row['id'])['clicks'] === 1);
     $check('Disembunyikan tidak tampil', $admin->post("/admin/banner/{$row['id']}", ['tindakan' => 'sembunyikan'], '/admin/banner')->status === 303 && !str_contains($a->get('/dashboard')->body, "/banner/{$row['id']}") && (new Client($base))->get("/banner/{$row['id']}")->status === 303);

@@ -17,8 +17,8 @@ final class HomeController
 {
     public function index(): void
     {
-        $open = Setting::int('public_campaigns') ? array_slice(Campaign::visible(null), 0, 3) : [];
-        View::render('home', ['title' => Setting::str('seo_home_title'), 'seo' => Seo::page('home', '/') + ['faq' => Seo::faq() !== []], 'campaigns' => $open, 'faq' => Seo::faq()]);
+        // Halaman depan bergaya halaman masuk, tanpa daftar campaign, tutorial, atau panduan.
+        View::render('home', ['title' => Setting::str('seo_home_title'), 'seo' => Seo::page('home', '/') + ['faq' => Seo::faq() !== []], 'faq' => Seo::faq()], 'landing');
     }
 
     public function guide(): void

@@ -118,7 +118,7 @@ final class BalanceController
             $this->show(['claim' => $error->getMessage()]);
             return;
         }
-        Session::flash(rupiah($got) . ' masuk saldo dari klaim awal.');
+        Session::flash('Klaim ' . rupiah($got) . ' diajukan. Masuk saldo setelah di-acc admin.');
         // Klaim dari halaman campaign kembali ke sana. Hanya alamat campaign sendiri, bukan URL bebas.
         $back = post('kembali');
         redirect(preg_match('#^/campaign/\d{1,12}$#D', $back) ? $back : '/saldo');
@@ -152,7 +152,7 @@ final class BalanceController
             $this->show(['claim' => implode(' ', $failed) ?: 'Klaim gagal. Coba lagi.']);
             return;
         }
-        Session::flash(rupiah($got) . ' masuk saldo dari klaim awal.' . ($failed ? ' Sebagian gagal: ' . implode(' ', $failed) : ''));
+        Session::flash('Klaim ' . rupiah($got) . ' diajukan. Masuk saldo setelah di-acc admin.' . ($failed ? ' Sebagian gagal: ' . implode(' ', $failed) : ''));
         redirect('/saldo');
     }
 
@@ -172,11 +172,12 @@ final class BalanceController
     public function history(): void
     {
         $id = (int) Auth::user()['id'];
-        $tab = query('tab') === 'mutasi' ? 'mutasi' : 'penarikan';
+        $tab = in_array(query('tab'), ['mutasi', 'klaim'], true) ? query('tab') : 'penarikan';
         $withdrawals = Withdrawal::forUser($id);
         View::render('history', [
             'title' => 'Riwayat', 'active' => 'history', 'tab' => $tab,
             'withdrawals' => $withdrawals,
+            'claimsLog' => EarlyClaim::history($id),
             'entries' => Ledger::forUser($id, 300),
             'paid' => (int) self::sum("SELECT COALESCE(SUM(amount), 0) FROM withdrawals WHERE user_id = ? AND status = 'paid' AND source <> 'test'", $id),
             'requested' => (int) self::sum("SELECT COALESCE(SUM(amount), 0) FROM withdrawals WHERE user_id = ? AND status = 'pending'", $id),

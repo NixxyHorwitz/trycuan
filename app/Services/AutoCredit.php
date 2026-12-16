@@ -6,21 +6,23 @@ namespace App\Services;
 use App\Core\Database;
 use App\Models\Setting;
 
-/** Mengkreditkan akun berstatus wajar tanpa admin, bila diaktifkan di pengaturan. */
+/**
+ * Menyetujui klaim fee tanpa admin untuk akun berstatus wajar, bila diaktifkan di pengaturan.
+ * Fee tidak pernah masuk saldo tanpa diklaim freelancer lebih dulu.
+ */
 final class AutoCredit
 {
     public static function run(int $participationId): bool
     {
         if (!Setting::int('auto_credit')) return false;
+        $claim = EarlyClaim::pending($participationId);
+        if (!$claim) return false;
         $st = Database::pdo()->prepare('SELECT * FROM participations WHERE id = ?');
         $st->execute([$participationId]);
         $part = $st->fetch();
-        if (!$part) return false;
-        $check = FeeCredit::eligible($part);
-        $ready = $check['ready'];
-        if (($ready <= 0 && $check['secure'] <= 0) || AccountTrustEvaluator::evaluate($part)['status'] !== 'wajar') return false;
+        if (!$part || AccountTrustEvaluator::evaluate($part)['status'] !== 'wajar') return false;
         try {
-            FeeCredit::approve($participationId, $ready, null);
+            EarlyClaim::approve((int) $claim['id'], null);
         } catch (PayoutException) {
             return false;
         }

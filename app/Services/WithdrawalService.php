@@ -82,6 +82,7 @@ final class WithdrawalService
     {
         if (!in_array($source, ['manual', 'test'], true)) throw new PayoutException('Jenis catatan tidak dikenal.');
         if ($source === 'test' && !DemoThreads::enabled()) throw new PayoutException('Data uji hanya bisa dibuat di server uji (DEMO_THREADS=1).');
+        if ($source === 'test' && !self::tester($userId)) throw new PayoutException('Data uji hanya untuk akun tester (akun Threads demo), bukan freelancer sungguhan.');
         if ($amount < 1000 || $amount > 100_000_000) throw new PayoutException('Nominal 1.000 sampai 100.000.000.');
         if ($paidAt > time() + 300 || $paidAt < time() - 365 * 86400) throw new PayoutException('Waktu transfer harus dalam setahun terakhir.');
         if (mb_strlen($note) > 200) throw new PayoutException('Catatan maksimal 200 karakter.');
@@ -107,6 +108,14 @@ final class WithdrawalService
             throw $error;
         }
         return $trx;
+    }
+
+    /** Akun tester: akun Threads-nya adalah akun demo. */
+    private static function tester(int $userId): bool
+    {
+        $st = Database::pdo()->prepare('SELECT 1 FROM threads_accounts a JOIN demo_accounts d ON d.threads_pk = a.threads_pk WHERE a.user_id = ?');
+        $st->execute([$userId]);
+        return (bool) $st->fetchColumn();
     }
 
     public static function reject(int $id, int $adminId, string $reason): void

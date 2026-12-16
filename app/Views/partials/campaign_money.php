@@ -8,7 +8,7 @@ use App\Services\FeeFlow;
 $flow = FeeFlow::forPart($part);
 $balance = Ledger::balance((int) App\Core\Auth::user()['id']);
 $minimum = Setting::int('min_withdrawal');
-$claim = !empty($campaign['early_claim']) ? EarlyClaim::check($part, $campaign) : null;
+$claim = EarlyClaim::check($part);
 $stages = [
     ['Terhitung', $flow['estimate'], 'Dari views utas yang disetujui'],
     ['Sedang diproses', $flow['holding'] + $flow['review'], 'Sedang diperiksa sebelum masuk saldo'],
@@ -28,9 +28,9 @@ $stages = [
   <div class="money-acts">
     <?php if ($claim): ?>
     <div class="money-act<?= $claim['amount'] ? ' hot' : '' ?>">
-      <div><span>Klaim awal</span><b><?= e(rupiah($claim['amount'])) ?></b><small><?= $claim['amount'] ? 'Cair ke saldo tanpa menunggu proses' : e($claim['reason']) ?></small></div>
+      <div><span>Klaim fee</span><b><?= e(rupiah($claim['amount'])) ?></b><small><?= $claim['amount'] ? 'Ajukan ke admin, masuk saldo setelah di-acc' : e($claim['reason']) ?></small></div>
       <?php if ($claim['amount']): ?>
-      <form class="bare" method="post" action="/saldo/klaim" data-once="Memproses..." data-confirm="Klaim <?= e(rupiah($claim['amount'])) ?> ke saldo? Fee ini ditarik kembali bila utasnya dihapus atau ditolak sebelum diperiksa admin.">
+      <form class="bare" method="post" action="/saldo/klaim" data-once="Memproses..." data-confirm="Ajukan klaim <?= e(rupiah($claim['amount'])) ?>? Masuk saldo setelah di-acc admin.">
         <?= csrf_field() ?>
         <input type="hidden" name="participation" value="<?= (int) $part['id'] ?>">
         <input type="hidden" name="amount" value="<?= (int) $claim['amount'] ?>">
@@ -45,5 +45,5 @@ $stages = [
       <a class="btn small <?= $balance >= $minimum && !($claim['amount'] ?? 0) ? 'primary' : 'outline' ?>" href="/saldo<?= $balance >= $minimum ? '#tarik' : '' ?>" data-turbo="false"><?= $balance >= $minimum ? 'Tarik' : 'Saldo' ?></a>
     </div>
   </div>
-  <?php if ($claim): ?><p class="hint money-note"><?= icon('shield') ?><span>Jangan hapus utas: fee klaim awal yang utasnya hilang atau ditolak sebelum diperiksa admin ditarik kembali dari saldo.</span></p><?php endif ?>
+  
 </section>

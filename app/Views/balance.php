@@ -44,6 +44,7 @@ $dest = static function (array $row, string $extra = '') use ($providerName): vo
 $info = array_values(array_filter(array_map('trim', explode("\n", Setting::str('withdraw_info')))));
 $processing = (int) ($flow['holding'] + $flow['review']);
 $claimNow = array_sum(array_map(static fn (array $c): int => $c['claim']['amount'], $claims));
+$claimPending = array_sum(array_map(static fn (array $c): int => $c['claim']['pending'], $claims));
 $claimable = array_values(array_filter($claims, static fn (array $c): bool => $c['claim']['amount'] > 0));
 // Lembar yang dibuka otomatis setelah form gagal, supaya pesan errornya langsung terlihat.
 $autoOpen = $methodErrors ? 'payout' : (!empty($errors['amount']) ? 'withdraw' : (!empty($errors['claim']) ? 'claim' : ''));
@@ -64,7 +65,7 @@ $autoOpen = $methodErrors ? 'payout' : (!empty($errors['amount']) ? 'withdraw' :
     <p class="wallet-note ok"><?= icon('check') ?>Siap ditarik</p>
     <?php endif ?>
     <?php if ($processing > 0): ?>
-    <button class="wallet-pending" type="button" data-open="processing"><span class="dot"></span><span><b><?= e(rupiah($processing)) ?></b> sedang diproses</span><small>Masuk saldo setelah diperiksa</small></button>
+    <button class="wallet-pending" type="button" data-open="processing"><span class="dot"></span><span><b><?= e(rupiah($processing)) ?></b> sedang diproses</span><small><?= $claimPending ? e(rupiah($claimPending)) . ' sudah diklaim, menunggu acc admin' : ($claimNow ? 'Klaim dulu supaya masuk saldo' : 'Masuk saldo setelah diklaim dan di-acc') ?></small></button>
     <?php endif ?>
   </div>
   <nav class="wallet-actions" aria-label="Aksi saldo">
@@ -92,7 +93,7 @@ $autoOpen = $methodErrors ? 'payout' : (!empty($errors['amount']) ? 'withdraw' :
   <p class="hint">Ke <?= e($providerName($pending['provider'])) ?> · <?= e($pending['account_name']) ?><?= $late ? '. Belum masuk? Hubungi bantuan lewat Live chat.' : '' ?></p>
 </section>
 <?php elseif ($claimNow): ?>
-<button class="wallet-alert claim" type="button" data-open="claim"><span class="tile amber"><?= icon('coins') ?></span><span class="txt"><strong><?= e(rupiah($claimNow)) ?> bisa diklaim sekarang</strong><small>Cairkan fee ke saldo tanpa menunggu proses</small></span><span class="btn small primary">Klaim</span></button>
+<button class="wallet-alert claim" type="button" data-open="claim"><span class="tile amber"><?= icon('coins') ?></span><span class="txt"><strong><?= e(rupiah($claimNow)) ?> bisa diklaim sekarang</strong><small>Ajukan klaim, masuk saldo setelah di-acc admin</small></span><span class="btn small primary">Klaim</span></button>
 <?php elseif (!$method): ?>
 <button class="wallet-alert" type="button" data-open="payout"><span class="tile blue"><?= icon('bank') ?></span><span class="txt"><strong>Atur rekening pencairan</strong><small>Pilih e-wallet atau bank tujuan sekali saja</small></span><span class="btn small outline">Atur</span></button>
 <?php endif ?>
@@ -117,7 +118,7 @@ $autoOpen = $methodErrors ? 'payout' : (!empty($errors['amount']) ? 'withdraw' :
       <h2>Cara tarik saldo</h2>
       <ol>
         <li class="<?= $method ? 'ok' : '' ?>"><i><?= $method ? icon('check') : 1 ?></i><span><strong>Atur rekening</strong>E-wallet atau bank, cukup sekali.</span></li>
-        <li class="<?= $balance >= $minimum ? 'ok' : '' ?>"><i><?= $balance >= $minimum ? icon('check') : 2 ?></i><span><strong>Saldo minimal <?= e(rupiah($minimum)) ?></strong>Fee yang diproses masuk otomatis, atau pakai tombol Klaim.</span></li>
+        <li class="<?= $balance >= $minimum ? 'ok' : '' ?>"><i><?= $balance >= $minimum ? icon('check') : 2 ?></i><span><strong>Saldo minimal <?= e(rupiah($minimum)) ?></strong>Klaim fee yang diproses, lalu tunggu acc admin.</span></li>
         <li><i>3</i><span><strong>Tekan Tarik</strong>Admin mentransfer, biasanya <?= e($eta) ?>.</span></li>
       </ol>
       <button class="btn primary block" type="button" data-open="<?= $method ? 'withdraw' : 'payout' ?>"><?= icon($method ? 'up' : 'bank') ?><?= $method ? 'Tarik saldo' : 'Atur rekening' ?></button>
@@ -156,16 +157,16 @@ $autoOpen = $methodErrors ? 'payout' : (!empty($errors['amount']) ? 'withdraw' :
   <?php endif ?>
 </dialog>
 
-<?php /* ---------- Lembar: klaim awal ---------- */ ?>
-<dialog class="modal sheet" id="claim" aria-label="Klaim awal"<?= $autoOpen === 'claim' ? ' data-autopen' : '' ?>>
-  <div class="sheet-title"><h2>Klaim awal</h2><button class="icon-btn" type="button" data-close aria-label="Tutup"><?= icon('close') ?></button></div>
+<?php /* ---------- Lembar: klaim fee ---------- */ ?>
+<dialog class="modal sheet" id="claim" aria-label="Klaim fee"<?= $autoOpen === 'claim' ? ' data-autopen' : '' ?>>
+  <div class="sheet-title"><h2>Klaim fee</h2><button class="icon-btn" type="button" data-close aria-label="Tutup"><?= icon('close') ?></button></div>
   <?php if (!empty($errors['claim'])): ?><div class="notice bad" role="alert"><?= icon('alert') ?><span><?= e($errors['claim']) ?></span></div><?php endif ?>
   <?php if (!$claims): ?>
-    <div class="sheet-state"><?= icon('coins') ?><strong>Belum ada fee yang bisa diklaim</strong><p>Klaim awal tersedia di campaign yang mengaktifkannya. Fee biasa tetap masuk otomatis setelah masa tahan.</p><a class="btn outline" href="/campaign">Lihat campaign<?= icon('arrow') ?></a></div>
+    <div class="sheet-state"><?= icon('coins') ?><strong>Belum ada fee yang bisa diklaim</strong><p>Fee bertambah setiap 1.000 views dari utas yang disetujui. Setelah ada, klaim di sini lalu tunggu acc admin.</p><a class="btn outline" href="/campaign">Lihat campaign<?= icon('arrow') ?></a></div>
   <?php else: ?>
-    <p class="hint">Cairkan fee yang sudah terhitung ke saldo sekarang, tanpa menunggu proses.</p>
+    <ol class="claim-steps"><li class="on">Klaim</li><li>Acc admin</li><li>Masuk saldo</li></ol>
     <?php if (count($claimable) > 1): ?>
-    <form class="claim-all" method="post" action="/saldo/klaim-semua" data-once="Memproses..." data-confirm="Klaim <?= e(rupiah($claimNow)) ?> dari <?= count($claimable) ?> campaign ke saldo? Fee ditarik kembali bila utasnya dihapus atau ditolak sebelum diperiksa admin.">
+    <form class="claim-all" method="post" action="/saldo/klaim-semua" data-once="Mengajukan..." data-confirm="Ajukan klaim <?= e(rupiah($claimNow)) ?> dari <?= count($claimable) ?> campaign? Masuk saldo setelah di-acc admin.">
       <?= csrf_field() ?><input type="hidden" name="total" value="<?= $claimNow ?>">
       <button class="btn primary block large" type="submit"><?= icon('in') ?>Klaim semua <?= e(rupiah($claimNow)) ?></button>
     </form>
@@ -173,17 +174,18 @@ $autoOpen = $methodErrors ? 'payout' : (!empty($errors['amount']) ? 'withdraw' :
     <ul class="claim-sheet">
       <?php foreach ($claims as $c): $r = $c['claim']; ?>
       <li>
-        <div class="claim-row"><div class="min-w-0"><strong><?= e($c['title']) ?></strong><small>Terhitung <?= e(rupiah((int) $c['fee_total'])) ?> · sudah masuk <?= e(rupiah((int) $c['fee_credited'])) ?></small></div><b><?= e(rupiah($r['amount'])) ?></b></div>
+        <div class="claim-row"><div class="min-w-0"><strong><?= e($c['title']) ?></strong><small>Terhitung <?= e(rupiah((int) $c['fee_total'])) ?> · sudah masuk <?= e(rupiah((int) $c['fee_credited'])) ?></small></div><b><?= e(rupiah($r['amount'] ?: $r['pending'])) ?></b></div>
         <?php if ($r['amount'] > 0): ?>
-        <form class="bare" method="post" action="/saldo/klaim" data-once="Memproses..." data-confirm="Klaim <?= e(rupiah($r['amount'])) ?> ke saldo? Fee ini ditarik kembali bila utasnya dihapus atau ditolak sebelum diperiksa admin.">
+        <form class="bare" method="post" action="/saldo/klaim" data-once="Mengajukan..." data-confirm="Ajukan klaim <?= e(rupiah($r['amount'])) ?>? Masuk saldo setelah di-acc admin.">
           <?= csrf_field() ?><input type="hidden" name="participation" value="<?= (int) $c['id'] ?>"><input type="hidden" name="amount" value="<?= (int) $r['amount'] ?>">
           <button class="btn <?= count($claimable) > 1 ? 'outline' : 'primary' ?> block" type="submit"><?= icon('in') ?>Klaim <?= e(rupiah($r['amount'])) ?></button>
         </form>
+        <?php elseif ($r['pending']): ?><p class="claim-why wait"><?= icon('clock') ?><span>Menunggu acc admin. Masuk saldo setelah disetujui.</span></p>
         <?php else: ?><p class="claim-why"><?= icon('clock') ?><span><?= e($r['reason']) ?></span></p><?php endif ?>
       </li>
       <?php endforeach ?>
     </ul>
-    <p class="flow-note"><?= icon('shield') ?><span>Klaim bisa diulang setiap views bertambah (minimal dan jeda diatur per campaign). <strong>Jangan hapus utas</strong>: fee klaim yang utasnya hilang atau ditolak akan ditarik kembali.</span></p>
+    <p class="flow-note"><?= icon('shield') ?><span>Admin memeriksa views dan klik sebelum menyetujui. Klaim bisa diajukan lagi setiap fee bertambah. <a href="/riwayat?tab=klaim">Riwayat klaim</a></span></p>
   <?php endif ?>
 </dialog>
 
@@ -231,9 +233,10 @@ $autoOpen = $methodErrors ? 'payout' : (!empty($errors['amount']) ? 'withdraw' :
   <ol class="proc-flow">
     <li class="ok"><i><?= icon('send') ?></i><span><strong>Utas dikirim dan disetujui</strong>Admin memeriksa utas sesuai brief.</span></li>
     <li class="ok"><i><?= icon('eye') ?></i><span><strong>Views naik, fee dihitung</strong>Setiap 1.000 views menambah fee.</span></li>
-    <li class="now"><i><?= icon('clock') ?></i><span><strong>Sedang diproses</strong>Fee diperiksa supaya adil. Kamu di tahap ini.</span></li>
-    <li><i><?= icon('wallet') ?></i><span><strong>Masuk saldo</strong>Otomatis, lalu bisa langsung ditarik.</span></li>
+    <li class="<?= $claimPending ? 'ok' : 'now' ?>"><i><?= icon('coins') ?></i><span><strong>Klaim fee</strong><?= $claimPending ? 'Sudah diklaim ' . e(rupiah($claimPending)) . '.' : 'Tekan Klaim untuk mengajukan fee ke admin.' ?></span></li>
+    <li class="<?= $claimPending ? 'now' : '' ?>"><i><?= icon('shield') ?></i><span><strong>Acc admin</strong>Admin memeriksa views dan klik.</span></li>
+    <li><i><?= icon('wallet') ?></i><span><strong>Masuk saldo</strong>Setelah disetujui, langsung bisa ditarik.</span></li>
   </ol>
-  <p class="hint">Fee yang diproses sudah tercatat dan tidak hilang.<?= $claimNow ? ' Mau lebih cepat? Sebagian bisa diklaim sekarang.' : '' ?></p>
+  <p class="hint">Fee yang diproses sudah tercatat dan tidak hilang. Fee baru masuk saldo setelah kamu klaim dan admin menyetujui.</p>
   <?php if ($claimNow): ?><button class="btn primary block mt-3" type="button" data-close data-open="claim"><?= icon('coins') ?>Klaim <?= e(rupiah($claimNow)) ?> sekarang</button><?php endif ?>
 </dialog>

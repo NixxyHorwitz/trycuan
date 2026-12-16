@@ -168,7 +168,12 @@ try {
     ShortLink::markLost($link0);
     $check('Perlu review tidak dikreditkan', !AutoCredit::run($p0) && Ledger::balance($ids[0]) === 0);
     ShortLink::markSeen($link0);
-    $check('Akun wajar dikreditkan sekali', AutoCredit::run($p0) && !AutoCredit::run($p0) && Ledger::balance($ids[0]) === 100000);
+    // Fee tidak pernah masuk tanpa klaim; setelah diklaim, akun wajar langsung disetujui otomatis.
+    $check('Tanpa klaim tidak dikreditkan', !AutoCredit::run($p0) && Ledger::balance($ids[0]) === 0);
+    $partRow = $db->query("SELECT * FROM participations WHERE id = $p0")->fetch();
+    $amount = App\Services\EarlyClaim::check($partRow)['amount'];
+    $check('Akun wajar dikreditkan sekali setelah klaim', $amount > 0 && App\Services\EarlyClaim::claim($ids[0], $p0, $amount) === $amount && Ledger::balance($ids[0]) === $amount && !AutoCredit::run($p0)
+        && (int) $db->query("SELECT COUNT(*) FROM fee_claims WHERE participation_id = $p0 AND status = 'approved' AND decided_by IS NULL")->fetchColumn() === 1);
     Setting::set('hold_days', 10);
     $db->exec("UPDATE fee_holds SET reached_at = reached_at - INTERVAL 4 DAY WHERE participation_id = {$parts[1]}");
     $db->exec("UPDATE submissions SET last_checked_at = NOW() WHERE participation_id = {$parts[1]}");
@@ -209,7 +214,7 @@ try {
     $check('Freelancer ditolak di login admin', $w->status === 422 && $w->get('/admin')->status === 303);
     $w->post('/admin/masuk', ['email' => "adm-6-$run@example.test", 'password' => $password], '/admin/masuk');
     $check('Admin masuk ke panel', $w->status === 303 && str_contains($w->headers, 'trycuan_admin') && stripos($w->headers, 'path=/admin') !== false && $w->get('/dashboard')->status === 303);
-    foreach (['/admin' => 'Fee siap', '/admin/user' => "Adm $run", '/admin/fee' => 'Pencairan', '/admin/scraper' => 'Request 24 jam', '/admin/audit' => 'clicks.accepted', '/admin/pengaturan?grup=fee' => 'Masa tahan', '/admin/pengaturan' => 'Nama situs', '/admin/pengaturan?grup=google' => 'Redirect URI', '/admin/pengaturan?grup=livechat-tg' => 'Log error Telegram', '/admin/pengaturan?grup=akun-threads' => 'Wajib verifikasi kode di bio', '/admin/seo' => 'Kesiapan', '/admin/seo?grup=seo-sosial' => 'Gambar berbagi', '/admin/trafik' => 'Sedang online', "/admin/campaign/$campaign/dokumen" => 'Aset kit posting', "/admin/campaign/$campaign/dokumen/baru" => 'Isi dokumen', '/admin/tim' => 'Tambah admin', '/admin/akun-saya' => 'Password baru', '/admin/pengumuman' => 'Tulis pengumuman', '/admin/banner' => 'Tambah banner', '/admin/klik' => 'Log klik', '/admin/utas' => 'Menunggu', '/admin/penarikan' => 'Penarikan', "/admin/campaign/$campaign/ringkasan" => 'Peringkat akun', "/admin/campaign/$campaign/duplikat" => '(salinan)', "/admin/akun/$p0" => 'Median', "/admin/user/{$ids[0]}" => 'Data diri'] as $path => $text) {
+    foreach (['/admin' => 'Klaim fee', '/admin/user' => "Adm $run", '/admin/fee' => 'Pencairan', '/admin/scraper' => 'Request 24 jam', '/admin/audit' => 'clicks.accepted', '/admin/pengaturan?grup=fee' => 'Masa tahan', '/admin/pengaturan' => 'Nama situs', '/admin/pengaturan?grup=google' => 'Redirect URI', '/admin/pengaturan?grup=livechat-tg' => 'Log error Telegram', '/admin/pengaturan?grup=akun-threads' => 'Wajib verifikasi kode di bio', '/admin/seo' => 'Kesiapan', '/admin/seo?grup=seo-sosial' => 'Gambar berbagi', '/admin/trafik' => 'Sedang online', "/admin/campaign/$campaign/dokumen" => 'Aset kit posting', "/admin/campaign/$campaign/dokumen/baru" => 'Isi dokumen', '/admin/tim' => 'Tambah admin', '/admin/akun-saya' => 'Password baru', '/admin/pengumuman' => 'Tulis pengumuman', '/admin/banner' => 'Tambah banner', '/admin/klik' => 'Log klik', '/admin/utas' => 'Menunggu', '/admin/penarikan' => 'Penarikan', "/admin/campaign/$campaign/ringkasan" => 'Peringkat akun', "/admin/campaign/$campaign/duplikat" => '(salinan)', "/admin/akun/$p0" => 'Median', "/admin/user/{$ids[0]}" => 'Data diri'] as $path => $text) {
         $check("Halaman $path", $w->get($path)->status === 200 && str_contains($w->body, $text));
     }
     $check('Pencarian', str_contains($w->get('/admin/user?cari=' . urlencode("ganti.$run"))->body, "Adm $run 0") && str_contains($w->get('/admin/user?cari=%25%25zzz')->body, 'Tidak ada user'));

@@ -8,7 +8,7 @@ $names = ['submission' => 'Utas', 'campaign' => 'Campaign', 'fee' => 'Fee', 'wit
 <?php if ($scraper['paused']): ?><div class="notice bad" role="alert"><?= icon('alert') ?><span>Scraper dijeda sampai <?= e(date('H:i', $scraper['open_until'])) ?> WIB. <a href="/admin/scraper">Periksa</a></span></div><?php endif ?>
 <div class="kpis">
   <a class="kpi<?= $pending ? ' todo' : '' ?>" href="/admin/utas"><span><?= icon('file') ?>Review utas</span><strong><?= (int) $pending ?></strong><small><?= $pending ? 'menunggu keputusan' : 'semua sudah ditinjau' ?></small></a>
-  <a class="kpi<?= $fees ? ' todo' : '' ?>" href="/admin/fee"><span><?= icon('coins') ?>Fee siap</span><strong><?= (int) $fees ?></strong><small>akun siap dikreditkan</small></a>
+  <a class="kpi<?= $fees ? ' todo' : '' ?>" href="/admin/fee"><span><?= icon('coins') ?>Klaim fee</span><strong><?= (int) $fees ?></strong><small>menunggu acc</small></a>
   <a class="kpi<?= $withdrawals ? ' todo' : '' ?>" href="/admin/penarikan"><span><?= icon('bank') ?>Penarikan</span><strong><?= (int) $withdrawals ?></strong><small>menunggu transfer</small></a>
   <a class="kpi" href="/admin/user"><span><?= icon('users') ?>Freelancer aktif</span><strong><?= (int) $counts['active'] ?></strong><small><?= (int) $counts['blocked'] ?> diblokir</small></a>
 </div>

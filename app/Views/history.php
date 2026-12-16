@@ -17,6 +17,7 @@ $counts = array_count_values(array_column($withdrawals, 'status'));
 
 <nav class="chips" aria-label="Jenis riwayat">
   <a class="chip" href="/riwayat"<?= $tab === 'penarikan' ? ' aria-current="true"' : '' ?>>Penarikan <b><?= count($withdrawals) ?></b></a>
+  <a class="chip" href="/riwayat?tab=klaim"<?= $tab === 'klaim' ? ' aria-current="true"' : '' ?>>Klaim fee <b><?= count($claimsLog) ?></b></a>
   <a class="chip" href="/riwayat?tab=mutasi"<?= $tab === 'mutasi' ? ' aria-current="true"' : '' ?>>Mutasi saldo <b><?= count($entries) ?></b></a>
 </nav>
 
@@ -49,6 +50,30 @@ $counts = array_count_values(array_column($withdrawals, 'status'));
     </ul>
     <p class="empty" data-none hidden>Tidak ada penarikan dengan status ini.</p>
   </div>
+  <?php endif ?>
+<?php elseif ($tab === 'klaim'): ?>
+  <?php if (!$claimsLog): ?>
+  <section class="empty"><?= icon('coins') ?><h2>Belum ada klaim</h2><p>Klaim fee dari halaman Saldo. Setelah di-acc admin, fee masuk saldo.</p><a class="btn primary" href="/saldo#klaim" data-turbo="false"><?= icon('coins') ?>Klaim fee</a></section>
+  <?php else: ?>
+  <ul class="hs-list">
+    <?php foreach ($claimsLog as $c): $s = $c['status']; ?>
+    <li class="hs-item">
+      <div class="hs-top">
+        <span class="tile amber"><?= icon('coins') ?></span>
+        <div class="min-w-0"><strong><?= e(rupiah((int) ($s === 'approved' ? $c['credited'] : $c['amount']))) ?></strong><small><?= e($c['title']) ?></small></div>
+        <span class="pill <?= ['pending' => 'warn', 'approved' => 'good', 'rejected' => 'bad'][$s] ?>"><?= ['pending' => 'Menunggu acc', 'approved' => 'Masuk saldo', 'rejected' => 'Ditolak'][$s] ?></span>
+      </div>
+      <ol class="hs-steps">
+        <li class="ok"><i><?= icon('check') ?></i><span>Diklaim<small><?= e(date('d/m/Y H:i', strtotime($c['created_at']))) ?></small></span></li>
+        <li class="<?= $s === 'pending' ? 'now' : ($s === 'rejected' ? 'fail' : 'ok') ?>"><i><?= $s === 'rejected' ? icon('close') : ($s === 'approved' ? icon('check') : '2') ?></i><span><?= $s === 'rejected' ? 'Ditolak' : 'Acc admin' ?><small><?= $c['decided_at'] ? e(date('d/m/Y H:i', strtotime($c['decided_at']))) : 'Menunggu' ?></small></span></li>
+        <li class="<?= $s === 'approved' ? 'ok' : '' ?>"><i><?= $s === 'approved' ? icon('check') : '3' ?></i><span>Masuk saldo<small><?= $s === 'approved' ? 'Selesai' : '-' ?></small></span></li>
+      </ol>
+      <?php if ($s === 'rejected' && $c['reason']): ?><p class="hs-note bad"><?= icon('alert') ?><span><?= e($c['reason']) ?></span></p><?php endif ?>
+      <?php if ($s === 'approved' && (int) $c['credited'] < (int) $c['amount']): ?><p class="hint">Diklaim <?= e(rupiah((int) $c['amount'])) ?>, yang masuk menyesuaikan views terakhir.</p><?php endif ?>
+      <div class="hs-foot"><span class="hs-trx"><small>ID klaim</small><code><?= e($c['trx_id']) ?></code></span></div>
+    </li>
+    <?php endforeach ?>
+  </ul>
   <?php endif ?>
 <?php else: ?>
   <section class="card flush" data-filter-group>

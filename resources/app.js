@@ -82,6 +82,46 @@ document.addEventListener('click', async (e) => {
   }
 });
 
+// Halaman depan: elemen muncul saat digulir, angka menghitung naik.
+const countUp = (el) => {
+  const target = Number(el.dataset.count) || 0;
+  const pre = el.dataset.prefix || '';
+  const post = el.dataset.suffix || '';
+  if (calm || !target) { el.textContent = pre + number.format(target) + post; return; }
+  const start = performance.now();
+  const step = (t) => {
+    const k = Math.min(1, (t - start) / 1200);
+    el.textContent = pre + number.format(Math.round(target * (1 - (1 - k) ** 3))) + post;
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+};
+// Ditampilkan berdasarkan posisi gulir, bukan IntersectionObserver: gulir cepat atau lompatan tautan
+// bisa melewati elemen tanpa pernah terlihat, dan elemen itu akan tersembunyi selamanya.
+let landingItems = [];
+let landingTick = 0;
+const landingReveal = () => {
+  landingTick = 0;
+  const limit = innerHeight - 40;
+  landingItems = landingItems.filter((el) => {
+    if (el.getBoundingClientRect().top > limit) return true;
+    el.classList.add('in');
+    el.querySelectorAll('[data-count]').forEach(countUp);
+    return false;
+  });
+};
+const landingQueue = () => { if (!landingTick) landingTick = requestAnimationFrame(landingReveal); };
+addEventListener('scroll', landingQueue, { passive: true });
+addEventListener('resize', landingQueue, { passive: true });
+document.addEventListener('turbo:load', () => {
+  landingItems = $$('.landing [data-anim]');
+  if (!landingItems.length) return;
+  document.body.classList.add('lp-js');
+  if (calm) { landingItems.forEach((el) => el.classList.add('in')); $$('.landing [data-count]').forEach(countUp); landingItems = []; return; }
+  landingItems.forEach((el, i) => el.style.setProperty('--d', String((i % 6) * 70) + 'ms'));
+  landingQueue();
+});
+
 // Data manager: tombol hapus baru aktif setelah kata konfirmasi diketik persis.
 const dmSync = (input) => {
   const go = input.form?.querySelector('[data-dm-go]');
