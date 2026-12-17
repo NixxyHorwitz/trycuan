@@ -16,7 +16,6 @@ final class OverviewController
 {
     public function index(): void
     {
-        $fees = FeeCredit::queue();
         $days = in_array(query('hari'), ['7', '14', '30'], true) ? (int) query('hari') : 14;
         View::render('admin/overview', [
             'title' => 'Ringkasan',
@@ -29,7 +28,7 @@ final class OverviewController
             'counts' => User::counts(),
             'pending' => Submission::pendingCount(),
             'withdrawals' => Withdrawal::pendingCount(),
-            'fees' => count(array_filter($fees, static fn (array $r): bool => $r['ready'] > 0)),
+            'fees' => \App\Services\EarlyClaim::pendingCount(),
             'scraper' => ScrapeGuard::health(),
         ], 'admin');
     }

@@ -1,0 +1,49 @@
+<?php
+/** Penghasilan satu campaign: rincian fee, klaim awal, dan tarik saldo. Variabel: $part, $campaign. */
+use App\Models\Ledger;
+use App\Models\Setting;
+use App\Services\EarlyClaim;
+use App\Services\FeeFlow;
+
+$flow = FeeFlow::forPart($part);
+$balance = Ledger::balance((int) App\Core\Auth::user()['id']);
+$minimum = Setting::int('min_withdrawal');
+$claim = EarlyClaim::check($part);
+$stages = [
+    ['Terhitung', $flow['estimate'], 'Dari views utas yang disetujui'],
+    ['Sedang diproses', $flow['holding'] + $flow['review'], 'Sedang diperiksa sebelum masuk saldo'],
+    ['Masuk saldo', $flow['credited'], 'Sudah aman, bisa ditarik'],
+];
+?>
+<section class="card money-card" id="penghasilan">
+  <div class="money-head">
+    <div><h2>Penghasilan di campaign ini</h2><p class="hint"><?= angka($flow['views']) ?> views</p></div>
+    <a class="more" href="/riwayat?tab=mutasi">Riwayat<?= icon('chevron') ?></a>
+  </div>
+  <ol class="money-steps">
+    <?php foreach ($stages as $i => [$label, $amount, $text]): ?>
+    <li class="<?= $i === 2 ? 'done' : ($i === 1 && $amount > 0 ? 'busy' : '') ?>"><span><?= e($label) ?></span><b><?= e(rupiah($amount)) ?></b><small><?= e($text) ?></small></li>
+    <?php endforeach ?>
+  </ol>
+  <div class="money-acts">
+    <?php if ($claim): ?>
+    <div class="money-act<?= $claim['amount'] ? ' hot' : '' ?>">
+      <div><span>Klaim fee</span><b><?= e(rupiah($claim['amount'])) ?></b><small><?= $claim['amount'] ? 'Ajukan ke admin, masuk saldo setelah di-acc' : e($claim['reason']) ?></small></div>
+      <?php if ($claim['amount']): ?>
+      <form class="bare" method="post" action="/saldo/klaim" data-once="Memproses..." data-confirm="Ajukan klaim <?= e(rupiah($claim['amount'])) ?>? Masuk saldo setelah di-acc admin.">
+        <?= csrf_field() ?>
+        <input type="hidden" name="participation" value="<?= (int) $part['id'] ?>">
+        <input type="hidden" name="amount" value="<?= (int) $claim['amount'] ?>">
+        <input type="hidden" name="kembali" value="/campaign/<?= (int) $campaign['id'] ?>">
+        <button class="btn small primary" type="submit">Klaim</button>
+      </form>
+      <?php endif ?>
+    </div>
+    <?php endif ?>
+    <div class="money-act">
+      <div><span>Saldo bisa ditarik</span><b><?= e(rupiah($balance)) ?></b><small><?= $balance >= $minimum ? 'Ke e-wallet atau bank, 1 sampai 3 jam' : 'Minimal ' . e(rupiah($minimum)) . ', kurang ' . e(rupiah($minimum - max(0, $balance))) ?></small></div>
+      <a class="btn small <?= $balance >= $minimum && !($claim['amount'] ?? 0) ? 'primary' : 'outline' ?>" href="/saldo<?= $balance >= $minimum ? '#tarik' : '' ?>" data-turbo="false"><?= $balance >= $minimum ? 'Tarik' : 'Saldo' ?></a>
+    </div>
+  </div>
+  
+</section>

@@ -9,6 +9,8 @@ final class View
     {
         http_response_code($status);
         $data += ['title' => 'TryCuan', 'user' => Auth::user(), 'flash' => Session::takeFlash(), 'errors' => [], 'old' => [], 'seo' => null, 'active' => ''];
+        // Halaman tanpa data SEO (panel, akun, admin) tidak boleh diindeks, termasuk oleh crawler yang tidak membaca meta.
+        if ($data['seo'] === null || !empty($data['seo']['noindex']) || $status >= 400) header('X-Robots-Tag: noindex, nofollow');
         $content = self::capture($template, $data);
         echo self::capture('layouts/' . $layout, $data + ['content' => $content]);
     }

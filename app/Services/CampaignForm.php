@@ -53,6 +53,19 @@ final class CampaignForm
             elseif ($money['budget'] < $money['cap_per_account']) $errors['budget'] = 'Anggaran minimal sebesar batas per akun.';
         }
 
+        // Klaim awal: fee terhitung boleh cair sebelum masa tahan.
+        // Kolom yang tidak dikirim sama sekali memakai bawaan (tertutup); yang dikirim kosong tetap divalidasi.
+        $field = static fn (string $key, string $default): string => array_key_exists($key, $in) ? $text($key) : $default;
+        $claim = ['early_claim' => $field('early_claim', '0') === '1' ? 1 : 0];
+        if (!in_array($field('early_claim', '0'), ['0', '1'], true)) $errors['early_claim'] = 'Pilih Ya atau Tidak.';
+        foreach (['early_claim_min' => [1000, self::MAX_MONEY, 'Isi minimal Rp1.000.', '5000'], 'early_claim_gap' => [1, 720, 'Isi 1 sampai 720 jam.', '24']] as $key => [$lo, $hi, $message, $default]) {
+            $claim[$key] = self::integer($field($key, $default), $lo, $hi);
+            if ($claim[$key] === null) $errors[$key] = $message;
+        }
+        if ($claim['early_claim_min'] !== null && $money['cap_per_account'] !== null && $claim['early_claim_min'] > $money['cap_per_account']) {
+            $errors['early_claim_min'] = 'Minimal klaim tidak boleh melebihi batas per akun.';
+        }
+
         $countries = array_values(array_unique(array_filter(preg_split('/[\s,]+/', strtoupper($text('target_countries'))) ?: [])));
         if (!$countries || count($countries) > 15 || preg_grep('/^[A-Z]{2}$/D', $countries, PREG_GREP_INVERT)) {
             $errors['target_countries'] = 'Isi kode negara dua huruf, misalnya ID atau ID, MY.';
@@ -87,6 +100,7 @@ final class CampaignForm
             'starts_at' => $starts?->format('Y-m-d H:i:s'),
             'ends_at' => $ends?->format('Y-m-d H:i:s'),
             'status' => $status,
+            ...$claim,
         ], $errors];
     }
 
@@ -94,7 +108,7 @@ final class CampaignForm
     public static function values(?array $campaign): array
     {
         if (!$campaign) {
-            return ['rate_per_1k' => '10000', 'status' => 'draft', 'min_length' => '0', 'target_countries' => 'ID', 'starts_at' => date('Y-m-d\TH:i')];
+            return ['rate_per_1k' => '5000', 'cap_per_account' => '250000', 'budget' => '5000000', 'early_claim' => '0', 'early_claim_min' => '5000', 'early_claim_gap' => '24', 'status' => 'draft', 'min_length' => '0', 'target_countries' => 'ID', 'starts_at' => date('Y-m-d\TH:i')];
         }
         $rules = Campaign::rules($campaign);
         return [

@@ -8,9 +8,6 @@ use App\Core\Database;
 
 final class PayoutMethod
 {
-    public const PROVIDERS = ['BCA' => 'BCA', 'BRI' => 'BRI', 'BNI' => 'BNI', 'MANDIRI' => 'Mandiri', 'BSI' => 'BSI', 'CIMB' => 'CIMB Niaga', 'PERMATA' => 'Permata',
-        'JAGO' => 'Bank Jago', 'SEABANK' => 'SeaBank', 'DANA' => 'DANA', 'GOPAY' => 'GoPay', 'OVO' => 'OVO', 'SHOPEEPAY' => 'ShopeePay', 'LINKAJA' => 'LinkAja'];
-
     public static function forUser(int $userId): ?array
     {
         $st = Database::pdo()->prepare('SELECT * FROM payout_methods WHERE user_id = ?');

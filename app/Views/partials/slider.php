@@ -7,7 +7,7 @@ if (!$slides) return;
   <div class="slides" data-slides>
     <?php foreach ($slides as $i => $s): $href = $s['href'] ?? null; $tag = $href ? 'a' : 'div'; ?>
     <<?= $tag ?> class="slide"<?= $href ? ' href="' . e($href) . '"' . (str_starts_with($href, 'https:') ? ' target="_blank" rel="noopener"' : '') . ' data-turbo="false"' : '' ?> aria-roledescription="slide" aria-label="<?= $i + 1 ?> dari <?= count($slides) ?>">
-      <picture><source media="(max-width: 639px)" srcset="<?= e(SiteImage::url($s['image_mobile'] ?: $s['image_desktop'])) ?>"><img src="<?= e(SiteImage::url($s['image_desktop'])) ?>" alt="<?= e($s['title']) ?>" width="1500" height="500"<?= $i ? ' loading="lazy"' : '' ?>></picture>
+      <picture><source media="(max-width: 639px)" srcset="<?= e(SiteImage::url($s['image_mobile'] ?: $s['image_desktop'])) ?>"><img src="<?= e(SiteImage::url($s['image_desktop'])) ?>" alt="<?= e($s['title']) ?>" width="1500" height="500"<?= $i ? ' loading="lazy" decoding="async"' : ' fetchpriority="high"' ?>></picture>
     </<?= $tag ?>>
     <?php endforeach ?>
   </div>

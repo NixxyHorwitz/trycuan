@@ -35,6 +35,7 @@ final class DashboardController
             'linked' => $link && $link['link_verified_at'] !== null,
             'card' => $account ? AccountCard::build($account, (int) ($campaign['id'] ?? 0)) : null,
             'running' => $running,
+            'flow' => \App\Services\FeeFlow::forUser((int) $user['id']),
             'open' => array_values(array_filter(Campaign::visible($account ? (int) $account['id'] : null), static fn (array $c): bool => !$c['participation_id'] && Campaign::state($c) === 'open')),
             'posts' => $part ? count(Submission::forParticipation((int) $part['id'])) : 0,
         ], 'app');

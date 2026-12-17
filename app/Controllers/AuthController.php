@@ -19,7 +19,7 @@ final class AuthController
 {
     public function registerForm(): void
     {
-        View::render('auth/register', ['title' => setting('seo_daftar_title'), 'seo' => Seo::page('daftar', '/daftar')], 'auth');
+        View::render('auth/register', ['title' => setting('seo_daftar_title'), 'seo' => Seo::page('daftar', '/daftar') + ['image' => 'og-daftar']], 'auth');
     }
 
     public function register(): void
@@ -58,14 +58,17 @@ final class AuthController
     {
         $notice = $_SESSION['notice'] ?? null;
         unset($_SESSION['notice']);
-        View::render('auth/login', ['title' => 'Masuk', 'errors' => $notice ? ['google' => $notice] : [], 'seo' => ['path' => '/masuk', 'description' => 'Masuk untuk melihat campaign, views, dan saldo.']], 'auth');
+        View::render('auth/login', ['title' => 'Masuk ke akun', 'errors' => $notice ? ['google' => $notice] : [], 'seo' => ['path' => '/masuk', 'description' => 'Masuk ke ' . setting('site_name') . ' untuk melihat campaign yang kamu ikuti, memantau views utas Threads, dan menarik saldo ke e-wallet atau bank.']], 'auth');
     }
 
     public function login(): void
     {
         $email = strtolower(trim(post('email')));
         [$error, $status] = Login::attempt($email, post('password'), 'freelancer', post('remember') === '1');
-        if ($error === null) redirect(Auth::intended());
+        if ($error === null) {
+            Session::flash('Berhasil masuk. Selamat datang kembali.');
+            redirect(Auth::intended());
+        }
         View::render('auth/login', ['title' => 'Masuk', 'errors' => ['form' => $error], 'old' => ['email' => $email, 'remember' => post('remember')]], 'auth', $status);
     }
 

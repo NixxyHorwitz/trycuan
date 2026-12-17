@@ -41,8 +41,7 @@ final class CurlFetcher implements Fetcher
         $body = '';
         $tooLarge = false;
         $curl = curl_init($url);
-        curl_setopt_array($curl, [
-            CURLOPT_PROTOCOLS_STR => 'https',
+        curl_setopt_array($curl, \App\Core\Http::curlHttpsOnly() + [
             CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_CONNECTTIMEOUT => 8,
             CURLOPT_TIMEOUT_MS => $timeoutMs,

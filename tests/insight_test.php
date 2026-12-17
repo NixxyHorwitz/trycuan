@@ -145,7 +145,7 @@ try {
     $check('Butuh masuk', $w->get($path)->status === 303);
     $w->post('/masuk', ['email' => "ins-a-$run@example.test", 'password' => $password], '/masuk');
     $check('Form terbuka dan link terisi', $w->get("$path?utas=$id")->status === 200 && str_contains($w->body, $post['post_code']));
-    $check('Tombol setor di campaign', str_contains($w->get("/campaign/$cid")->body, "$path?utas=$id"));
+    $check('Tombol update views di campaign', str_contains($w->get("/campaign/$cid")->body, "/views#utas-$id"));
     $send = static function (array $over = [], ?string $content = null, ?Client $as = null) use ($w, $path, $url, $image): Client {
         $file = tempnam(sys_get_temp_dir(), 'tc');
         file_put_contents($file, $content ?? $image());
@@ -185,12 +185,20 @@ try {
     $check('Tidak bisa disetujui dua kali', $decide(['keputusan' => 'setujui', 'views' => '9000'], $rid) === 422 && $fee() === 20000);
     $check('Views insight bertahan saat Threads belum menampilkan', $refresh(null) === 'ok' && (int) Submission::find($id)['views'] === 2400 && $fee() === 20000);
     $check('Setoran lebih kecil ditolak', $send(['views' => '2400'])->status === 422);
-    $check('Setoran berikutnya diterima', $send(['views' => '5200'])->status === 303);
+    $check('Halaman Update views', $w->get('/views')->status === 200 && str_contains($w->body, "utas-$id") && str_contains($w->body, '2.400'));
+    $file = tempnam(sys_get_temp_dir(), 'tc');
+    file_put_contents($file, $image());
+    $viaPage = $w->post($path, ['utas' => (string) $id, 'kembali' => 'views', 'views' => '2300', 'bukti' => new CURLFile($file, 'image/png', 'x.png')], '/views', true);
+    $check('Gagal dari Update views kembali dengan pesan', $viaPage->status === 303 && str_contains($viaPage->headers, '/views#utas-') && str_contains($w->get('/views')->body, 'data-form-error'));
+    file_put_contents($file, $image());
+    $viaPage = $w->post($path, ['utas' => (string) $id, 'kembali' => 'views', 'views' => '5200', 'bukti' => new CURLFile($file, 'image/png', 'x.png')], '/views', true);
+    unlink($file);
+    $check('Setoran dari Update views diterima', $viaPage->status === 303 && str_contains($viaPage->headers, 'Location: /views') && str_contains($w->get('/views')->body, 'Ditinjau admin'));
     $second = (int) $db->query("SELECT MAX(id) FROM view_reports WHERE submission_id = $id")->fetchColumn();
     $check('Setoran kedua disetujui', $decide(['keputusan' => 'setujui', 'views' => '5200'], $second) === 303 && $fee() === 50000);
     $check('Pembatalan mengembalikan angka sebelumnya', $decide(['keputusan' => 'tolak', 'alasan' => 'Editan'], $second) === 303 && (int) Submission::find($id)['views'] === 2400 && $fee() === 20000);
     $check('Angka Threads mengambil alih', $refresh(1800) === 'ok' && (int) Submission::find($id)['views'] === 1800 && Submission::find($id)['view_source'] === 'threads' && $fee() === 10000);
-    $check('Views Threads yang hilang tetap ditandai', $refresh(null) === 'failed' && (int) Submission::find($id)['views'] === 1800);
+    $check('Views tak tampil bukan error dan angka tetap', $refresh(null) === 'ok' && (int) Submission::find($id)['views'] === 1800 && Submission::find($id)['last_error'] === null);
     $db->exec("UPDATE submissions SET status = 'rejected' WHERE id = $id");
     $check('Utas ditolak tidak bisa disetor', $error(fn () => ViewReports::submit(['id' => $p, 'campaign_id' => $cid], $post['post_code'], 9000, [])) !== '');
     $db->exec("UPDATE campaigns SET ends_at = NOW() - INTERVAL 2 DAY, starts_at = NOW() - INTERVAL 5 DAY WHERE id = $cid");

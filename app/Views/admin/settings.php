@@ -71,6 +71,30 @@ $field = static function (string $key, array $spec) use ($errors, $old, $campaig
     <form class="card" method="post" action="/admin/pengaturan/tes-email" data-once="Mengirim..."><?= csrf_field() ?><h2>Tes pengiriman</h2><p class="hint mb-3">Mengirim satu email ke <?= e($user['email']) ?> memakai pengaturan tersimpan.</p><button class="btn outline" type="submit"><?= icon('send') ?><span>Kirim email tes</span></button></form>
     <?php elseif ($group === 'seo-sosial'): ?>
     <section class="card"><h2>Pratinjau saat dibagikan</h2><div class="share"><img src="<?= e(parse_url(App\Services\Seo::image(), PHP_URL_PATH)) ?>" alt="Gambar berbagi"><div><span><?= e(strtoupper((string) parse_url(App\Services\Seo::base(), PHP_URL_HOST))) ?></span><strong><?= e(App\Services\Seo::title(setting('seo_home_title'))) ?></strong><p><?= e(setting('seo_home_description')) ?></p></div></div></section>
+    <?php elseif ($group === 'livechat-tg'): ?>
+    <section class="card"><h2>Webhook Telegram</h2>
+      <ol class="num-list"><li>Buat bot di @BotFather, salin tokennya ke kolom di atas.</li><li>Buat grup Telegram, aktifkan <strong>Topik</strong>, lalu jadikan bot admin dengan izin <strong>Kelola topik</strong>.</li><li>Isi ID grup (diawali -100), simpan, lalu pasang webhook.</li><li>Ketik <code>/lcpanel</code> di grup untuk membuka panel kendali.</li></ol>
+      <div class="copy-box mt-4"><div class="row"><span>Alamat webhook</span></div><pre><?= e(App\Services\ChatTelegram::webhookUrl()) ?></pre></div>
+      <form class="mt-3" method="post" action="/admin/chat"><?= csrf_field() ?><button class="btn outline" name="tindakan" value="webhook" type="submit"><?= icon('send') ?><span>Pasang webhook</span></button></form>
+      <?php if (!str_starts_with(App\Services\ChatTelegram::webhookUrl(), 'https://')): ?><p class="hint mt-2">Telegram hanya menerima alamat https, jadi webhook hanya bisa dipasang di situs online.</p><?php endif ?>
+    </section>
+    <?php $diag = $_SESSION['tg_diag'] ?? null; unset($_SESSION['tg_diag']); $tgErrors = App\Services\ChatTelegram::errors(); ?>
+    <section class="card" id="tg-cek"><div class="card-head"><h2>Cek koneksi</h2>
+      <form class="bare" method="post" action="/admin/chat" data-once="Memeriksa..."><?= csrf_field() ?><button class="btn primary small" name="tindakan" value="tes-telegram" type="submit"><?= icon('activity') ?><span>Cek sekarang</span></button></form></div>
+      <?php if ($diag): ?>
+      <ul class="tg-diag"><?php foreach ($diag['rows'] as [$ok, $label, $note]): ?><li class="<?= $ok ? 'ok' : 'bad' ?>"><?= icon($ok ? 'check' : 'alert') ?><div><strong><?= e($label) ?></strong><small><?= e($note) ?></small></div></li><?php endforeach ?></ul>
+      <?php else: ?><p class="hint">Memeriksa token, grup, Topics, izin bot, membuat topik uji, dan webhook. Pakai ini kalau topik tidak terbuat.</p><?php endif ?>
+    </section>
+    <section class="card" id="tg-log"><div class="card-head"><h2>Log error Telegram</h2>
+      <?php if ($tgErrors): ?><form class="bare" method="post" action="/admin/chat"><?= csrf_field() ?><button class="btn ghost small" name="tindakan" value="hapus-log-telegram" type="submit"><?= icon('trash') ?><span>Kosongkan</span></button></form><?php endif ?></div>
+      <?php if (!$tgErrors): ?><p class="hint">Belum ada error. Kegagalan kirim pesan atau membuat topik akan tercatat di sini.</p><?php else: ?>
+      <ul class="tg-log"><?php foreach ($tgErrors as $row): ?><li><code><?= e($row['method']) ?></code><span><?= e($row['error']) ?></span><small><?= e(date('d/m H:i', (int) $row['at'])) ?></small></li><?php endforeach ?></ul>
+      <?php endif ?>
+    </section>
+    <?php elseif (in_array($group, ['livechat', 'livechat-ai'], true)): ?>
+    <a class="doc-banner" href="/admin/chat"><span class="bubble out"><?= icon('send') ?></span><span><strong>Kotak masuk live chat</strong><small>Balas freelancer, kelola antrean, dan sesi yang selesai</small></span><?= icon('chevron') ?></a>
+    <?php elseif ($group === 'penarikan'): ?>
+    <a class="doc-banner" href="/admin/pencairan"><span class="bubble out"><?= icon('wallet') ?></span><span><strong>Metode pencairan</strong><small>Aktifkan, urutkan, dan unggah logo bank atau e-wallet</small></span><?= icon('chevron') ?></a>
     <?php elseif ($group === 'umum' && Setting::int('maintenance')): ?><div class="notice warn"><?= icon('alert') ?><span>Mode perawatan aktif. Freelancer tidak bisa membuka situs.</span></div>
     <?php endif ?>
   </div>

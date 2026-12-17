@@ -67,9 +67,8 @@ final class ViewRefresher
         }
         if ($post->ownerPk !== $account['threads_pk']) return $this->fail($id, 'Pemilik utas tidak cocok.');
         if ($post->views === null) {
-            // Angka yang pernah dibaca dari Threads tidak boleh dianggap tetap bila kini disembunyikan.
-            if ($submission['views'] !== null && $submission['view_source'] === 'threads') return $this->fail($id, 'Views tidak ditampilkan Threads. Setor lewat screenshot insight.');
-            // Belum ada views, atau angkanya dari insight: cukup pastikan utasnya masih ada.
+            // Threads sering tidak menampilkan views utas kecil. Itu bukan kesalahan:
+            // angka terakhir dipertahankan, dan freelancer bisa menyetor screenshot insight lewat Update views.
             $db->prepare('UPDATE submissions SET likes = ?, last_checked_at = NOW(), last_error = NULL, missing_at = NULL WHERE id = ?')->execute([$post->likes, $id]);
             AccountFeeCalculator::recalculate((int) $submission['participation_id']);
             return 'ok';

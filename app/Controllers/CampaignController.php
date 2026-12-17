@@ -74,25 +74,34 @@ final class CampaignController
     {
         $account = $this->requireAccount();
         $url = trim(post('url'));
-        if (!RateLimiter::hit("submit-gap:{$account['id']}", 1, 10)) {
-            $this->show($id, ['url' => 'Tunggu 10 detik sebelum mengirim lagi.'], $url, 429);
+        $back = post('kembali') === 'utas' ? '/utas' : "/campaign/$id";
+        $fail = function (string $message, int $status = 422) use ($id, $url, $back): void {
+            if ($back === '/utas') {
+                // Halaman Utas menampilkan pesan dan isian ini setelah dialihkan.
+                $_SESSION['post_form'] = ['error' => $message, 'url' => $url];
+                redirect('/utas#kirim');
+            }
+            $this->show($id, ['url' => $message], $url, $status);
+        };
+        if (!RateLimiter::hit("submit-gap:{$account['id']}", 1, 5)) {
+            $fail('Tunggu 5 detik sebelum mengirim lagi.', 429);
             return;
         }
         if (!RateLimiter::hit("submit:{$account['id']}", 30, 3600)) {
-            $this->show($id, ['url' => 'Terlalu banyak percobaan. Coba lagi dalam satu jam.'], $url, 429);
+            $fail('Terlalu banyak percobaan. Coba lagi dalam satu jam.', 429);
             return;
         }
         try {
             (new SubmissionVerifier(DemoSource::make()))->submit($account, $id, $url);
         } catch (SubmissionException | VerificationException $error) {
-            $this->show($id, ['url' => $error->getMessage()], $url);
+            $fail($error->getMessage());
             return;
         } catch (ThreadsException $error) {
-            $this->show($id, ['url' => PostLink::failure($error)], $url);
+            $fail(PostLink::failure($error));
             return;
         }
-        Session::flash('Utas diterima dan menunggu persetujuan admin.');
-        redirect("/campaign/$id");
+        Session::flash('Utas berhasil dikirim. Statusnya menunggu persetujuan admin.');
+        redirect($back === '/utas' ? $back : "$back#utas");
     }
 
     private function account(): ?array
@@ -129,6 +138,7 @@ final class CampaignController
             'busy' => $current && (int) $current['id'] !== $id ? $current : null,
             'docs' => count(CampaignDoc::forCampaign($id, true)),
             'images' => CampaignImage::forCampaign($id),
+            'examples' => \App\Models\CampaignExample::forCampaign($id),
             'posts' => $part ? Submission::forParticipation((int) $part['id']) : [],
             'errors' => $errors,
             'old' => ['url' => $url],

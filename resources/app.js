@@ -1,19 +1,16 @@
 import './app.css';
 import * as Turbo from '@hotwired/turbo';
-import { Notyf } from 'notyf';
+import { createToast } from './toast.js';
 import { startRefresh } from './refresh.js';
 import { prepare, validate } from './validate.js';
+import { initChat } from './chat.js';
+import { startNotifier } from './notify.js';
 
 // Bilah progres bawaan Turbo menyuntik <style>, yang ditolak CSP. Dipakai milik sendiri.
 Turbo.config.drive.progressBarDelay = 1e9;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const number = new Intl.NumberFormat('id-ID');
-const toast = new Notyf({
-  duration: 4000,
-  position: { x: 'center', y: 'top' },
-  dismissible: true,
-  types: [{ type: 'success', background: '#0d7a43' }, { type: 'error', background: '#c42b2b' }],
-});
+const toast = createToast({ duration: 4000 });
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
@@ -24,6 +21,125 @@ document.addEventListener('turbo:visit', () => loading(true));
 document.addEventListener('turbo:submit-start', () => loading(true));
 document.addEventListener('turbo:submit-end', () => loading(false));
 document.addEventListener('turbo:load', () => loading(false));
+// Login Google ikut centang "Tetap masuk" di form yang sama.
+document.addEventListener('change', (e) => {
+  if (!e.target.matches?.('input[name="remember"]')) return;
+  document.querySelectorAll('a.google[href^="/masuk/google"]').forEach((a) => { a.href = `/masuk/google?ingat=${e.target.checked ? 1 : 0}`; });
+});
+
+// Contoh kerja campaign: ketuk gambar untuk memperbesar, geser dengan tombol atau panah keyboard.
+let exItems = [];
+let exAt = 0;
+const exShow = (i) => {
+  const view = document.getElementById('ex-view');
+  if (!view || !exItems.length) return;
+  exAt = (i + exItems.length) % exItems.length;
+  const item = exItems[exAt];
+  const img = view.querySelector('img');
+  img.src = item.dataset.ex;
+  view.querySelector('figcaption').textContent = item.dataset.exCaption || '';
+  const many = exItems.length > 1;
+  view.querySelectorAll('.ex-nav, .ex-count').forEach((el) => { el.hidden = !many; });
+  const count = view.querySelector('.ex-count');
+  if (count) count.textContent = `${exAt + 1} / ${exItems.length}`;
+  if (!view.open) view.showModal();
+};
+document.addEventListener('click', (e) => {
+  const step = e.target.closest('[data-ex-step]');
+  if (step) { exShow(exAt + Number(step.dataset.exStep)); return; }
+  const item = e.target.closest('[data-ex]');
+  if (!item) return;
+  exItems = [...(item.closest('[data-ex-group]')?.querySelectorAll('[data-ex]') || [item])];
+  exShow(exItems.indexOf(item));
+});
+document.addEventListener('keydown', (e) => {
+  if (!document.getElementById('ex-view')?.open) return;
+  if (e.key === 'ArrowRight') exShow(exAt + 1);
+  if (e.key === 'ArrowLeft') exShow(exAt - 1);
+});
+
+// Halaman Utas: perbarui views satu utas langsung dari Threads, lalu muat ulang daftarnya.
+document.addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-post-refresh]');
+  if (!btn || btn.disabled) return;
+  const list = btn.closest('[data-post-list]');
+  btn.disabled = true;
+  btn.querySelector('.icon')?.classList.add('animate-spin');
+  const label = btn.querySelector('span');
+  if (label) label.textContent = 'Membaca...';
+  const say = { ok: 'Views diperbarui.', wait: 'Baru saja diperbarui. Coba lagi sebentar lagi.', closed: 'Utas ini sudah tidak bisa diperbarui.', missing: 'Utas tidak ditemukan di Threads.', failed: 'Gagal membaca Threads. Coba lagi nanti.' };
+  try {
+    const res = await fetch(`/utas/${btn.dataset.postRefresh}/segarkan`, { method: 'POST', headers: { 'X-CSRF-Token': list?.dataset.csrf || '', Accept: 'application/json' }, credentials: 'same-origin' });
+    const data = await res.json().catch(() => ({}));
+    const result = data.result || 'failed';
+    (result === 'ok' ? toast.success : toast.error)(say[result] || say.failed);
+    if (window.Turbo) window.Turbo.visit(location.href, { action: 'replace' }); else location.reload();
+  } catch {
+    toast.error('Koneksi terputus. Coba lagi.');
+    btn.disabled = false;
+    btn.querySelector('.icon')?.classList.remove('animate-spin');
+    if (label) label.textContent = 'Perbarui';
+  }
+});
+
+// Halaman depan: elemen muncul saat digulir, angka menghitung naik.
+const countUp = (el) => {
+  const target = Number(el.dataset.count) || 0;
+  const pre = el.dataset.prefix || '';
+  const post = el.dataset.suffix || '';
+  if (calm || !target) { el.textContent = pre + number.format(target) + post; return; }
+  const start = performance.now();
+  const step = (t) => {
+    const k = Math.min(1, (t - start) / 1200);
+    el.textContent = pre + number.format(Math.round(target * (1 - (1 - k) ** 3))) + post;
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+};
+// Ditampilkan berdasarkan posisi gulir, bukan IntersectionObserver: gulir cepat atau lompatan tautan
+// bisa melewati elemen tanpa pernah terlihat, dan elemen itu akan tersembunyi selamanya.
+let landingItems = [];
+let landingTick = 0;
+const landingReveal = () => {
+  landingTick = 0;
+  const limit = innerHeight - 40;
+  landingItems = landingItems.filter((el) => {
+    if (el.getBoundingClientRect().top > limit) return true;
+    el.classList.add('in');
+    el.querySelectorAll('[data-count]').forEach(countUp);
+    return false;
+  });
+};
+const landingQueue = () => { if (!landingTick) landingTick = requestAnimationFrame(landingReveal); };
+addEventListener('scroll', landingQueue, { passive: true });
+addEventListener('resize', landingQueue, { passive: true });
+document.addEventListener('turbo:load', () => {
+  landingItems = $$('.landing [data-anim]');
+  if (!landingItems.length) return;
+  document.body.classList.add('lp-js');
+  if (calm) { landingItems.forEach((el) => el.classList.add('in')); $$('.landing [data-count]').forEach(countUp); landingItems = []; return; }
+  landingItems.forEach((el, i) => el.style.setProperty('--d', String((i % 6) * 70) + 'ms'));
+  landingQueue();
+});
+
+// Data manager: tombol hapus baru aktif setelah kata konfirmasi diketik persis.
+const dmSync = (input) => {
+  const go = input.form?.querySelector('[data-dm-go]');
+  if (go) go.disabled = input.value.trim() !== input.dataset.dmWord;
+};
+document.addEventListener('input', (e) => { if (e.target.matches?.('[data-dm-word]')) dmSync(e.target); });
+document.addEventListener('turbo:load', () => document.querySelectorAll('[data-dm-word]').forEach(dmSync));
+
+// Halaman sebelumnya di situs ini, untuk tombol Kembali di live chat (Turbo tidak memperbarui document.referrer).
+// Dicatat sesaat sebelum pindah, jadi sudah benar saat halaman baru dirender.
+const rememberPage = () => {
+  const now = location.pathname + location.search;
+  if (/^\/(chat|masuk|daftar|keluar|lupa-password|reset)/.test(location.pathname)) return;
+  try { sessionStorage.setItem('nav-prev', now); } catch { /* diblokir */ }
+};
+document.addEventListener('turbo:before-visit', rememberPage);
+document.addEventListener('turbo:submit-start', rememberPage);
+addEventListener('pagehide', rememberPage);
 
 /* ---------- Tiap halaman ---------- */
 
@@ -106,8 +222,17 @@ const init = () => {
   prepare();
   selects();
   files();
+  const formError = $('#kirim .notice.bad, [data-form-error]');
+  if (formError) { toast.error({ message: formError.textContent.trim().replace(/[<>&]/g, ''), duration: 6000 }); requestAnimationFrame(() => setTimeout(() => formError.scrollIntoView({ block: 'center' }), 60)); }
   const flash = $('[data-flash]');
   if (flash) { toast.success({ message: flash.textContent.replace(/[<>&]/g, '') }); flash.remove(); }
+  // Kabar utas diumumkan sekali per sesi; kartunya tetap di halaman sampai ditutup.
+  const news = $('[data-news]');
+  if (news) {
+    let fresh = true;
+    try { fresh = sessionStorage.getItem('news') !== news.dataset.news; sessionStorage.setItem('news', news.dataset.news); } catch { /* penyimpanan diblokir */ }
+    if (fresh && !flash) toast.success({ message: news.dataset.news, duration: 5000 });
+  }
   widths();
   sliders();
   gauges();
@@ -117,6 +242,8 @@ const init = () => {
   currentChip();
   counters();
   editor();
+  initChat(toast);
+  startNotifier(toast);
   startRefresh(toast, () => { gauges(); drawCharts(true); });
 };
 
@@ -126,6 +253,41 @@ document.addEventListener('turbo:render', () => {
   if (!document.documentElement.hasAttribute('data-turbo-preview')) init();
 });
 
+// Turbo mengganti <body> setiap pindah halaman: wadah toast dipindah ke body baru supaya tetap terlihat.
+document.addEventListener('turbo:before-render', (event) => {
+  toast.mount(event.detail.newBody);
+  keepScroll(event.detail.newBody);
+});
+
+// Posisi gulir sidebar dan laci menu dipertahankan saat pindah halaman dan saat dimuat ulang.
+const scrollers = ['.sidebar', '#drawer'];
+const remember = (s, el) => {
+  // Elemen tersembunyi (laci tertutup, sidebar di HP) selalu terbaca 0: jangan timpa posisi terakhir.
+  if (!el || !el.clientHeight) return;
+  try { sessionStorage.setItem(`scroll${s}`, String(el.scrollTop)); } catch { /* penyimpanan diblokir */ }
+};
+const saveScroll = () => scrollers.forEach((s) => remember(s, $(s)));
+// Disimpan setiap kali digulir: laci bisa sudah tertutup saat halaman berganti.
+document.addEventListener('scroll', (event) => {
+  const s = event.target instanceof Element && scrollers.find((sel) => event.target.matches(sel));
+  if (s) remember(s, event.target);
+}, { capture: true, passive: true });
+const keepScroll = (root = document) => {
+  scrollers.forEach((s) => {
+    const el = $(s, root);
+    if (!el) return;
+    let top = null;
+    try { top = sessionStorage.getItem(`scroll${s}`); } catch { /* penyimpanan diblokir */ }
+    if (top !== null) el.scrollTop = Number(top);
+    if (root === document && top === null) $('[aria-current="page"]', el)?.scrollIntoView({ block: 'nearest' });
+  });
+};
+document.addEventListener('turbo:before-visit', saveScroll);
+document.addEventListener('turbo:submit-start', saveScroll);
+addEventListener('pagehide', saveScroll);
+document.addEventListener('turbo:render', () => keepScroll());
+document.addEventListener('turbo:load', () => keepScroll());
+
 document.addEventListener('turbo:before-cache', () => {
   charts.forEach((c) => c.destroy());
   charts = [];
@@ -133,7 +295,7 @@ document.addEventListener('turbo:before-cache', () => {
   $$('.menu[open]').forEach((m) => { m.open = false; });
   $$('select').forEach((el) => el.tomselect?.destroy());
   $$('.busy').forEach(idle);
-  $$('.notyf__toast').forEach((t) => t.remove());
+  toast.clear();
 });
 
 /* ---------- Interaksi ---------- */
@@ -171,7 +333,12 @@ document.addEventListener('click', (event) => {
     el.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Lihat password');
   } else if (el.dataset.copy) copy(el);
   else if ('themeToggle' in el.dataset) theme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
-  else if (el.dataset.open) { document.getElementById(el.dataset.open).showModal(); }
+  else if (el.dataset.open) {
+    // Tombol di dalam lembar yang membuka lembar lain menutup lembar asalnya dulu.
+    if ('close' in el.dataset) el.closest('dialog')?.close();
+    document.getElementById(el.dataset.open)?.showModal();
+    if (el.dataset.open === 'drawer') keepScroll();
+  }
   else if ('close' in el.dataset) el.closest('dialog').close();
   else if ('filter' in el.dataset) {
     const group = el.closest('[data-filter-group]');
@@ -191,7 +358,8 @@ const applyFilter = (group) => {
   const text = ($('[data-filter-text]', group)?.value || '').toLowerCase().trim();
   let shown = 0;
   $$('[data-item]', group).forEach((item) => {
-    const ok = (!state || item.dataset.item.split(' ').includes(state)) && (!text || item.textContent.toLowerCase().includes(text));
+    // data-only: hanya tampil di tab miliknya sendiri, tidak ikut tab Semua (misalnya campaign arsip).
+    const ok = (state ? item.dataset.item.split(' ').includes(state) : !item.dataset.only) && (!text || item.textContent.toLowerCase().includes(text));
     item.hidden = !ok;
     if (ok) shown += 1;
   });
@@ -271,6 +439,13 @@ document.addEventListener('turbo:load', () => {
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshLive(); });
 
+/* Tautan /saldo#tarik, #klaim, #rekening dari halaman lain langsung membuka lembarnya; lembar dengan error terbuka sendiri. */
+document.addEventListener('turbo:load', () => {
+  const sheet = { '#tarik': 'withdraw', '#klaim': 'claim', '#rekening': 'payout', '#metode': 'payout' }[location.hash];
+  const target = document.querySelector('dialog[data-autopen]') || (sheet && document.getElementById(sheet));
+  if (target && !target.open) target.showModal();
+});
+
 /* Lipat atau buka langkah yang sudah selesai (HP). */
 document.addEventListener('click', (event) => {
   const more = event.target.closest('[data-steps-more]');
@@ -279,6 +454,15 @@ document.addEventListener('click', (event) => {
   more.setAttribute('aria-expanded', String(open));
   $('[data-closed]', more).hidden = open;
   $('[data-opened]', more).hidden = !open;
+});
+
+/* Nominal cepat di form penarikan. */
+document.addEventListener('click', (event) => {
+  const quick = event.target.closest('[data-amount]');
+  if (!quick) return;
+  const input = quick.form.elements.namedItem('amount');
+  input.value = Number(quick.dataset.amount).toLocaleString('id-ID');
+  input.dispatchEvent(new Event('input', { bubbles: true }));
 });
 
 /* Menu akun, avatar, dan editor dokumen */
@@ -405,10 +589,15 @@ document.addEventListener('turbo:submit-end', (event) => {
   else if (response.status >= 400 && response.status < 500) {
     // Setelah halaman baru tergambar.
     document.addEventListener('turbo:render', () => {
-      const bad = $('[aria-invalid], .notice.bad');
-      bad?.scrollIntoView({ block: 'center' });
-      if (bad?.matches('input')) bad.focus({ preventScroll: true });
-      else $('.auth input[type="password"]')?.focus({ preventScroll: true });
+      // Turbo menggulir ke atas setelah render, jadi ditunggu satu bingkai.
+      requestAnimationFrame(() => setTimeout(() => {
+        const bad = $('[aria-invalid], .notice.bad');
+        const text = bad && ($('.error', bad.closest('.field') || document)?.textContent || bad.textContent || '').trim();
+        if (text && !$('.auth')) toast.error({ message: text.replace(/[<>&]/g, ''), duration: 6000 });
+        bad?.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+        if (bad?.matches('input')) bad.focus({ preventScroll: true });
+        else $('.auth input[type="password"]')?.focus({ preventScroll: true });
+      }, 60));
     }, { once: true });
   }
 });
@@ -492,3 +681,76 @@ document.addEventListener('click', (event) => {
   if (event.target.closest('.drawer a')) event.target.closest('dialog').close();
 });
 document.addEventListener('focusin', (event) => { if (event.target.id === 'palette-input' && !$('#palette-list a')) find(''); });
+
+/* ---------- Tutorial: geser satu langkah ---------- */
+const tutorial = () => {
+  const root = $('[data-tut]');
+  if (!root || root.dataset.ready) return;
+  root.dataset.ready = '1';
+  const track = $('.tut-track', root);
+  const slides = $$('.tut-slide', root);
+  const count = $('[data-tut-count]', root);
+  const fill = $('[data-tut-fill]', root);
+  const prev = $('[data-tut-prev]', root);
+  const next = $('[data-tut-next]', root);
+  const done = $('[data-tut-done]', root);
+  let current = -1;
+  // Tujuan geser dicatat sendiri: ketukan cepat saat animasi masih berjalan tetap terhitung.
+  let target = 0;
+  const go = (i) => {
+    target = Math.max(0, Math.min(slides.length - 1, i));
+    track.scrollTo({ left: target * track.clientWidth });
+  };
+  const paint = () => {
+    const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+    if (i === current) return;
+    current = i;
+    count.textContent = `${i + 1} / ${slides.length}`;
+    fill.style.width = `${((i + 1) / slides.length) * 100}%`;
+    prev.disabled = i === 0;
+    const last = i === slides.length - 1;
+    next.hidden = last;
+    done.hidden = !last;
+    const part = slides[i].dataset.tutPart;
+    $$('[data-tut-go]', root).forEach((chip) => {
+      const on = chip.dataset.tutPart === part;
+      chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (on) chip.parentElement.scrollTo({ left: chip.offsetLeft - 12, behavior: 'smooth' });
+    });
+  };
+  let raf = 0;
+  // Setelah geseran berhenti (termasuk digeser jari), tujuan disamakan dengan posisi akhir.
+  let settle = 0;
+  const sync = () => { target = Math.round(track.scrollLeft / Math.max(1, track.clientWidth)); };
+  track.addEventListener('scroll', () => {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(paint);
+    clearTimeout(settle);
+    settle = setTimeout(sync, 180);
+  }, { passive: true });
+  prev.addEventListener('click', () => go(target - 1));
+  next.addEventListener('click', () => go(target + 1));
+  $$('[data-tut-go]', root).forEach((chip) => chip.addEventListener('click', () => go(Number(chip.dataset.tutGo))));
+  track.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowRight') { event.preventDefault(); go(target + 1); }
+    if (event.key === 'ArrowLeft') { event.preventDefault(); go(target - 1); }
+  });
+  paint();
+};
+document.addEventListener('turbo:load', tutorial);
+document.addEventListener('turbo:render', tutorial);
+
+/* Penarikan admin: /admin/penarikan/{id}#ubah langsung membuka form ubah; satu popover aksi cepat terbuka per kartu. */
+document.addEventListener('turbo:load', () => {
+  if (location.hash !== '#ubah') return;
+  const edit = document.querySelector('details.wd-edit');
+  if (!edit) return;
+  edit.open = true;
+  edit.scrollIntoView({ block: 'start' });
+});
+document.addEventListener('toggle', (event) => {
+  const pop = event.target;
+  if (!(pop instanceof HTMLDetailsElement) || !pop.matches('.wd-pop') || !pop.open) return;
+  pop.closest('.wd-quick')?.querySelectorAll('.wd-pop[open]').forEach((other) => { if (other !== pop) other.open = false; });
+  pop.querySelector('input[name="alasan"]')?.focus();
+}, true);

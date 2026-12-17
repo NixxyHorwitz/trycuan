@@ -60,7 +60,8 @@ try {
     $account = ThreadsAccount::forUser($ids['t']);
     $check('Verifikasi lewat bio demo', $account !== null && $account['threads_pk'] === $demo['threads_pk']);
     $t->post("/campaign/$campaign/ikut", [], "/campaign/$campaign");
-    $t->post('/akun-threads/link', [], '/akun-threads');
+    $back = $t->post('/akun-threads/link', ['campaign' => (string) $campaign], "/akun-threads?campaign=$campaign");
+    $check('Cek link dari campaign kembali ke campaign', $back->status === 303 && str_contains($back->headers, "Location: /campaign/$campaign"));
     $check('Ikut campaign dan link terdeteksi', Participation::find((int) $account['id'], $campaign) !== null && App\Models\ShortLink::forAccount((int) $account['id'])['link_verified_at'] !== null);
 
     // Utas demo dikirim sebagai tester.
@@ -69,8 +70,13 @@ try {
     $post = DemoThreads::posts($demoId)[0];
     $url = "https://www.threads.com/@demo.tes$run/post/{$post['code']}";
     $check('Link utas tampil di admin', str_contains($admin->get("/admin/threads-demo?akun=$demoId")->body, $post['code']));
-    $check('Tester mengirim utas demo', $t->post("/campaign/$campaign/utas", ['url' => $url], "/campaign/$campaign")->status === 303);
+    $bad = $t->post("/campaign/$campaign/utas", ['url' => 'https://www.threads.com/@demo.tes/post/AAAAAAAB', 'kembali' => 'utas'], '/utas');
+    $check('Gagal dari halaman Utas kembali dengan pesan', $bad->status === 303 && str_contains($bad->headers, '/utas#kirim') && str_contains($t->get('/utas')->body, 'class="error" role="alert"') && !str_contains($t->get('/utas')->body, 'class="error" role="alert"'));
+    sleep(5);
+    $ok = $t->post("/campaign/$campaign/utas", ['url' => $url, 'kembali' => 'utas'], '/utas');
+    $check('Tester mengirim utas dari halaman Utas', $ok->status === 303 && str_contains($ok->headers, 'Location: /utas') && str_contains($t->get('/utas')->body, $post['code']));
     $sub = $db->query("SELECT s.* FROM submissions s JOIN participations p ON p.id = s.participation_id WHERE p.campaign_id = $campaign")->fetch();
+    $check('Halaman Utas menampilkan statistik dan tombol Perbarui', str_contains($t->get('/utas')->body, 'p2-stats') && str_contains($t->body, 'data-post-refresh') && str_contains($t->body, 'Ditinjau admin'));
     $check('Views awal terbaca', $sub && (int) $sub['views'] === 1200 && (int) $sub['likes'] === 48);
 
     // Engagement diatur admin, lalu dibaca lewat refresh tester.
@@ -87,7 +93,7 @@ try {
     $db->exec("UPDATE demo_posts SET growth_per_hour = 1000, started_at = NOW() - INTERVAL 2 HOUR WHERE id = {$post['id']}");
     $check('Views tumbuh per jam', $refresh() === 'ok' && (int) Submission::find((int) $sub['id'])['views'] === 6200);
     $admin->post("/admin/threads-demo/utas/{$post['id']}", ['tindakan' => 'sembunyikan'], '/admin/threads-demo');
-    $check('Views disembunyikan tidak dianggap nol', $refresh() === 'failed' && (int) Submission::find((int) $sub['id'])['views'] === 6200);
+    $check('Views disembunyikan tidak dianggap nol', $refresh() === 'ok' && (int) Submission::find((int) $sub['id'])['views'] === 6200);
     $admin->post("/admin/threads-demo/utas/{$post['id']}", ['tindakan' => 'hapus'], '/admin/threads-demo');
     $check('Utas dihapus terdeteksi hilang', $refresh() === 'missing' && Submission::find((int) $sub['id'])['missing_at'] !== null);
     $error = '';
@@ -104,6 +110,26 @@ try {
     $t->post('/akun-threads/link', [], '/akun-threads');
     $check('Link dilepas dari bio terdeteksi', App\Models\ShortLink::forAccount((int) $account['id'])['link_verified_at'] === null);
 
+    // Utas tiruan untuk akun Threads asli, tanpa akun demo.
+    $ids['r'] = User::create("Asli $run", "demo-r-$run@example.test", $password);
+    $realPk = '7' . str_pad((string) random_int(0, 10 ** 14), 14, '0', STR_PAD_LEFT);
+    $db->prepare('INSERT INTO threads_accounts (user_id, threads_pk, username) VALUES (?, ?, ?)')->execute([$ids['r'], $realPk, "asli.$run"]);
+    $realId = (int) $db->lastInsertId();
+    $check('Akun asli tampil di daftar Threads demo', str_contains($admin->get("/admin/threads-demo?cari=asli.$run")->body, "@asli.$run"));
+    $check('Panel akun asli terbuka', $admin->get("/admin/threads-demo?asli=$realId")->status === 200 && str_contains($admin->body, 'Akun freelancer sungguhan'));
+    $check('Utas tiruan dibuat untuk akun asli', $admin->post("/admin/threads-demo/asli/$realId", ['tindakan' => 'utas', 'text' => 'Utas tiruan akun asli #trycuan', 'views' => '1200', 'growth' => '0', 'like_pct' => '3', 'menit_lalu' => '0'], "/admin/threads-demo?asli=$realId")->status === 303);
+    $fake = DemoThreads::realPosts($realId)[0] ?? null;
+    $read = $fake ? DemoSource::make()->post($fake['code']) : null;
+    $check('Utas tiruan terbaca sebagai milik akun asli', $read && $read->ownerUsername === "asli.$run" && $read->ownerPk === $realPk && $read->views === 1200);
+    $check('Akun demo tidak bisa dipakai lewat rute akun asli', $admin->post('/admin/threads-demo/asli/' . (int) $account['id'], ['tindakan' => 'utas', 'text' => 'abc def'], '/admin/threads-demo')->status === 404);
+    $check('Klik tiruan untuk akun asli butuh campaign berjalan', $admin->post("/admin/threads-demo/asli/$realId", ['tindakan' => 'klik', 'jumlah' => '5', 'valid' => '100', 'jam' => '1'], "/admin/threads-demo?asli=$realId")->status === 422);
+    $check('Utas tiruan bisa dibuang', $admin->post('/admin/threads-demo/utas/' . (int) $fake['id'], ['tindakan' => 'buang'], "/admin/threads-demo?asli=$realId")->status === 303 && DemoThreads::realPosts($realId) === []);
+
+    // Data uji transfer hanya untuk akun tester (akun Threads demo), tanpa badge di riwayat.
+    App\Models\PayoutMethod::save($ids['t'], 'DANA', 'Tester', '081234567890');
+    $check('Data uji transfer untuk akun tester', $admin->post('/admin/penarikan/catat', ['email' => "demo-t-$run@example.test", 'nominal' => '30000', 'jenis' => 'test'], '/admin/penarikan')->status === 303);
+    $trx = (string) $db->query("SELECT trx_id FROM withdrawals WHERE user_id = {$ids['t']} AND source = 'test'")->fetchColumn();
+    $check('Riwayat tester menampilkan transfer tanpa badge', $trx !== '' && str_contains($t->get('/riwayat')->body, $trx) && !str_contains($t->body, 'Data uji'));
     $f = new Client($base);
     $f->post('/masuk', ['email' => "demo-t-$run@example.test", 'password' => $password], '/masuk');
     $check('Freelancer tidak bisa membuka admin demo', $f->get('/admin/threads-demo')->status === 303);
@@ -124,6 +150,8 @@ try {
     $db->exec("DELETE FROM threads_accounts WHERE user_id IN ($in)");
     $db->exec("DELETE FROM threads_verifications WHERE user_id IN ($in)");
     $db->exec("DELETE d FROM devices d JOIN user_devices u ON u.device_id = d.id WHERE u.user_id IN ($in)");
+    $db->exec("DELETE FROM withdrawals WHERE user_id IN ($in)");
+    $db->exec("DELETE FROM payout_methods WHERE user_id IN ($in)");
     $db->exec("DELETE FROM users WHERE id IN ($in)");
 }
 echo $failed ? "\n$failed tes gagal.\n" : "\nSemua tes lulus.\n";

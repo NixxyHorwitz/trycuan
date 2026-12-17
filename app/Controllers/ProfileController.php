@@ -80,6 +80,7 @@ final class ProfileController
         $id = (int) Auth::user()['id'];
         Database::pdo()->prepare('UPDATE users SET session_version = session_version + 1 WHERE id = ?')->execute([$id]);
         Auth::login(User::find($id));
+        Session::endUser($id, Session::key());
         Audit::add($id, 'session.cleared', "user:$id");
         Session::flash('Perangkat lain sudah dikeluarkan.');
         redirect('/profil/keamanan');

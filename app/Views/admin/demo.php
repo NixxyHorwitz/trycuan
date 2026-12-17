@@ -14,6 +14,7 @@ $field = static function (string $key, string $label, string $type, array $more 
 <div class="notice warn"><?= icon('alert') ?><span>Mode uji. Views dan klik di sini palsu, jadi pakai akun tester saja, jangan akun freelancer sungguhan.</span></div>
 <div class="work">
   <div class="stack">
+    <?php if ($real): require ROOT . '/app/Views/admin/demo_real.php'; else: ?>
     <?php if (!$current): ?><section class="empty"><?= icon('threads') ?><h2>Belum ada akun demo</h2><p>Buat akun demo di samping, lalu pakai username-nya di halaman Akun Threads milik tester.</p></section>
     <?php else: $linkedUser = $current['user_id']; ?>
     <section class="panel">
@@ -36,23 +37,7 @@ $field = static function (string $key, string $label, string $type, array $more 
     <section class="card flush">
       <div class="card-head"><div class="head"><span class="tile blue"><?= icon('file') ?></span><div><h2>Utas demo</h2><p>Views naik sendiri sesuai pertumbuhan per jam</p></div></div></div>
       <?php if (!$posts): ?><p class="hint p-5">Belum ada utas. Buat lewat form di bawah.</p><?php endif ?>
-      <ul class="demo-posts"><?php foreach ($posts as $p): $url = 'https://www.threads.com/@' . $current['username'] . '/post/' . $p['code']; $pid = (int) $p['id']; ?>
-        <li>
-          <div class="row"><p class="line-clamp-2 font-medium"><?= e($p['text']) ?></p><span class="pill<?= $p['removed'] ? ' warn' : ' good' ?>"><?= $p['removed'] ? 'Dihapus' : 'Tayang' ?></span></div>
-          <div class="copy-box mt-2"><div class="row"><span>Link utas</span><button class="text-btn" type="button" data-copy="demo-<?= $pid ?>"><?= icon('copy') ?>Salin</button></div><pre id="demo-<?= $pid ?>"><?= e($url) ?></pre></div>
-          <dl class="fee-facts mt-3">
-            <div><dt><?= icon('eye') ?>Views sekarang</dt><dd><?= $p['hide_views'] ? 'Disembunyikan' : angka($p['views_now']) ?></dd></div>
-            <div><dt><?= icon('trend') ?>Per jam</dt><dd>+<?= angka($p['growth_per_hour']) ?></dd></div>
-            <div><dt><?= icon('star') ?>Suka</dt><dd><?= e(rtrim(rtrim(number_format((float) $p['like_pct'], 2, ',', '.'), '0'), ',')) ?>%</dd></div>
-            <div><dt><?= icon('clock') ?>Diposting</dt><dd><?= e(date('d/m H:i', strtotime($p['posted_at']))) ?></dd></div>
-          </dl>
-          <div class="demo-actions">
-            <form class="bare" method="post" action="/admin/threads-demo/utas/<?= $pid ?>"><?= csrf_field() ?><input type="hidden" name="tindakan" value="tambah"><div class="inline-field"><input name="tambah" type="text" inputmode="numeric" data-money data-plain value="1000" aria-label="Tambah views"><button class="btn outline small" type="submit">+ Views</button></div></form>
-            <form class="bare" method="post" action="/admin/threads-demo/utas/<?= $pid ?>"><?= csrf_field() ?><input type="hidden" name="tindakan" value="atur"><div class="inline-field"><input name="growth" type="text" inputmode="numeric" data-money data-plain value="<?= (int) $p['growth_per_hour'] ?>" aria-label="Views per jam"><input name="like_pct" type="text" inputmode="decimal" value="<?= e((string) (float) $p['like_pct']) ?>" aria-label="Persen suka"><button class="btn outline small" type="submit">Atur</button></div></form>
-            <form class="bare flex gap-2" method="post" action="/admin/threads-demo/utas/<?= $pid ?>"><?= csrf_field() ?><button class="btn ghost small" name="tindakan" value="sembunyikan"><?= icon($p['hide_views'] ? 'eye' : 'eyeoff') ?><?= $p['hide_views'] ? 'Tampilkan views' : 'Sembunyikan views' ?></button><button class="btn ghost small" name="tindakan" value="hapus"><?= icon('trash') ?><?= $p['removed'] ? 'Tayangkan lagi' : 'Hapus dari Threads' ?></button></form>
-          </div>
-        </li>
-      <?php endforeach ?></ul>
+      <?php $owner = $current['username']; $linkAt = $current['link_at']; require ROOT . '/app/Views/admin/demo_posts.php' ?>
     </section>
     <div class="two">
       <form class="card" method="post" action="/admin/threads-demo/<?= (int) $current['id'] ?>" data-once="Membuat...">
@@ -82,6 +67,7 @@ $field = static function (string $key, string $label, string $type, array $more 
       </form>
     </div>
     <?php endif ?>
+    <?php endif ?>
   </div>
   <div class="stack">
     <form class="card" method="post" action="/admin/threads-demo" data-once="Membuat...">
@@ -94,6 +80,12 @@ $field = static function (string $key, string $label, string $type, array $more 
       <div class="card-head"><div class="head"><span class="tile teal"><?= icon('users') ?></span><div><h2>Akun demo</h2><p><?= count($accounts) ?> akun</p></div></div></div>
       <?php if (!$accounts): ?><p class="hint p-5">Belum ada.</p><?php endif ?>
       <ul class="rows"><?php foreach ($accounts as $a): ?><li><a href="/admin/threads-demo?akun=<?= (int) $a['id'] ?>"<?= $current && (int) $a['id'] === (int) $current['id'] ? ' aria-current="true"' : '' ?>><span class="ico"><?= icon('threads') ?></span><span class="txt"><strong>@<?= e($a['username']) ?></strong><span><?= $a['user_id'] ? e($a['name']) : 'Belum dipakai' ?> · <?= (int) $a['posts'] ?> utas</span></span><?= icon('chevron') ?></a></li><?php endforeach ?></ul>
+    </section>
+    <section class="card flush" id="asli">
+      <div class="card-head"><div class="head"><span class="tile amber"><?= icon('threads') ?></span><div><h2>Akun Threads asli</h2><p>Beri utas tiruan tanpa akun demo</p></div></div></div>
+      <form class="bare px-4 pb-2" method="get" action="/admin/threads-demo#asli"><div class="search"><?= icon('search') ?><input type="search" name="cari" value="<?= e($search) ?>" placeholder="Username, nama, atau email" aria-label="Cari akun Threads asli"></div></form>
+      <?php if (!$realList): ?><p class="hint p-5">Belum ada akun Threads yang terhubung<?= $search !== '' ? ' dengan kata itu' : '' ?>.</p><?php endif ?>
+      <ul class="rows"><?php foreach ($realList as $r): $pic = App\Services\SiteImage::url((string) $r['avatar']); ?><li><a href="/admin/threads-demo?asli=<?= (int) $r['id'] ?>"<?= $real && (int) $r['id'] === (int) $real['id'] ? ' aria-current="true"' : '' ?>><span class="ico"><?php if ($pic): ?><img class="demo-pic" src="<?= e($pic) ?>" alt=""><?php else: ?><?= icon('threads') ?><?php endif ?></span><span class="txt"><strong>@<?= e($r['username']) ?></strong><span><?= e($r['name']) ?> · <?= (int) $r['posts'] ?> utas tiruan</span></span><?= icon('chevron') ?></a></li><?php endforeach ?></ul>
     </section>
     <section class="card"><h2>Cara menguji</h2><ol class="num-list text-soft">
       <li>Buat akun demo di atas.</li>

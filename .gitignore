@@ -10,3 +10,4 @@
 /public/media/*
 !/public/media/.gitkeep
 !/public/media/.htaccess
+/storage/chat/*

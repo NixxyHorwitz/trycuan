@@ -5,6 +5,15 @@ namespace App\Core;
 
 final class Http
 {
+    /**
+     * Opsi cURL agar hanya HTTPS yang dipakai. CURLOPT_PROTOCOLS_STR baru ada di PHP 8.3 dengan libcurl 7.85,
+     * jadi server yang lebih lama memakai CURLOPT_PROTOCOLS. Tanpa ini halaman langsung error 500 di server lama.
+     */
+    public static function curlHttpsOnly(): array
+    {
+        return defined('CURLOPT_PROTOCOLS_STR') ? [CURLOPT_PROTOCOLS_STR => 'https'] : [CURLOPT_PROTOCOLS => CURLPROTO_HTTPS];
+    }
+
     public static function secure(): bool
     {
         $https = $_SERVER['HTTPS'] ?? '';

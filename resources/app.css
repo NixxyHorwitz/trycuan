@@ -2,7 +2,6 @@
 @import "@fontsource/poppins/latin-500.css";
 @import "@fontsource/poppins/latin-600.css";
 @import "@fontsource/poppins/latin-700.css";
-@import "notyf/notyf.min.css";
 @import "flatpickr/dist/flatpickr.min.css";
 @import "tom-select/dist/css/tom-select.css";
 @import "tailwindcss";
@@ -450,9 +449,6 @@
 }
 
 /* Pustaka */
-.notyf { font-family: inherit; }
-.notyf__toast { border-radius: 14px !important; max-width: 360px !important; box-shadow: 0 12px 32px -12px rgb(0 0 0 / .4) !important; }
-.notyf__message { font-size: 13px; font-weight: 500; }
 .flatpickr-input[readonly]:not([type=hidden]) { background: var(--c-surface) !important; color: var(--c-ink) !important; cursor: pointer; }
 .flatpickr-calendar { font-family: inherit; border-radius: 16px; box-shadow: 0 12px 40px -12px rgb(0 0 0 / .35); }
 .flatpickr-day.selected, .flatpickr-day.selected:hover { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-on-accent); }
@@ -946,14 +942,11 @@ select:not(.tomselected) { appearance: none; }
   .kit-title { @apply mb-4 flex items-center gap-3 text-lg; }
   .kit-title .tile { @apply size-9; }
   .sample-grid { @apply grid gap-3 md:grid-cols-2; }
-  .asset-grid { @apply grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4; }
   .asset { @apply overflow-hidden rounded-2xl border border-line; background: var(--c-surface); }
-  .asset > a { @apply block aspect-[4/5]; background: var(--c-sunken); }
-  .asset img { @apply size-full object-cover; }
   .asset figcaption { @apply flex items-center gap-2 py-1.5 pr-1.5 pl-3 text-xs; }
   .asset figcaption span { @apply min-w-0 flex-1 truncate; }
   .doc-banner .tile { @apply size-10; }
-  @media (max-width: 639px) { .kit-section { margin-top: 24px; } .asset-grid { gap: 8px; } }
+  @media (max-width: 639px) { .kit-section { margin-top: 24px; } }
 }
 
 /* Kaca 3D: cahaya datang dari kiri atas, tepi atas dan kiri diberi sorot, permukaan berpolkadot halus. */
@@ -1099,4 +1092,1760 @@ select:not(.tomselected) { appearance: none; }
     .step-list.fold:has(> .now) + .steps-more { display: flex; }
     .step-list.fold.open > li.ok { animation: drop .22s ease-out; }
   }
+}
+
+@layer components {
+  .views-list { @apply grid gap-3 lg:grid-cols-2 lg:items-start; }
+  .views-item { scroll-margin-top: 80px; }
+  .views-item:target { border-color: var(--c-accent); }
+  .views-now { @apply mt-3 grid grid-cols-2 gap-2; }
+  .views-now > div { @apply grid gap-0.5 rounded-2xl border border-line p-3; background: color-mix(in srgb, var(--c-sunken) 70%, transparent); box-shadow: inset 1px 1px 0 var(--hl-soft); }
+  .views-now span { @apply text-xs text-soft; }
+  .views-now strong { @apply text-lg font-semibold tabular-nums; }
+  .views-now small { @apply text-xs text-soft; }
+  .text-warn { color: var(--c-warn) !important; }
+  .text-good { color: var(--c-good) !important; }
+  .text-bad { color: var(--c-bad) !important; }
+  .views-item details > summary .icon:first-child { width: 16px; height: 16px; }
+}
+
+/* Halaman Utas: daftar di kiri, form kirim di kanan; di HP form lebih dulu. */
+@layer components {
+  .posts-layout { @apply grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start; }
+  .posts-side { @apply grid gap-3 lg:sticky lg:top-20 lg:order-2; }
+  .posts-side .doc-banner { @apply mb-0; }
+  .posts-main { @apply min-w-0 lg:order-1; }
+  .posts-main .post-list { @apply grid-cols-1; }
+  .posts-main .toolbar .search { max-width: none; }
+  @media (max-width: 639px) { .posts-layout { gap: 12px; } }
+}
+
+@layer components { .views-item .pair { grid-template-columns: minmax(0, 1fr) !important; } .views-item form { margin-top: 4px; } }
+
+/* Saldo dan pencairan */
+@layer components {
+  .wallet-logo { @apply relative isolate grid size-11 flex-none place-items-center overflow-hidden rounded-[14px] text-center leading-none font-bold text-white;
+    box-shadow: inset 1px 1px 0 rgb(255 255 255 / .35), inset 0 -3px 8px rgb(0 0 0 / .18), 0 8px 18px -12px rgb(0 0 0 / .5); }
+  .wallet-logo > svg { @apply absolute inset-0 -z-10 size-full; }
+  .wallet-logo::after { content: ""; @apply pointer-events-none absolute inset-0; background: radial-gradient(60% 50% at 25% 15%, rgb(255 255 255 / .45), transparent 70%), radial-gradient(50% 45% at 85% 20%, rgb(255 255 255 / .3), transparent 70%); }
+  .wallet-logo b { @apply px-0.5 text-[9px] leading-[1.05] tracking-tight [overflow-wrap:anywhere]; }
+  .wallet-logo.img { @apply overflow-visible rounded-none; box-shadow: none; }
+  .wallet-logo.img::after { content: none; }
+  .wallet-logo img { @apply size-full object-contain; filter: drop-shadow(0 6px 8px rgb(0 0 0 / .18)); }
+  .wallet-logo.sm { @apply size-8 rounded-[10px]; }
+  .wd-current { @apply flex items-center gap-3 rounded-2xl border border-line p-3; background: color-mix(in srgb, var(--c-sunken) 70%, transparent); box-shadow: inset 1px 1px 0 var(--hl-soft); }
+  .wd-current > div { @apply grid min-w-0; }
+  .wd-current strong { @apply text-[15px] font-semibold tabular-nums; }
+  .wd-current span { @apply truncate text-xs text-soft; }
+  .wallet-pick { @apply grid gap-2; }
+  .wallet-pick legend { @apply mb-2 text-[13px] font-medium; }
+  .wallet-grid { @apply grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-3; }
+  .wallet-grid label { @apply relative grid cursor-pointer justify-items-center gap-1.5 rounded-2xl border border-line px-1 py-2.5 text-center text-[11.5px] font-medium text-soft; transition: border-color .15s, background-color .15s, transform .15s; }
+  .wallet-grid label:hover { border-color: var(--c-field); }
+  .wallet-grid label:has(:checked) { border-color: var(--c-accent); background: var(--c-tint); color: var(--c-ink); }
+  .wallet-grid label:has(:checked)::after { content: ""; @apply absolute top-1.5 right-1.5 size-2.5 rounded-full; background: var(--c-accent); box-shadow: 0 0 0 2px var(--c-surface); }
+  .wallet-grid label:has(:focus-visible) { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+  .wallet-grid .wallet-logo { @apply size-10; }
+  .banks { @apply mt-1; }
+  .banks > summary { @apply text-[13px] text-soft; }
+  .rows .ico.in { background: var(--c-good-tint); color: var(--c-good); border-color: transparent; }
+  .rows .ico.out { background: var(--c-tint); color: var(--c-accent); border-color: transparent; }
+  .ledger-end { @apply grid justify-items-end gap-1 text-right; }
+  .ledger-end strong { @apply text-[14px] font-semibold whitespace-nowrap tabular-nums; }
+  .quick-amounts { @apply -mt-1 flex flex-wrap gap-2; }
+  .quick-amounts .chip { @apply min-h-8 text-xs; }
+  .modal .hint .icon { @apply inline align-[-3px]; width: 15px; height: 15px; }
+}
+
+
+/* Alur fee: estimasi, masa tahan, pemeriksaan, saldo. */
+@layer components {
+  .flow { @apply grid gap-0 p-4 sm:p-5 lg:grid-cols-4 lg:gap-3; }
+  .flow > li { @apply relative flex gap-3 pb-4 lg:block lg:pb-0; }
+  .flow > li:last-child { padding-bottom: 0; }
+  .flow > li::before { content: ""; @apply absolute top-10 bottom-0 left-[19px] w-0.5 lg:top-[19px] lg:right-0 lg:bottom-auto lg:left-12 lg:h-0.5 lg:w-auto; background: var(--c-line); }
+  .flow > li:last-child::before { display: none; }
+  .flow > li.past::before { background: var(--c-good); }
+  .flow .dot { @apply relative z-1 grid size-10 flex-none place-items-center rounded-full border border-line; background: var(--c-sunken); color: var(--c-soft); box-shadow: inset 1px 1px 0 var(--hl-soft); }
+  .flow .dot .icon { width: 18px; height: 18px; }
+  .flow .past .dot { background: var(--c-good-tint); color: var(--c-good); border-color: transparent; }
+  .flow .here .dot { background: var(--c-accent); color: #fff; border-color: transparent; box-shadow: 0 0 0 4px color-mix(in srgb, var(--c-accent) 22%, transparent); }
+  .flow li > div { @apply grid gap-0.5 lg:mt-3; }
+  .flow strong { @apply text-[13.5px] font-semibold; }
+  .flow b { @apply text-lg font-bold tabular-nums; }
+  .flow .here b { color: var(--c-accent); }
+  .flow p { @apply text-xs leading-5 text-soft; }
+  .flow-note { @apply flex items-start gap-2.5 border-t border-line px-4 py-3.5 text-[13px] leading-5 text-soft sm:px-5; }
+  .flow-note .icon { @apply mt-0.5 flex-none; width: 17px; height: 17px; color: var(--c-warn); }
+  .flow-note strong { color: var(--c-ink); }
+  .fee-flow.compact .flow { @apply grid-cols-2 gap-3 lg:grid-cols-4; }
+  .fee-flow.compact .flow > li { @apply block pb-0; }
+  .fee-flow.compact .flow > li::before { display: none; }
+  .fee-flow.compact .flow li > div { @apply mt-2; }
+  .fee-flow.compact .flow b { @apply text-base; }
+  @media (max-width: 639px) { .flow { padding: 14px; } .flow-note { padding: 12px 14px; } }
+}
+
+/* Tutorial bergambar */
+@layer components {
+  .tut-hero { @apply relative mb-10 overflow-hidden rounded-3xl border border-line p-6 sm:p-10;
+    background: radial-gradient(70% 90% at 100% 0, color-mix(in srgb, var(--c-glow) 24%, transparent), transparent 70%), radial-gradient(circle at 1px 1px, var(--dot) 1px, transparent 1.6px) 0 0 / 14px 14px, var(--c-surface); box-shadow: inset 1px 1px 0 var(--hl); }
+  .tut-hero h1 { @apply mt-3 max-w-3xl; font-size: clamp(30px, 5.4vw, 52px); line-height: 1.08; letter-spacing: -.03em; }
+  .tut-hero .lead { @apply max-w-2xl; }
+  .tut-part { @apply mb-12 scroll-mt-20; }
+  .tut-part > h2 { @apply mb-4 flex items-center gap-3 text-xl tracking-tight; }
+  .tut-part > h2::before { content: ""; @apply h-6 w-1.5 rounded-full; background: linear-gradient(var(--c-accent), var(--c-accent-2)); }
+  .tut-grid { @apply grid gap-5 sm:grid-cols-2 lg:grid-cols-3; }
+  .tut-step { @apply grid content-start gap-3; }
+  .tut-img { @apply block overflow-hidden rounded-3xl border border-line; background: var(--c-sunken); box-shadow: inset 1px 1px 0 var(--hl), 0 24px 50px -30px var(--shade); transition: transform .25s cubic-bezier(.2, .8, .2, 1), border-color .2s; }
+  .tut-img img { @apply block aspect-[4/5] h-auto w-full; }
+  @media (hover: hover) { .tut-img:hover { transform: translateY(-3px); border-color: var(--c-accent); } }
+  .tut-text { @apply flex gap-3 px-1; }
+  .tut-n { @apply grid size-8 flex-none place-items-center rounded-xl text-sm font-bold text-white; background: linear-gradient(140deg, #ff7a3d, var(--c-accent-2)); }
+  .tut-text h3 { @apply text-[15px] leading-6 font-semibold; }
+  .tut-text p { @apply mt-0.5 text-[13.5px] leading-6 text-soft; }
+  .tut-tip { @apply mt-2! flex items-start gap-2 rounded-xl px-3 py-2 text-[12.5px]!; background: var(--c-warn-tint); color: var(--c-warn) !important; }
+  .tut-tip .icon { @apply mt-0.5 flex-none; width: 15px; height: 15px; }
+  .tut-end { @apply flex flex-wrap items-center justify-between gap-4; }
+  @media (max-width: 639px) { .tut-hero { padding: 20px; margin-bottom: 28px; border-radius: 20px; } .tut-part { margin-bottom: 32px; } .tut-grid { gap: 22px; } .tut-img { border-radius: 20px; } }
+}
+
+/* Klaim awal di halaman saldo */
+@layer components {
+  .claim-card .notice { @apply mt-1; }
+  .claim-list > li { @apply grid gap-3 border-t border-line px-4 py-4 first:border-t-0 sm:px-5; }
+  .claim-top strong { @apply block text-[15px]; }
+  .claim-top span { @apply text-[12.5px] text-soft; }
+  .claim-facts { @apply grid grid-cols-3 gap-2; }
+  .claim-facts > div { @apply rounded-xl border border-line px-3 py-2.5; background: var(--c-sunken); }
+  .claim-facts dt { @apply text-[11.5px] text-soft; }
+  .claim-facts dd { @apply text-[15px] font-semibold tabular-nums; }
+  .claim-facts .hot { border-color: color-mix(in srgb, var(--c-accent) 45%, transparent); background: color-mix(in srgb, var(--c-accent) 10%, var(--c-sunken)); }
+  .claim-facts .hot dd { color: var(--c-accent); }
+  .claim-why { @apply flex items-start gap-2 text-[13px] text-soft; }
+  .claim-why .icon { @apply mt-0.5 flex-none; width: 15px; height: 15px; }
+  .claim-set { @apply mb-5 rounded-2xl border border-line p-4; }
+  .claim-set legend { @apply px-1 text-sm font-semibold; }
+  .claim-set > .hint { @apply mb-3; }
+  @media (max-width: 639px) { .claim-facts { grid-template-columns: 1fr 1fr; } .claim-facts .hot { grid-column: span 2; } }
+}
+
+@layer components {
+  .fee-claim { @apply flex items-start gap-2.5 rounded-2xl px-3.5 py-3 text-[13px] leading-5 lg:col-span-2; color: var(--c-soft, inherit);
+    background: color-mix(in srgb, var(--c-accent) 12%, transparent); border: 1px solid color-mix(in srgb, var(--c-accent) 35%, transparent); }
+  .fee-claim .icon { @apply mt-0.5 flex-none; width: 16px; height: 16px; color: var(--c-accent); }
+  .fee-claim strong { color: var(--c-ink); }
+}
+
+/* Kartu pencairan fee admin: ringkas, satu layar muat banyak akun. */
+@layer components {
+  .fee-grid { @apply grid items-start gap-3 md:grid-cols-2 2xl:grid-cols-3; }
+  .fee-row { @apply grid gap-2.5 p-3.5!; }
+  .fee-row header { @apply flex items-start justify-between gap-3; }
+  .fee-row header .title { @apply block truncate text-[15px] font-semibold text-ink no-underline; }
+  .fee-row header .title:hover { color: var(--c-accent); }
+  .fee-row header p { @apply truncate text-xs text-soft; }
+  .fee-row header .tags { @apply flex-none justify-end; }
+  .fee-stats { @apply grid grid-cols-4 gap-2 rounded-xl px-3 py-2; background: var(--c-sunken); }
+  .fee-stats dt { @apply text-[11px] text-soft; }
+  .fee-stats dd { @apply truncate text-[13px] font-semibold tabular-nums; }
+  .fee-stats small { @apply font-normal text-soft; }
+  .fee-money { @apply flex flex-wrap gap-x-4 gap-y-1 text-xs text-soft; }
+  .fee-money b { @apply font-semibold tabular-nums text-ink; }
+  .fee-why { @apply flex flex-wrap gap-x-3 text-xs leading-5; color: var(--c-warn); }
+  .fee-why span { color: var(--c-soft); }
+  .fee-act { @apply grid gap-2 border-t border-line pt-2.5; }
+  .fee-act input[name=alasan] { min-height: 36px !important; font-size: 13px; padding-block: 6px; }
+  .fee-act .actions { gap: 6px; }
+  @media (max-width: 639px) { .fee-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+}
+
+/* Kerapatan desktop: kartu, jarak, dan kontrol lebih rapat supaya data muat tanpa banyak gulir. */
+@layer components {
+  @media (min-width: 640px) {
+    .content { padding-top: 18px; }
+    .content:not(.full) { max-width: 80rem; }
+    .page-head { margin-bottom: 14px; }
+    .card { padding: 16px; }
+    .card > h2:first-child, .card-head { margin-bottom: 10px; }
+    .stack, .two, .split, .cards, .docs, .settings, .post-list, .faq { gap: 12px; }
+    .kpis { gap: 10px; }
+    .kpi { padding: 12px 14px; gap: 2px; }
+    .kpi strong { font-size: 20px; }
+    .facts { gap: 10px; }
+    .facts.card { margin-bottom: 12px; }
+    .gap { margin-top: 12px; }
+    .btn { min-height: 40px; }
+    .chips { margin-bottom: 12px; }
+    .chip { min-height: 36px; }
+    form:not(.bare) { gap: 12px; }
+    .notice { margin-bottom: 12px; }
+    .list > li { padding-block: 10px; }
+    .empty { padding-block: 32px; }
+  }
+}
+
+/* Pintasan klaim awal di beranda dan halaman campaign. */
+@layer components {
+  .claim-cta { @apply mt-3 flex items-center gap-3 rounded-2xl border border-line px-3.5 py-3 no-underline; background: var(--c-surface); color: var(--c-ink); transition: border-color .15s; }
+  .claim-cta:hover { border-color: var(--c-accent); }
+  .claim-cta.ready { border-color: color-mix(in srgb, var(--c-accent) 45%, var(--c-line)); background: color-mix(in srgb, var(--c-accent) 8%, var(--c-surface)); }
+  .claim-cta .txt { @apply grid min-w-0 flex-1; }
+  .claim-cta strong { @apply truncate text-sm font-semibold; }
+  .claim-cta small { @apply line-clamp-2 text-xs text-soft; }
+  .claim-cta .btn { @apply flex-none; }
+  .claim-cta .btn .icon { width: 15px; height: 15px; }
+  .claim-card { scroll-margin-top: 80px; }
+}
+
+/* Penghasilan di halaman campaign: rincian fee, klaim, dan tarik dalam satu kartu. */
+@layer components {
+  .money-card { @apply mb-3 grid gap-3; scroll-margin-top: 80px; }
+  .money-head { @apply flex items-start justify-between gap-3; }
+  .money-head > div { @apply min-w-0; }
+  .money-head .more { @apply flex-none; }
+  .money-head h2 { @apply text-base; }
+  .money-steps { @apply grid grid-cols-2 gap-2 sm:grid-cols-4; }
+  .money-steps li { @apply grid gap-0.5 rounded-xl px-3 py-2; background: var(--c-sunken); }
+  .money-steps span, .money-act span { @apply text-[11px] font-medium text-soft; }
+  .money-steps b { @apply text-[15px] font-semibold tabular-nums; }
+  .money-steps small { @apply text-[11px] leading-4 text-soft; }
+  .money-steps li.done { background: var(--c-good-tint); }
+  .money-steps li.done b { color: var(--c-good); }
+  .money-acts { @apply grid gap-2 sm:grid-cols-2; }
+  .money-act { @apply flex items-center justify-between gap-3 rounded-xl border border-line px-3 py-2.5; }
+  .money-act > div { @apply grid min-w-0; }
+  .money-act b { @apply text-lg leading-tight font-bold tabular-nums; }
+  .money-act small { @apply text-xs text-soft; }
+  .money-act.hot { border-color: color-mix(in srgb, var(--c-accent) 45%, var(--c-line)); background: color-mix(in srgb, var(--c-accent) 8%, var(--c-surface)); }
+  .money-act.hot b { color: var(--c-accent); }
+  .money-act .btn { @apply flex-none; }
+  .money-note { @apply flex items-start gap-2 text-xs!; }
+  .money-note .icon { @apply mt-0.5 flex-none; width: 14px; height: 14px; color: var(--c-accent); }
+  @media (min-width: 1024px) { .wd-side { position: sticky; top: 76px; } }
+}
+
+/* Kartu fee dan banner campaign lebih kecil; di layar lebar berdampingan. */
+@layer components {
+  .fee-card { @apply mb-3 gap-3 rounded-2xl p-4 lg:gap-5; }
+  .fee-amount { font-size: clamp(30px, 4vw, 40px); }
+  .fee-note { @apply mt-1 text-xs; }
+  .fee-facts > div { @apply gap-0.5 rounded-xl px-2.5 py-2; }
+  .fee-facts dt { @apply text-[11px]; }
+  .fee-facts dd { @apply text-[13.5px]; }
+  .fee-claim { @apply items-center rounded-xl px-3 py-2 text-xs; }
+  /* Halaman campaign: kolom aksi (penghasilan, kirim utas, fee) di kanan, isi di kiri. */
+  .campaign-layout { @apply grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_380px]; }
+  .campaign-side, .campaign-main { @apply grid min-w-0 gap-3; }
+  .campaign-layout > * > *, .campaign-layout .slider { margin: 0 !important; }
+  @media (min-width: 1024px) {
+    .campaign-side { grid-column: 2; grid-row: 1; }
+    .campaign-main { grid-column: 1; grid-row: 1; }
+  }
+  .campaign-layout .slider { border-radius: 16px; }
+  .campaign-side .fee-card { grid-template-columns: 1fr; gap: 10px; }
+  .campaign-side .fee-card > * { grid-column: 1 / -1; }
+  .campaign-side .fee-note, .campaign-side .fee-time { display: none; }
+  .campaign-side .money-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .campaign-side .money-acts { grid-template-columns: 1fr; }
+  .campaign-side .money-steps small { display: none; }
+  .join-card > h2:first-child { margin-bottom: 8px; }
+  .campaign-main .prose { @apply text-[13.5px]; }
+  @media (max-width: 639px) { .campaign-side .fee-facts dt .icon { display: none; } }
+}
+
+/* Masuk dan daftar: ilustrasi maskot di desktop, versi ringkas di HP. */
+@layer components {
+  .auth-main { display: flex; flex-direction: column; }
+  .auth-body { flex: 1; }
+  .auth-side { grid-template-rows: auto minmax(0, 1fr) auto; align-content: stretch; }
+  .auth-side h2 { @apply text-3xl; }
+  .auth-points { @apply mt-5 flex flex-wrap gap-2 text-[13px]; }
+  .auth-points li { @apply gap-2 rounded-full py-1 pr-3 pl-1; background: rgb(255 255 255 / .07); border: 1px solid rgb(255 255 255 / .1); }
+  .auth-points .icon { @apply size-7 p-1.5; }
+
+  .auth-art { @apply relative grid min-h-0 place-items-center; }
+  .auth-art .mascot { @apply relative z-1 w-[min(300px,62%)]; filter: drop-shadow(0 30px 40px rgb(0 0 0 / .45)); animation: bob 5s ease-in-out infinite; }
+  .auth-orbit { @apply absolute aspect-square w-[min(460px,92%)] rounded-full; border: 1px dashed rgb(255 255 255 / .14);
+    background: radial-gradient(circle, color-mix(in srgb, var(--c-glow) 28%, transparent), transparent 62%); }
+  .auth-orbit::after { content: ""; @apply absolute inset-[16%] rounded-full; border: 1px solid rgb(255 255 255 / .08); }
+  .auth-float { @apply absolute z-2 grid gap-0.5 rounded-2xl px-3.5 py-2.5 text-left; color: #fff; min-width: 150px;
+    background: rgb(28 22 19 / .72); border: 1px solid rgb(255 255 255 / .12); backdrop-filter: blur(10px); box-shadow: 0 18px 40px -18px rgb(0 0 0 / .7); animation: bob 6s ease-in-out infinite; }
+  .auth-float small { @apply text-[11px]; color: var(--c-hero-soft); }
+  .auth-float strong { @apply text-lg leading-tight font-bold tabular-nums; }
+  .auth-float .up { @apply text-[11px] font-semibold; color: #3ddc97; }
+  .auth-float.f1 { top: 8%; left: 4%; }
+  .auth-float.f2 { top: 22%; right: 2%; animation-delay: -2s; }
+  .auth-float.f3 { bottom: 10%; left: 10%; @apply flex items-center gap-2 text-[13px]; animation-delay: -4s; }
+  .auth-float.f3 b { @apply ml-1 font-bold tabular-nums; color: #3ddc97; }
+  .auth-float .dot { @apply size-2 rounded-full; background: #3ddc97; box-shadow: 0 0 0 4px rgb(61 220 151 / .2); }
+  .auth-float .bars { @apply mt-1 flex h-7 items-end gap-1; }
+  .auth-float .bars b { @apply w-2.5 rounded-sm; background: linear-gradient(#ffb37a, #ff6a1f); }
+  .auth-float .bars b:nth-child(1) { height: 35%; } .auth-float .bars b:nth-child(2) { height: 55%; } .auth-float .bars b:nth-child(3) { height: 45%; }
+  .auth-float .bars b:nth-child(4) { height: 75%; } .auth-float .bars b:nth-child(5) { height: 100%; }
+  @keyframes bob { 50% { transform: translateY(-8px); } }
+  @media (prefers-reduced-motion: reduce) { .auth-art .mascot, .auth-float { animation: none; } }
+
+  .auth-mini { @apply mx-auto mt-2 flex w-full max-w-md items-center gap-3 rounded-2xl px-3 py-2; color: #fff;
+    background: linear-gradient(125deg, var(--c-hero) 30%, var(--c-hero-2)); }
+  .auth-mini .mascot { @apply w-14 flex-none; }
+  .auth-mini p { @apply grid min-w-0; }
+  .auth-mini strong { @apply truncate text-sm font-semibold; }
+  .auth-mini span { @apply text-[11.5px] leading-4; color: var(--c-hero-soft); }
+
+  .auth-wallets { @apply mx-auto flex w-full max-w-md flex-wrap items-center justify-center gap-1.5 pt-4 text-xs text-soft; }
+  .auth-wallets .wallet-logo { @apply size-7 rounded-lg; }
+  .auth-wallets .wallet-logo b { font-size: 8px; }
+
+  /* Aturan password hanya muncul saat kolom password dipakai. */
+  .field:not(:focus-within) :is(.strength:not([data-score]), .strength[data-score="-1"], .strength[data-score="4"]) ul { display: none; }
+
+  @media (max-width: 639px) {
+    .auth-main { padding: 10px 16px 14px; }
+    .auth-body { padding-block: 12px 0; align-content: start; }
+    .auth-tabs { margin-bottom: 14px; padding: 3px; border-radius: 12px; }
+    .auth-tabs a { min-height: 36px; border-radius: 9px; font-size: 13px; }
+    .auth h1 { font-size: 20px; }
+    .auth .lead-sm { margin: 2px 0 12px; font-size: 12.5px; }
+    .auth form:not(.bare) { gap: 10px; }
+    .auth input:not([type=checkbox], [type=radio], [type=hidden]) { min-height: 42px; }
+    .auth .check-field, .auth .check { font-size: 12px; line-height: 1.45; }
+    .auth .notice { margin-bottom: 10px; }
+    .auth-wallets { padding-top: 12px; }
+  }
+}
+
+/* Metode pencairan (admin) dan info penarikan. */
+@layer components {
+  .provider-list li { @apply flex items-center gap-3 border-t border-line px-4 py-2.5 sm:px-5; }
+  .provider-list li.editing { background: var(--c-tint); }
+  .provider-list .txt { @apply grid min-w-0 flex-1; }
+  .provider-list .txt strong { @apply truncate text-sm font-semibold; }
+  .provider-list .txt span { @apply truncate text-xs text-soft; }
+  .provider-list li.off > .wallet-logo, .provider-list li.off > .txt, .provider-list.closed li > .wallet-logo, .provider-list.closed li > .txt { opacity: .45; filter: grayscale(1); }
+  .provider-list .wallet-logo { @apply size-9; }
+  .provider-list .icon-btn { @apply size-8; }
+  .provider-preview { @apply flex items-center gap-3 text-xs text-soft; }
+  .color-row { @apply flex items-center gap-3; }
+  .color-row input[type="color"] { @apply h-10 w-14 cursor-pointer rounded-xl border border-line bg-transparent p-1; }
+  .rule-facts { @apply grid gap-0; }
+  .rule-facts > div { @apply flex items-center justify-between gap-3 border-t border-line py-2 text-sm first:border-t-0; }
+  .rule-facts dt { @apply text-soft; }
+  .rule-facts dd { @apply font-medium tabular-nums; }
+  .wd-info { @apply my-2 grid gap-1 rounded-xl border border-line p-3 text-xs text-soft; }
+  .wd-info li { @apply relative pl-3.5; }
+  .wd-info li::before { content: ""; @apply absolute top-[7px] left-0 size-1.5 rounded-full; background: var(--c-accent); }
+}
+
+/* Langkah berikutnya setelah link terpasang, dan utas yang menunggu. */
+@layer components {
+  .next-card { border-color: color-mix(in srgb, var(--c-accent) 45%, var(--c-line)); background: linear-gradient(160deg, var(--c-tint), transparent 70%), var(--c-surface); }
+  .next-card .eyebrow { @apply mb-1 flex items-center gap-1.5; color: var(--c-accent); }
+  .next-card .eyebrow svg { @apply size-4; }
+  .offer-list { @apply mt-3 grid gap-2; }
+  .offer-list a { @apply flex items-center gap-3 rounded-xl border border-line p-3 transition-colors; }
+  .offer-list a:hover { border-color: var(--c-accent); }
+  .offer-list .txt { @apply grid min-w-0 flex-1; }
+  .offer-list strong { @apply truncate text-sm font-semibold; }
+  .offer-list .txt span { @apply text-xs text-soft; }
+  .wait-note { @apply mb-3 no-underline; background: var(--c-warn-tint); color: var(--c-warn); }
+  .wait-note strong { @apply font-semibold; }
+}
+
+/* Kabar keputusan utas. */
+@layer components {
+  .post-news { @apply mb-4 grid gap-3 rounded-2xl border border-line p-3 sm:p-4; background: var(--c-surface); }
+  .news-block { @apply grid gap-2 rounded-xl p-3; }
+  .news-block.good { background: var(--c-good-tint); }
+  .news-block.bad { background: var(--c-bad-tint); }
+  .news-head { @apply flex items-center gap-2.5; }
+  .news-head > div { @apply grid min-w-0; }
+  .news-head strong { @apply text-[15px] font-semibold; }
+  .news-head span { @apply truncate text-xs text-soft; }
+  .news-ico { @apply grid size-8 flex-none place-items-center rounded-full text-white; }
+  .news-ico svg { @apply size-4; }
+  .good .news-ico { background: var(--c-good); }
+  .bad .news-ico { background: var(--c-bad); }
+  .news-lead { @apply text-[13px] leading-5; }
+  .news-steps { @apply grid gap-1.5 pl-0 text-[13px] leading-5; counter-reset: s; }
+  .news-steps li { @apply relative pl-7; counter-increment: s; }
+  .news-steps li::before { content: counter(s); @apply absolute top-0 left-0 grid size-5 place-items-center rounded-full text-[11px] font-bold; background: var(--c-surface); color: var(--c-good); }
+  .news-steps b, .news-reasons { @apply font-semibold; }
+  .news-reasons { @apply grid gap-1 text-[13px]; color: var(--c-bad); }
+  .news-acts { @apply flex flex-wrap gap-2 pt-1; }
+  .news-close { @apply flex justify-end; }
+}
+
+
+/* Sesi login admin. */
+@layer components {
+  .session-list li { @apply flex items-start gap-3 border-t border-line px-4 py-3 sm:px-5; }
+  .session-list li.here { background: var(--c-tint); }
+  .session-ico { @apply grid size-9 flex-none place-items-center rounded-xl border border-line text-soft; }
+  .session-ico svg { @apply size-4; }
+  .session-list .txt { @apply grid min-w-0 flex-1 gap-0.5; }
+  .session-list .txt strong { @apply flex flex-wrap items-center gap-2 text-sm font-semibold; }
+  .session-list .txt > span { @apply text-xs text-soft; }
+  .session-list .ua summary { @apply cursor-pointer text-xs text-soft; }
+  .session-list .ua code { @apply mt-1 block text-[11px] break-all text-soft; }
+}
+
+/* ---------- HP: lebih rapat dan ringkas (lapisan terakhir, menimpa ukuran di atas) ---------- */
+@layer components {
+  .drawer-user { @apply flex items-center gap-3 rounded-xl border border-line p-2.5 no-underline; color: var(--c-ink); }
+  .drawer-user strong { @apply block truncate text-sm font-semibold; }
+  .drawer-user small { @apply block truncate text-xs text-soft; }
+  .dock button b { @apply absolute top-2 left-1/2 ml-1.5 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[10px] leading-none; background: var(--c-accent); color: var(--c-on-accent); }
+
+  @media (max-width: 639px) {
+    .sm-hide { display: none !important; }
+    body { font-size: 13px; }
+    .content { padding: 10px 10px 76px; }
+    .appbar { height: 50px; padding-inline: 10px; }
+    .appbar .icon-btn { width: 36px; height: 36px; }
+    .appbar .avatar { width: 32px; height: 32px; }
+    .page-head { margin-bottom: 8px; }
+    .page-head h1 { font-size: 18px; line-height: 1.25; }
+    .page-head p { font-size: 12px; margin-top: 2px; }
+    .page-head .back { margin-bottom: 4px; font-size: 12px; }
+
+    /* Kartu dan judul */
+    .card { padding: 12px; border-radius: 14px; }
+    .card.flush > .card-head { padding: 10px 12px; }
+    .card > h2:first-child, .card-head { margin-bottom: 8px; }
+    .card h2 { font-size: 14px; }
+    .card-head p { font-size: 11.5px; }
+    .card-head .head { gap: 10px; }
+    .tile { width: 32px; height: 32px; border-radius: 10px; }
+    .tile .icon { width: 16px; height: 16px; }
+    .card-foot { padding: 10px 12px; }
+    .stack, .work { gap: 10px; }
+    .gap { margin-top: 10px; }
+    .two { gap: 10px; }
+    .hint { font-size: 12px; }
+
+    /* Tombol dan isian */
+    .btn { min-height: 38px; padding-inline: 12px; font-size: 12.5px; gap: 6px; border-radius: 10px; }
+    .btn .icon { width: 15px; height: 15px; }
+    .btn.small { min-height: 32px; padding-inline: 10px; font-size: 12px; }
+    .btn.large { min-height: 42px; }
+    .icon-btn { width: 34px; height: 34px; }
+    input:not([type=checkbox], [type=radio], [type=hidden], [type=color]), select, .ts-wrapper .ts-control { min-height: 40px; font-size: 14px; }
+    textarea { font-size: 14px; }
+    form:not(.bare) { gap: 10px; }
+    .field label, .label-row label { font-size: 12.5px; }
+    .chip { min-height: 30px; padding-inline: 10px; font-size: 12px; }
+    .chips { margin-bottom: 8px; padding-inline: 10px; margin-inline: -10px; }
+    .tag, .pill { font-size: 11px; }
+    .notice { padding: 8px 10px; font-size: 12.5px; margin-bottom: 10px; }
+
+    /* Panel saldo dan langkah */
+    .panel { padding: 14px; gap: 14px; border-radius: 18px; }
+    .money { font-size: 32px; }
+    .panel .actions { margin-top: 14px; }
+    .hero-facts { padding-top: 12px; gap: 8px; }
+    .hero-facts dt { font-size: 11px; }
+    .step-list { gap: 6px; }
+    .step-list > li > :is(a, div) { padding: 8px 10px; gap: 10px; border-radius: 12px; }
+    .step-list .num { width: 24px; height: 24px; }
+    .step-list .txt strong { font-size: 12.5px; line-height: 18px; }
+    .step-list .txt span { font-size: 11.5px; line-height: 16px; }
+    .slider { margin-bottom: 10px; border-radius: 14px; }
+
+    /* Daftar dan baris */
+    .list > li { padding-block: 8px; }
+    .how > li { padding: 10px 12px; }
+    .doc-banner { padding: 10px 12px; margin-bottom: 10px; border-radius: 14px; }
+    .doc-banner small { font-size: 11.5px; }
+    .rows > li > div { padding-block: 8px; }
+
+    /* Kartu akun di beranda */
+    .gauge-wrap { gap: 10px; }
+    .gauge { width: 124px; }
+    .metrics { gap: 8px 12px; }
+    .metrics strong { font-size: 15px; }
+    .metrics span { font-size: 11px; }
+    #account-card .two { grid-template-columns: 1fr 1fr; }
+    #account-card .two .card-head p { display: none; }
+    #account-card .two .tile { display: none; }
+    .chart.mini { height: 84px; }
+    .chart { height: 180px; }
+
+    /* Alur fee ringkas: empat tahap jadi 2 x 2 */
+    .fee-flow.compact .card-head p { display: none; }
+    .fee-flow.compact .flow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 12px; }
+    .fee-flow.compact .flow > li { padding: 0; }
+    .fee-flow.compact .flow > li::before, .fee-flow.compact .flow > li::after { display: none; }
+    .flow-note { padding: 10px 12px; font-size: 11.5px; line-height: 1.5; }
+    .claim-cta { padding: 10px 12px; margin-top: 10px; }
+
+    /* Bar bawah */
+    .dock :is(a, button) { min-height: 54px; font-size: 10px; gap: 3px; }
+    .dock .icon { width: 20px; height: 20px; }
+
+    /* Modal dan laci */
+    .modal { padding: 14px 14px calc(16px + env(safe-area-inset-bottom)); }
+    .modal h2 { font-size: 16px; }
+    .drawer { padding: 12px; gap: 8px; }
+    .drawer .side-nav a, .drawer .side-link { min-height: 40px; }
+    .drawer .side-nav p { margin-top: 10px; }
+  }
+}
+
+/* Scrollbar sidebar dan laci menu: tipis, warna tema, muncul saat dipakai. Bukan scrollbar bawaan sistem. */
+@layer components {
+  .sidebar, .drawer { scrollbar-width: thin; scrollbar-color: transparent transparent; scrollbar-gutter: stable; transition: scrollbar-color .2s; }
+  .sidebar:hover, .sidebar:focus-within, .drawer { scrollbar-color: color-mix(in srgb, var(--c-soft) 45%, transparent) transparent; }
+  /* Safari belum mendukung scrollbar-color. */
+  @supports not (scrollbar-color: red blue) {
+    .sidebar::-webkit-scrollbar, .drawer::-webkit-scrollbar { width: 6px; }
+    .sidebar::-webkit-scrollbar-track, .drawer::-webkit-scrollbar-track { background: transparent; }
+    .sidebar::-webkit-scrollbar-thumb, .drawer::-webkit-scrollbar-thumb { border-radius: 99px; background: transparent; }
+    .sidebar:hover::-webkit-scrollbar-thumb, .drawer::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--c-soft) 45%, transparent); }
+  }
+}
+
+/* Brief campaign yang bisa dilipat, dan kartu campaign lebih rapat di HP. */
+@layer components {
+  .brief-fold > summary { @apply flex cursor-pointer list-none items-center justify-between gap-3; }
+  .brief-fold > summary::-webkit-details-marker { display: none; }
+  .brief-fold > summary h2 { margin: 0; }
+  .brief-fold > summary .icon { @apply flex-none text-soft transition-transform; width: 18px; height: 18px; }
+  .brief-fold[open] > summary .icon { transform: rotate(180deg); }
+  .brief-fold:not([open]) > summary h2::after { content: " · ketuk untuk membaca"; @apply text-xs font-normal text-soft; }
+
+  @media (max-width: 639px) {
+    .money-card { gap: 10px; }
+    .money-steps { gap: 6px; }
+    .money-steps li { padding: 6px 8px; }
+    .money-steps b { font-size: 13.5px; }
+    .money-act { padding: 8px 10px; }
+    .money-act b { font-size: 15px; }
+    .money-note { font-size: 11px !important; line-height: 1.45; }
+    .fee-card { padding: 12px; gap: 10px; border-radius: 16px; }
+    .fee-facts { gap: 6px; }
+    .fee-facts > div { padding: 7px 9px; border-radius: 10px; }
+    .fee-facts dd { font-size: 13px; }
+    .fee-claim { padding: 8px 10px; font-size: 12px; line-height: 1.45; }
+    .join-card .notice { margin-bottom: 8px; }
+    .rules { gap: 6px; font-size: 12.5px; }
+    .prose { line-height: 1.6; }
+    .campaign-side, .campaign-main { gap: 10px; }
+  }
+}
+
+@layer components {
+  @media (max-width: 639px) {
+    /* Langkah yang bukan giliran sekarang cukup judulnya. */
+    .panel .step-list > li:not(.now) .txt > span { display: none; }
+    .panel .step-list > li:not(.now) > :is(a, div) { padding-block: 6px; }
+    .fee-flow.compact .flow > li { display: flex; gap: 8px; align-items: center; }
+    .fee-flow.compact .flow .dot .icon { width: 14px; height: 14px; }
+    .fee-flow.compact .flow li > div { margin: 0; }
+    .fee-flow.compact .flow .dot { width: 26px; height: 26px; }
+    .fee-flow.compact .flow strong { font-size: 11.5px; line-height: 1.3; }
+    .fee-flow.compact .flow b { font-size: 13px; }
+    .claim-list > li { padding: 10px 12px; }
+  }
+}
+
+@layer components {
+  @media (max-width: 639px) {
+    /* Tabel lipat: dua kolom kecil, label di atas nilai. */
+    table.fold tr { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 10px; padding: 8px 12px; }
+    table.fold td { display: grid; justify-items: start; align-content: start; gap: 0; text-align: left; font-size: 12.5px; line-height: 1.35; overflow-wrap: anywhere; }
+    table.fold td[data-label]::before { font-size: 10.5px; line-height: 1.3; }
+    table.fold td:first-child { grid-column: 1 / -1; margin-bottom: 0; display: flex; justify-content: space-between; align-items: center; }
+    table.fold td.right { text-align: left; }
+    /* Daftar metode pencairan admin: tombol lebih kecil supaya satu baris. */
+    .provider-list li { gap: 8px; padding: 8px 10px; }
+    .provider-list .icon-btn { width: 28px; height: 28px; }
+    .provider-list .wallet-logo { width: 30px; height: 30px; }
+    .session-list li { padding: 10px 12px; gap: 10px; }
+    .fee-row { padding: 10px; }
+  }
+}
+
+/* ---------- Menu HP: lembar dari bawah ---------- */
+@layer components {
+  dialog.sheet-menu { @apply m-0 mt-auto w-full max-w-none overflow-y-auto border-0 border-t border-line bg-surface p-0; max-height: 86dvh; border-radius: 22px 22px 0 0; padding-bottom: env(safe-area-inset-bottom); color: var(--c-ink);
+    transform: translateY(100%); transition: transform .38s cubic-bezier(.22, 1.2, .36, 1), overlay .38s allow-discrete, display .38s allow-discrete; overscroll-behavior: contain; scrollbar-width: none; }
+  dialog.sheet-menu[open] { transform: none; display: block; }
+  @starting-style { dialog.sheet-menu[open] { transform: translateY(100%); } }
+  dialog.sheet-menu::backdrop { background: rgb(0 0 0 / .5); backdrop-filter: blur(2px); }
+  .sheet-grab { @apply mx-auto mt-2 mb-1 block h-1.5 w-10 rounded-full border-0 p-0; background: var(--c-line); }
+  .sheet-head { @apply flex items-center gap-2.5 px-3.5 pt-1 pb-3; }
+  .sheet-head > div { @apply grid flex-1; }
+  .sheet-head strong { @apply truncate text-[14px] leading-tight font-semibold; }
+  .sheet-head small { @apply truncate text-[11.5px] text-soft; }
+  .sheet-head .avatar { width: 36px; height: 36px; }
+  .sheet-head .icon-btn { width: 34px; height: 34px; }
+  .sheet-body { @apply px-3 pb-2; }
+  .sheet-label { @apply mt-2 mb-1.5 px-1 text-[10.5px] font-semibold tracking-wider uppercase text-soft; }
+  .sheet-grid { @apply grid grid-cols-4 gap-1.5; }
+  .sheet-tile { @apply relative grid min-h-[62px] place-items-center content-center gap-1 rounded-xl border border-line px-1 py-2 text-center text-[10.5px] leading-tight font-medium no-underline;
+    color: var(--c-ink); background: color-mix(in srgb, var(--c-sunken) 70%, transparent); transition: transform .15s, border-color .15s, background-color .15s; }
+  .sheet-tile .icon { width: 19px; height: 19px; color: var(--c-soft); }
+  .sheet-tile:active { transform: scale(.95); }
+  .sheet-tile[aria-current] { border-color: color-mix(in srgb, var(--c-accent) 55%, var(--c-line)); background: var(--c-tint); color: var(--c-accent); }
+  .sheet-tile[aria-current] .icon { color: var(--c-accent); }
+  .sheet-tile b { @apply absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[9.5px] leading-none; background: var(--c-accent); color: var(--c-on-accent); }
+  .sheet-rows { @apply mx-3 mt-1 mb-3 grid border-t border-line; }
+  .sheet-row { @apply flex min-h-11 w-full items-center gap-3 border-0 border-b border-line bg-transparent px-1 text-left text-[13px] font-medium no-underline; color: var(--c-ink); }
+  .sheet-row:last-child { border-bottom: 0; }
+  .sheet-row > .icon:first-child { width: 17px; height: 17px; color: var(--c-soft); }
+  .sheet-row > span { flex: 1; }
+  .sheet-row > .icon:last-child:not(:first-child) { width: 15px; height: 15px; color: var(--c-soft); }
+  .sheet-row .switch { @apply relative h-6 w-10 flex-none rounded-full transition-colors; background: var(--c-field); }
+  .sheet-row .switch::after { content: ""; @apply absolute top-0.5 left-0.5 size-5 rounded-full bg-white transition-transform; box-shadow: 0 1px 3px rgb(0 0 0 / .3); }
+  :root[data-theme="dark"] .sheet-row .switch { background: var(--c-accent); }
+  :root[data-theme="dark"] .sheet-row .switch::after { transform: translateX(16px); }
+  @media (prefers-reduced-motion: reduce) { dialog.sheet-menu { transition: none; } }
+}
+
+/* ---------- Toast HP: pil kecil, meluncur dengan pantulan, ada garis waktu ---------- */
+/* Toast sendiri (resources/toast.js): ringan, ikon SVG selalu ada, satu animasi masuk. */
+.toasts { position: fixed; z-index: 1000; top: calc(12px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: grid; gap: 8px; width: min(380px, calc(100vw - 20px)); pointer-events: none; }
+.toast { --tone: var(--c-good); --life: 4000ms; position: relative; display: flex; align-items: center; gap: 10px; overflow: hidden; padding: 9px 6px 9px 9px; border: 1px solid var(--c-line); border-radius: 16px; background: var(--c-surface); color: var(--c-ink); box-shadow: 0 14px 34px -14px rgb(0 0 0 / .45), 0 2px 6px -2px rgb(0 0 0 / .12); pointer-events: auto; animation: toast-in .32s cubic-bezier(.2, .9, .3, 1.15) both; }
+.toast.error { --tone: var(--c-bad); }
+.toast.info { --tone: var(--c-accent); }
+.toast.link { cursor: pointer; }
+.toast.out { animation: toast-out .22s ease-in forwards; }
+.toast-ic { display: grid; flex: none; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--tone); color: #fff; }
+.toast-ic svg { width: 17px; height: 17px; }
+.toast p { flex: 1; min-width: 0; margin: 0; font-size: 13px; font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; }
+.toast-x { display: grid; flex: none; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--c-soft); cursor: pointer; }
+.toast-x:hover { background: var(--c-sunken); color: var(--c-ink); }
+.toast-x svg { width: 15px; height: 15px; }
+.toast-time { position: absolute; inset: auto 0 0; height: 3px; background: var(--tone); opacity: .55; transform-origin: left; animation: toast-time var(--life) linear forwards; }
+.toast.hold .toast-time { animation-play-state: paused; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-16px) scale(.96); } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(-10px) scale(.96); } }
+@keyframes toast-time { to { transform: scaleX(0); } }
+@media (max-width: 639px) {
+  .toast { padding: 7px 4px 7px 7px; border-radius: 14px; gap: 8px; }
+  .toast-ic { width: 26px; height: 26px; }
+  .toast-ic svg { width: 15px; height: 15px; }
+  .toast p { font-size: 12.5px; }
+}
+@media (prefers-reduced-motion: reduce) { .toast, .toast.out { animation-duration: .01ms; } .toast-time { animation: none; } }
+
+/* ---------- HP: satuan dasar lebih kecil, semua ukuran berbasis rem ikut mengecil ---------- */
+@media (max-width: 639px) {
+  html { font-size: 14px; }
+  /* Kolom isian tetap 16px supaya iPhone tidak memperbesar halaman saat mengetik. */
+  input:not([type=checkbox], [type=radio], [type=hidden], [type=color]), select, textarea { font-size: 16px !important; }
+}
+
+@media (max-width: 639px) {
+  /* Label kecil "Freelancer"/"Admin" di atas judul tidak perlu di HP. */
+  .content[data-kicker] .page-head::before, .content[data-kicker] .page-head > div:first-child::before { display: none !important; }
+  .appbar { height: 46px !important; }
+  .dock :is(a, button) { min-height: 50px !important; gap: 2px !important; }
+  .dock .icon { width: 19px !important; height: 19px !important; }
+  .content { padding-bottom: calc(50px + env(safe-area-inset-bottom) + 36px) !important; }
+}
+
+/* Tutorial: satu langkah per layar, geser atau tekan Lanjut. */
+@layer components {
+  .tut-head { @apply mb-3 flex flex-wrap items-end justify-between gap-3; }
+  .tut-head h1 { @apply mt-1 text-[22px] leading-tight tracking-tight sm:text-3xl; }
+  .tut-head .lead { @apply mt-1 text-[13px] text-soft; }
+  .tut { @apply grid gap-2.5 rounded-2xl border border-line bg-surface p-3 sm:p-4; }
+  .tut-parts { @apply m-0! p-0!; }
+  .tut-bar { @apply flex items-center gap-3 text-xs font-semibold tabular-nums text-soft; }
+  .tut-progress { @apply h-1.5 flex-1 overflow-hidden rounded-full; background: var(--c-sunken); }
+  .tut-progress i { @apply block h-full rounded-full; width: 0; background: linear-gradient(90deg, #ff7a3d, var(--c-accent-2)); transition: width .3s ease; }
+  .tut-track { @apply m-0 flex list-none snap-x snap-mandatory overflow-x-auto p-0; scrollbar-width: none; overscroll-behavior-x: contain; scroll-behavior: smooth; outline: none; }
+  .tut-track::-webkit-scrollbar { display: none; }
+  .tut-slide { @apply grid w-full flex-none snap-start content-start gap-3 sm:grid-cols-[minmax(0,300px)_minmax(0,1fr)] sm:items-center sm:gap-6 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]; }
+  .tut .tut-img { @apply mx-auto block w-auto overflow-hidden rounded-2xl border border-line; background: var(--c-sunken); box-shadow: none; }
+  .tut .tut-img:hover { transform: none; }
+  .tut .tut-img img { @apply block aspect-[4/5] h-auto w-auto; max-height: min(48dvh, 420px); max-width: 100%; }
+  .tut .tut-text { @apply grid content-start gap-1.5 px-0.5; }
+  .tut-meta { @apply flex items-center gap-2 text-[11.5px] font-medium text-soft; }
+  .tut .tut-n { @apply size-6 rounded-lg text-xs; }
+  .tut .tut-text h2 { @apply text-base leading-snug font-semibold sm:text-xl; }
+  .tut .tut-text p:not(.tut-meta) { @apply text-[13px] leading-relaxed text-soft; }
+  .tut .tut-tip { @apply mt-1!; }
+  .tut-nav { @apply grid grid-cols-2 gap-2 sm:flex sm:justify-end; }
+  .tut-nav .btn { justify-content: center; }
+  .tut-more { @apply mt-3 text-center text-xs text-soft; }
+  @media (prefers-reduced-motion: reduce) { .tut-track { scroll-behavior: auto; } }
+}
+
+/* Manajemen freelancer (admin). */
+@layer components {
+  .user-kpis { @apply mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4; }
+  .user-kpis > div { @apply rounded-xl border border-line bg-surface px-3 py-2; }
+  .user-kpis dt { @apply text-[11.5px] text-soft; }
+  .user-kpis dd { @apply text-lg font-semibold tabular-nums; }
+  .user-kpis a { color: inherit; text-decoration: none; }
+  .user-kpis a:hover { color: var(--c-accent); }
+  .user-table input[type="checkbox"] { flex: none; }
+  .user-head { @apply mb-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto]; }
+  .user-head .who { @apply flex min-w-0 items-center gap-3; }
+  .user-head .who .avatar { width: 56px; height: 56px; border-radius: 16px; }
+  .user-head h1 { @apply truncate text-xl leading-tight; }
+  .user-head .who p { @apply truncate text-[13px] text-soft; }
+  .user-head .tags { @apply mt-1.5 flex flex-wrap gap-1.5; }
+  .user-acts { @apply flex flex-wrap items-start gap-2 lg:justify-end; }
+  .user-stats { @apply grid grid-cols-2 gap-2 border-t border-line pt-3 sm:grid-cols-3 lg:col-span-2 lg:grid-cols-6; }
+  .user-stats dt { @apply text-[11.5px] text-soft; }
+  .user-stats dd { @apply text-[15px] font-semibold tabular-nums; }
+  .user-stats small { @apply text-[11px] font-normal text-soft; }
+  .user-tabs { @apply mb-3; }
+  .user-warn { border-color: color-mix(in srgb, var(--c-bad) 40%, var(--c-line)); }
+  .user-warn h2 { @apply flex items-center gap-2; color: var(--c-bad); }
+  .user-warn h2 .icon { width: 18px; height: 18px; }
+  .note-list { @apply grid gap-2; }
+  .note-list li { @apply grid gap-1 rounded-xl border border-line p-3 text-[13px]; background: color-mix(in srgb, var(--c-sunken) 60%, transparent); }
+  .note-list .row { @apply flex items-center justify-between gap-2; }
+  .history-list li { @apply flex items-start gap-3 border-t border-line px-4 py-2.5 first:border-t-0 sm:px-5; }
+  .history-list .dot { @apply mt-1.5 size-2 flex-none rounded-full; background: var(--c-soft); }
+  .history-list .dot.admin { background: var(--c-accent); }
+  .history-list strong { @apply block text-[13px] font-medium; }
+  .history-list .hint { @apply block text-xs; }
+}
+
+/* ---------- Live chat ---------- */
+@layer components {
+  .chat { @apply relative mx-auto flex w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-line bg-surface; height: calc(100dvh - 150px); min-height: 460px; }
+  .chat-admin .chat { max-width: none; height: calc(100dvh - 170px); }
+  .chat-head { @apply flex flex-none items-center gap-3 border-b border-line px-4 py-3; }
+  .chat-head > div.min-w-0 { @apply grid flex-1; }
+  .chat-head strong { @apply truncate text-[15px] font-semibold; }
+  .chat-head span[data-chat-sub] { @apply truncate text-xs text-soft; }
+  .chat-ava { @apply relative grid size-10 flex-none place-items-center rounded-full; color: #fff; background: linear-gradient(135deg, #f26b1d, #e2470c); box-shadow: 0 6px 14px -8px #e2470c; }
+  .chat-ava .icon { width: 20px; height: 20px; }
+  .chat-ava i { @apply absolute right-0 bottom-0 size-2.5 rounded-full; background: #22c55e; box-shadow: 0 0 0 2px var(--c-surface); }
+  .chat-head .avatar { width: 40px; height: 40px; }
+  .chat-modes { @apply flex rounded-xl p-0.5; background: var(--c-sunken); }
+  .chat-modes button { @apply flex items-center gap-1.5 rounded-[10px] border-0 bg-transparent px-2.5 py-1.5 text-xs font-semibold text-soft; }
+  .chat-modes button .icon { width: 14px; height: 14px; }
+  .chat-modes button[aria-pressed="true"] { background: var(--c-surface); color: var(--c-accent); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
+
+  .chat-start { @apply m-auto grid w-full max-w-sm justify-items-center gap-2 p-6 text-center; }
+  .chat-start .mascot { width: 120px; }
+  .chat-start h1 { @apply text-xl; }
+  .chat-start p { @apply text-[13px] text-soft; }
+  .chat-pick { @apply my-2 grid w-full grid-flow-col gap-2; grid-auto-columns: 1fr; }
+  .chat-pick label { @apply cursor-pointer; }
+  .chat-pick input { @apply sr-only; }
+  .chat-pick span { @apply grid justify-items-center gap-0.5 rounded-2xl border border-line px-2 py-3 transition-colors; }
+  .chat-pick span .icon { width: 22px; height: 22px; color: var(--c-soft); }
+  .chat-pick b { @apply text-sm font-semibold; }
+  .chat-pick small { @apply text-[11px] text-soft; }
+  .chat-pick input:checked + span { border-color: var(--c-accent); background: var(--c-tint); }
+  .chat-pick input:checked + span .icon { color: var(--c-accent); }
+  .chat-pick input:focus-visible + span { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+  .chat-queue-n { @apply grid rounded-2xl px-6 py-3; background: var(--c-tint); }
+  .chat-queue-n small { @apply text-[11px] font-semibold tracking-wider uppercase text-soft; }
+  .chat-queue-n b { @apply text-4xl font-bold tabular-nums; color: var(--c-accent); }
+
+  .chat-log { @apply flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-4 py-4; scrollbar-width: thin; overscroll-behavior: contain; }
+  .msg { @apply flex max-w-[82%] flex-col gap-0.5; animation: msg-in .25s cubic-bezier(.2, .9, .3, 1.2) both; }
+  @keyframes msg-in { from { opacity: 0; transform: translateY(6px) scale(.97); } }
+  .msg.mine { @apply items-end self-end; }
+  .msg.theirs { @apply items-start self-start; }
+  .msg.system { @apply max-w-[92%] self-center rounded-full px-3 py-1 text-center text-[11.5px] text-soft; background: var(--c-sunken); }
+  .msg .who { @apply px-1 text-[11px] font-semibold text-soft; }
+  .msg.ai .who { color: #8b5cf6; }
+  .msg.admin .who { color: var(--c-good); }
+  .msg .msg-body { @apply rounded-2xl px-3.5 py-2 text-[14px] leading-relaxed; overflow-wrap: anywhere; }
+  .msg.mine .msg-body { border-bottom-right-radius: 6px; background: var(--c-accent); color: var(--c-on-accent); }
+  .msg.theirs .msg-body { border-bottom-left-radius: 6px; background: var(--c-sunken); }
+  .msg.theirs.ai .msg-body { box-shadow: inset 0 0 0 1px rgb(139 92 246 / .3); }
+  .msg .msg-body a { color: inherit; text-decoration: underline; }
+  .msg .msg-body code { @apply rounded px-1 text-[12.5px]; background: rgb(0 0 0 / .12); }
+  .msg .msg-body pre { @apply my-1 overflow-x-auto rounded-lg p-2 text-[12.5px]; background: rgb(0 0 0 / .12); white-space: pre-wrap; }
+  .msg .msg-body .li { @apply relative block pl-4; }
+  .msg .msg-body .li::before { content: "•"; @apply absolute left-0; }
+  .msg .msg-body .li.n::before { content: attr(data-n); }
+  .msg .att { @apply mb-1 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[12.5px] font-medium no-underline; background: rgb(0 0 0 / .1); }
+  .msg .att.img { @apply block p-0; background: none; }
+  .msg .att img { @apply block max-h-64 max-w-full rounded-xl; }
+  .msg time { @apply px-1 text-[10.5px] text-soft tabular-nums; }
+  .chat-typing { @apply ml-4 mb-2 flex w-fit gap-1 rounded-2xl px-3 py-2.5; background: var(--c-sunken); }
+  .chat-typing i { @apply size-1.5 rounded-full; background: #8b5cf6; animation: typing 1.2s infinite ease-in-out both; }
+  .chat-typing i:nth-child(2) { animation-delay: .15s; } .chat-typing i:nth-child(3) { animation-delay: .3s; }
+  @keyframes typing { 0%, 80%, 100% { transform: scale(.4); opacity: .4; } 40% { transform: none; opacity: 1; } }
+
+  .chat-compose { @apply m-0 flex flex-none items-end gap-2 border-t border-line p-2.5; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+  .chat-attach, .chat-send { @apply grid size-10 flex-none cursor-pointer place-items-center rounded-xl border-0; }
+  .chat-attach { background: var(--c-sunken); color: var(--c-soft); }
+  .chat-send { background: var(--c-accent); color: var(--c-on-accent); }
+  .chat-send:disabled { opacity: .5; cursor: wait; }
+  .chat-attach .icon, .chat-send .icon { width: 18px; height: 18px; }
+  .chat-field { @apply grid min-w-0 flex-1 gap-1; }
+  .chat-field textarea { @apply max-h-36 min-h-10 resize-none rounded-xl border border-line px-3 py-2 text-[14px] leading-5; background: var(--c-sunken); }
+  .chat-chip { @apply flex w-fit max-w-full items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium; background: var(--c-tint); color: var(--c-accent); }
+  .chat-chip span { @apply truncate; }
+  .chat-chip button { @apply grid border-0 bg-transparent p-0; color: inherit; }
+  .chat-chip .icon { width: 14px; height: 14px; }
+  .chat-closed { @apply flex flex-none items-center justify-center gap-2 border-t border-line p-3 text-[13px] text-soft; }
+  .chat-closed .icon { width: 16px; height: 16px; }
+  .chat-off { @apply mx-auto grid max-w-md justify-items-center gap-2 py-10 text-center; }
+  .chat-off .mascot { width: 130px; }
+  .chat-off p { @apply text-[13px] text-soft; }
+
+  .chat-admin { @apply grid gap-3 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start; }
+  .chat-acts { @apply mt-2 grid gap-2; }
+  .chat-acts .btn { justify-content: flex-start; }
+  .chat-inbox li { @apply flex items-center gap-3 border-t border-line px-4 py-2.5 first:border-t-0 sm:px-5; }
+  .chat-inbox li.unread { background: var(--c-tint); }
+  .chat-inbox .chat-row { @apply flex min-w-0 flex-1 items-center gap-3 no-underline; color: var(--c-ink); }
+  .chat-inbox .txt { @apply grid min-w-0 flex-1; }
+  .chat-inbox .txt strong { @apply flex items-center gap-1.5 truncate text-sm font-semibold; }
+  .chat-inbox .txt span { @apply truncate text-xs text-soft; }
+  .chat-inbox .dot { @apply inline-block size-2 rounded-full; background: var(--c-accent); }
+  .chat-inbox .meta { @apply flex flex-none flex-col items-end gap-1; }
+  .chat-inbox .meta small { @apply text-[11px] text-soft; }
+  .chat-num { @apply w-7 text-sm font-semibold text-soft tabular-nums; }
+
+  @media (max-width: 639px) {
+    .chat { height: calc(100dvh - 128px); min-height: 0; border-radius: 14px; }
+    .chat-admin .chat { height: calc(100dvh - 150px); }
+    .chat-head { padding: 8px 10px; }
+    .chat-log { padding: 10px; }
+    .msg { max-width: 88%; }
+    .msg .msg-body { font-size: 13.5px; padding: 7px 11px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .msg, .chat-typing i { animation: none; } }
+}
+
+/* ---------- Menu HP berwarna, tombol chat melayang, sakelar suara ---------- */
+@layer components {
+  .sheet-tile { @apply gap-1.5 rounded-2xl border-transparent py-2.5; background: transparent; }
+  .sheet-tile > i { @apply relative grid size-11 place-items-center rounded-[14px]; color: #fff;
+    background: linear-gradient(145deg, color-mix(in srgb, var(--h) 78%, #fff), var(--h)); box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--h) 70%, transparent), inset 0 1px 0 rgb(255 255 255 / .35); }
+  .sheet-tile > i .icon { width: 20px; height: 20px; color: #fff; }
+  .sheet-tile:nth-child(3n+2) > i { border-radius: 50%; }
+  .sheet-tile:nth-child(4n+3) > i { border-radius: 14px 14px 14px 4px; }
+  .sheet-tile[aria-current] { border-color: transparent; background: var(--c-tint); color: var(--c-ink); }
+  .sheet-tile[aria-current] > i { outline: 2px solid var(--c-surface); box-shadow: 0 0 0 4px var(--h); }
+  .sheet-tile[aria-current] .icon { color: #fff; }
+  .sheet-tile b { top: 2px; right: 10%; box-shadow: 0 0 0 2px var(--c-surface); background: var(--c-bad); color: #fff; }
+  .hue-orange { --h: #f26b1d; } .hue-violet { --h: #7c5cf0; } .hue-blue { --h: #2f7cf6; } .hue-teal { --h: #0ea59a; }
+  .hue-pink { --h: #e5487f; } .hue-green { --h: #16a35b; } .hue-amber { --h: #e39a0b; } .hue-ink { --h: #3d4452; }
+  :root[data-theme="dark"] .hue-ink { --h: #5b6475; }
+
+  .sheet-feature { @apply relative mb-3 flex items-center gap-3 overflow-hidden rounded-2xl px-3.5 py-3 no-underline;
+    color: #fff; background: radial-gradient(120% 140% at 100% 0%, #ffb347 0%, transparent 55%), linear-gradient(120deg, #e2470c, #f26b1d 55%, #ff8f3c);
+    box-shadow: 0 10px 24px -12px #e2470c; }
+  .sheet-feature::after { content: ""; @apply absolute -right-6 -bottom-10 size-28 rounded-full; background: rgb(255 255 255 / .12); }
+  .sheet-feature > span.min-w-0 { @apply grid flex-1; }
+  .sheet-feature strong { @apply text-[15px] leading-tight font-semibold; }
+  .sheet-feature small { @apply text-[12px] opacity-90; }
+  .sheet-feature > .icon { width: 18px; height: 18px; position: relative; z-index: 1; }
+  .sheet-feature > b { @apply relative z-1 grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-[12px]; background: #fff; color: #e2470c; }
+  .sheet-feature-ic { @apply relative grid size-11 flex-none place-items-center rounded-full; background: rgb(255 255 255 / .2); }
+  .sheet-feature-ic .icon { width: 22px; height: 22px; }
+  .sheet-feature-ic i { @apply absolute top-1 right-1 size-2.5 rounded-full; background: #4ade80; box-shadow: 0 0 0 2px #f26b1d; animation: live-pulse 2s infinite; }
+  .sheet-feature:active { transform: scale(.98); }
+  @keyframes live-pulse { 50% { box-shadow: 0 0 0 2px #f26b1d, 0 0 0 6px rgb(74 222 128 / .35); } }
+
+  .chat-fab { @apply fixed right-4 z-40 flex h-[52px] items-center gap-2 rounded-full pr-5 pl-4 text-[14px] font-semibold no-underline;
+    bottom: calc(76px + env(safe-area-inset-bottom)); color: #fff; background: linear-gradient(135deg, #f26b1d, #e2470c);
+    box-shadow: 0 12px 28px -10px #e2470c, inset 0 1px 0 rgb(255 255 255 / .3); transition: transform .2s; }
+  .chat-fab:hover { transform: translateY(-2px); }
+  .chat-fab:active { transform: scale(.95); }
+  .chat-fab .icon { width: 22px; height: 22px; }
+  .chat-fab b { @apply absolute -top-1 -right-1 grid h-5.5 min-w-5.5 place-items-center rounded-full px-1.5 text-[11px]; background: var(--c-bad); color: #fff; box-shadow: 0 0 0 2px var(--c-bg); }
+  .chat-fab.ping { animation: fab-ping .6s cubic-bezier(.3, 1.6, .5, 1) 2; }
+  @keyframes fab-ping { 50% { transform: scale(1.12) rotate(-6deg); } }
+  @media (min-width: 1024px) { .chat-fab { bottom: 24px; right: 24px; } }
+  @media (max-width: 420px) { .chat-fab { width: 54px; height: 54px; padding: 0; justify-content: center; } .chat-fab span { display: none; } .chat-fab .icon { width: 24px; height: 24px; } }
+
+  [data-sound-toggle][aria-pressed="false"] { opacity: .6; }
+  [data-sound-toggle][aria-pressed="false"] .icon path:not(:first-child) { display: none; }
+  .chat-sound { @apply flex-none; }
+  @media (prefers-reduced-motion: reduce) { .sheet-feature-ic i, .chat-fab.ping { animation: none; } }
+}
+
+/* Ruang bawah di HP dan tablet: menu bawah + area aman iPhone + tombol chat melayang. */
+@media (max-width: 1023px) {
+  .shell .content { padding-bottom: calc(64px + env(safe-area-inset-bottom) + 36px) !important; }
+  .shell:has(.chat-fab) .content { padding-bottom: calc(76px + env(safe-area-inset-bottom) + 54px + 28px) !important; }
+}
+@media (max-width: 639px) {
+  .shell .content { padding-bottom: calc(50px + env(safe-area-inset-bottom) + 36px) !important; }
+  .shell:has(.chat-fab) .content { padding-bottom: calc(76px + env(safe-area-inset-bottom) + 54px + 24px) !important; }
+}
+
+/* ---------- Halaman Akun Threads ---------- */
+@layer components {
+  .tv-steps { @apply mb-4 flex items-center gap-1.5 p-0; list-style: none; counter-reset: none; }
+  .tv-steps li { @apply flex flex-1 items-center gap-2 text-[12px] font-medium text-soft; }
+  .tv-steps li:not(:last-child)::after { content: ""; @apply h-0.5 min-w-3 flex-1 rounded-full; background: var(--c-line); }
+  .tv-steps li.done:not(:last-child)::after { background: var(--c-good); }
+  .tv-steps span { @apply grid size-7 flex-none place-items-center rounded-full border-2 text-[12px] font-bold; border-color: var(--c-line); background: var(--c-surface); }
+  .tv-steps span .icon { width: 14px; height: 14px; stroke-width: 3; }
+  .tv-steps b { @apply font-medium whitespace-nowrap; }
+  .tv-steps .done span { border-color: var(--c-good); background: var(--c-good); color: #fff; }
+  .tv-steps .done { color: var(--c-ink); }
+  .tv-steps .now span { border-color: var(--c-accent); background: var(--c-accent); color: var(--c-on-accent); box-shadow: 0 0 0 4px var(--c-tint); }
+  .tv-steps .now { color: var(--c-ink); font-weight: 600; }
+
+  .tv-card { @apply grid gap-4; }
+  .tv-hero { @apply grid justify-items-center gap-1.5 pt-1 text-center; }
+  .tv-hero h2 { @apply mt-2 text-lg font-semibold tracking-tight; }
+  .tv-hero p { @apply max-w-sm text-[13px] leading-5 text-soft; }
+  .tv-logo { @apply grid size-14 place-items-center rounded-2xl; color: #fff; background: linear-gradient(145deg, #2b2f38, #0b0c0f); box-shadow: 0 10px 24px -12px rgb(0 0 0 / .6), inset 0 1px 0 rgb(255 255 255 / .15); transform: rotate(-6deg); }
+  :root[data-theme="dark"] .tv-logo { background: linear-gradient(145deg, #fff, #d9dce3); color: #0b0c0f; }
+  .tv-logo .icon { width: 28px; height: 28px; }
+  .tv-req { @apply flex flex-wrap justify-center gap-1.5 p-0; list-style: none; }
+  .tv-req li { @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-medium text-soft; background: var(--c-sunken); }
+  .tv-req .icon { width: 13px; height: 13px; }
+
+  .tv-head { @apply flex items-center gap-3; }
+  .tv-head > div { @apply grid flex-1; }
+  .tv-head strong { @apply truncate text-[15px] font-semibold; }
+  .tv-head small { @apply text-xs text-soft; }
+  .tv-head .tag { @apply inline-flex items-center gap-1 whitespace-nowrap; }
+  .tv-head .tag .icon { width: 12px; height: 12px; }
+  .tv-ava { @apply grid size-11 flex-none place-items-center rounded-full text-lg font-bold; color: #fff; background: linear-gradient(135deg, #7c5cf0, #e5487f 60%, #f26b1d); }
+
+  .tv-ticket { @apply relative grid justify-items-center gap-2 rounded-2xl border-2 border-dashed px-4 pt-3 pb-4 text-center; border-color: color-mix(in srgb, var(--c-accent) 55%, transparent); background: var(--c-tint); }
+  .tv-ticket::before, .tv-ticket::after { content: ""; @apply absolute top-1/2 size-4 -translate-y-1/2 rounded-full; background: var(--c-surface); }
+  .tv-ticket::before { left: -9px; } .tv-ticket::after { right: -9px; }
+  .tv-ticket small { @apply text-[11px] font-semibold tracking-wider uppercase text-soft; }
+  .tv-ticket output { @apply font-mono text-[26px] leading-none font-bold tracking-[.12em] select-all; color: var(--c-accent); overflow-wrap: anywhere; }
+
+  .tv-mock { @apply m-0 grid gap-2 rounded-2xl border border-line p-3; background: var(--c-sunken); }
+  .tv-mock-top { @apply flex items-center gap-2.5; }
+  .tv-mock-top i { @apply size-9 flex-none rounded-full; background: linear-gradient(135deg, #7c5cf0, #e5487f); }
+  .tv-mock-top span { @apply flex flex-1 items-center justify-between gap-2 text-[13px]; }
+  .tv-mock-top em { @apply rounded-lg border border-line px-2 py-0.5 text-[11px] font-semibold not-italic; background: var(--c-surface); }
+  .tv-mock-bio { @apply m-0 grid gap-1 rounded-xl border border-line px-3 py-2 text-[13px]; background: var(--c-surface); }
+  .tv-mock-bio span { @apply text-soft; }
+  .tv-mock-bio mark { @apply justify-self-start rounded-md px-1.5 font-mono font-bold; background: color-mix(in srgb, var(--c-accent) 18%, transparent); color: var(--c-accent); animation: tv-blink 1.6s ease-in-out infinite; }
+  .tv-mock figcaption { @apply text-center text-[11.5px] text-soft; }
+  @keyframes tv-blink { 50% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-accent) 25%, transparent); } }
+
+  .tv-list { @apply grid gap-2 p-0; list-style: none; }
+  .tv-list li { @apply flex items-start gap-2.5 text-[13px] leading-5; }
+  .tv-list .icon { @apply mt-0.5 flex-none; width: 16px; height: 16px; color: var(--c-accent); }
+  .tv-actions { @apply grid gap-2 sm:grid-cols-[1fr_auto]; }
+  .tv-center { @apply text-center; }
+
+  .tv-done { @apply relative mb-3 flex items-center gap-3.5 overflow-hidden rounded-2xl px-4 py-4; color: #fff; background: radial-gradient(120% 140% at 100% 0%, rgb(255 255 255 / .18), transparent 55%), linear-gradient(125deg, #0b7a45, #16a35b 60%, #3cc77d); box-shadow: 0 14px 30px -16px #0b7a45; }
+  .tv-done::after { content: ""; @apply absolute -right-8 -bottom-12 size-32 rounded-full; background: rgb(255 255 255 / .1); }
+  .tv-done > div { @apply grid flex-1; }
+  .tv-done small { @apply text-[11px] font-semibold tracking-wider uppercase opacity-85; }
+  .tv-done h2 { @apply truncate text-lg font-semibold; }
+  .tv-done p { @apply text-xs opacity-85; }
+  .tv-badge { @apply relative flex-none; }
+  .tv-badge .avatar { width: 52px; height: 52px; box-shadow: 0 0 0 3px rgb(255 255 255 / .5); }
+  .tv-badge i { @apply absolute -right-1 -bottom-1 grid size-5.5 place-items-center rounded-full; background: #fff; color: #0b7a45; }
+  .tv-badge i .icon { width: 13px; height: 13px; stroke-width: 3.2; }
+  .tv-open { @apply relative z-1 flex-none border-0; background: rgb(255 255 255 / .2); color: #fff; }
+  .tv-open:hover { background: rgb(255 255 255 / .3); }
+  .tv-note { @apply mb-3 flex items-start gap-2; }
+  .tv-note .icon { @apply mt-0.5 flex-none; width: 15px; height: 15px; color: var(--c-good); }
+  @media (max-width: 639px) {
+    .tv-steps b { display: none; }
+    .tv-steps .now b { display: inline; }
+    .tv-ticket output { font-size: 22px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .tv-mock-bio mark { animation: none; } }
+}
+
+/* Header live chat: alat (suara, akhiri) berjajar, tidak ada yang menumpuk. */
+@layer components {
+  .chat-tools { @apply flex flex-none items-center gap-1.5; }
+  .chat-tools .icon-btn { width: 36px; height: 36px; }
+  .chat-end { @apply inline-flex h-9 items-center gap-1 rounded-full border border-line bg-transparent px-3 text-xs font-semibold text-soft; }
+  .chat-end .icon { width: 14px; height: 14px; }
+  .chat-end:hover { border-color: var(--c-bad); color: var(--c-bad); }
+  .chat-end[hidden] { display: none; }
+  @media (max-width: 639px) {
+    .chat-head { @apply flex-wrap gap-x-2.5 gap-y-2; }
+    .chat-head .chat-modes:not([hidden]) { @apply order-last w-full; }
+    .chat-head .chat-modes button { @apply flex-1 justify-center; }
+    .chat-end { @apply w-9 justify-center px-0; }
+    .chat-end span { display: none; }
+    /* Menu bawah disembunyikan di halaman live chat: ruang penuh untuk percakapan. */
+    .shell:has(.chat[data-chat="user"]) .dock { display: none; }
+    .shell .content:has(.chat[data-chat="user"]) { padding-bottom: calc(10px + env(safe-area-inset-bottom)) !important; }
+    .content .chat[data-chat="user"] { height: calc(100dvh - 68px - env(safe-area-inset-bottom)); }
+  }
+}
+
+/* Gelembung chat langsung tampil: status mengirim dan titik mengetik AI. */
+@layer components {
+  .msg.settled { animation: none; }
+  .msg.pending .msg-body { opacity: .78; }
+  .msg time { @apply inline-flex items-center gap-1; }
+  .msg .spin { @apply inline-block size-2.5 rounded-full border-[1.5px] border-current; border-right-color: transparent; animation: spin .7s linear infinite; }
+  .msg.thinking .msg-body { @apply py-3; }
+  .msg .dots { @apply flex items-center gap-1; }
+  .msg .dots i { @apply size-1.5 rounded-full; background: var(--c-soft); animation: dot-bounce 1.1s ease-in-out infinite; }
+  .msg .dots i:nth-child(2) { animation-delay: .15s; }
+  .msg .dots i:nth-child(3) { animation-delay: .3s; }
+  @keyframes dot-bounce { 0%, 60%, 100% { transform: none; opacity: .45; } 30% { transform: translateY(-4px); opacity: 1; } }
+
+  .tg-diag { @apply mt-1 grid gap-2 p-0; list-style: none; }
+  .tg-diag li { @apply flex items-start gap-2.5 rounded-xl border px-3 py-2.5; }
+  .tg-diag li > div { @apply grid gap-0.5; }
+  .tg-diag strong { @apply text-[13px] font-semibold; }
+  .tg-diag small { @apply text-xs text-soft; overflow-wrap: anywhere; }
+  .tg-diag .icon { @apply mt-0.5 flex-none; width: 16px; height: 16px; }
+  .tg-diag .ok { border-color: color-mix(in srgb, var(--c-good) 35%, var(--c-line)); background: var(--c-good-tint); }
+  .tg-diag .ok .icon { color: var(--c-good); }
+  .tg-diag .bad { border-color: color-mix(in srgb, var(--c-bad) 35%, var(--c-line)); background: var(--c-bad-tint); }
+  .tg-diag .bad .icon { color: var(--c-bad); }
+  .tg-log { @apply mt-1 grid max-h-80 overflow-y-auto p-0; list-style: none; }
+  .tg-log li { @apply grid grid-cols-[auto_1fr_auto] items-start gap-2 border-t border-line py-2 text-[12.5px]; }
+  .tg-log li:first-child { border-top: 0; }
+  .tg-log code { @apply rounded px-1.5 py-0.5 text-[11px]; background: var(--c-sunken); }
+  .tg-log span { overflow-wrap: anywhere; }
+  .tg-log small { @apply text-[11px] text-soft whitespace-nowrap; }
+  @media (prefers-reduced-motion: reduce) { .msg .spin, .msg .dots i { animation: none; } }
+}
+
+/* Kembali dari live chat tanpa menutup sesi: dipakai di HP karena menu bawah disembunyikan. */
+@layer components {
+  .chat-back { @apply -ml-1 flex-none; width: 34px; height: 34px; }
+  @media (min-width: 1024px) { .chat-back { display: none; } }
+}
+
+/* ---------- Data manager ---------- */
+@layer components {
+  .dm-stats { @apply my-4 grid grid-cols-3 gap-2.5; }
+  .dm-stats > div { @apply grid gap-0.5 rounded-2xl border border-line bg-surface px-4 py-3; }
+  .dm-stats small { @apply text-[11px] font-semibold tracking-wide uppercase text-soft; }
+  .dm-stats b { @apply text-2xl leading-tight font-bold tracking-tight tabular-nums; }
+  .dm-stats span { @apply text-xs text-soft; }
+
+  .dm-grid { @apply grid items-start gap-2.5 md:grid-cols-2 xl:grid-cols-3; }
+  .dm-card { --tone: var(--c-good); --tint: var(--c-good-tint); @apply overflow-hidden rounded-2xl border border-line bg-surface transition-colors; }
+  .dm-card.sedang { --tone: var(--c-warn); --tint: var(--c-warn-tint); }
+  .dm-card.bahaya { --tone: var(--c-bad); --tint: var(--c-bad-tint); }
+  .dm-card[open] { border-color: color-mix(in srgb, var(--tone) 45%, var(--c-line)); }
+  .dm-card summary { @apply flex cursor-pointer items-center gap-3 px-3.5 py-3 select-none; list-style: none; }
+  .dm-card summary::-webkit-details-marker { display: none; }
+  .dm-card summary > .icon:last-child { @apply flex-none text-soft transition-transform; width: 16px; height: 16px; }
+  .dm-card[open] summary > .icon:last-child { transform: rotate(180deg); }
+  .dm-ic { @apply grid size-10 flex-none place-items-center rounded-xl; background: var(--tint); color: var(--tone); }
+  .dm-ic .icon { width: 19px; height: 19px; }
+  .dm-txt { @apply grid min-w-0 flex-1; }
+  .dm-txt strong { @apply truncate text-[14px] font-semibold; color: var(--c-ink); }
+  .dm-txt small { @apply text-xs text-soft tabular-nums; }
+  .dm-body { @apply grid gap-3 border-t border-line px-3.5 pt-3 pb-3.5; }
+  .dm-body > p { @apply text-[13px] leading-5 text-soft; }
+  .dm-clean { @apply flex items-center gap-1.5 text-[13px] font-medium; color: var(--c-good); }
+  .dm-clean .icon { width: 15px; height: 15px; }
+  .dm-form { @apply grid gap-2; }
+  .dm-label { @apply text-xs text-soft; }
+  .dm-label b { @apply font-mono font-bold; color: var(--c-ink); }
+  .dm-form input[data-dm-word] { @apply font-mono tracking-wider uppercase; }
+  .dm-form .btn:disabled { @apply cursor-not-allowed opacity-50; }
+
+  .dm-reset { @apply mt-5 grid gap-4 rounded-2xl border-2 border-dashed p-4 sm:p-5; border-color: color-mix(in srgb, var(--c-bad) 45%, transparent); background: color-mix(in srgb, var(--c-bad-tint) 55%, var(--c-surface)); }
+  .dm-reset-head { @apply flex items-start gap-3; }
+  .dm-reset-head .dm-ic { background: var(--c-bad); color: #fff; }
+  .dm-reset h2 { @apply text-lg font-semibold; color: var(--c-bad); }
+  .dm-reset-head p { @apply text-[13px] leading-5 text-soft; }
+  .dm-cols { @apply grid gap-3 sm:grid-cols-2; }
+  .dm-cols > div { @apply rounded-xl border border-line bg-surface p-3; }
+  .dm-cols strong { @apply text-[13px]; }
+  .dm-cols ul { @apply mt-1.5 grid gap-1 p-0 text-[13px]; list-style: none; }
+  .dm-cols li { @apply relative pl-5; }
+  .dm-cols li::before { content: "✕"; @apply absolute left-0 text-xs font-bold; color: var(--c-bad); }
+  .dm-cols .keep li::before { content: "✓"; color: var(--c-good); }
+  .dm-reset .dm-form { @apply max-w-md; }
+  @media (max-width: 639px) {
+    .dm-stats { @apply gap-1.5; }
+    .dm-stats > div { @apply px-2.5 py-2.5; }
+    .dm-stats b { @apply text-lg; }
+    .dm-stats small { @apply text-[9.5px]; }
+  }
+}
+
+/* Permintaan ganti tujuan pencairan di halaman Saldo. */
+@layer components {
+  .wd-change { @apply mb-3 grid gap-2.5 rounded-2xl border border-dashed p-3; border-color: color-mix(in srgb, var(--c-warn) 50%, var(--c-line)); background: var(--c-warn-tint); }
+  .wd-change-head { @apply flex items-center justify-between gap-2; }
+  .wd-change-head .tag { @apply inline-flex items-center gap-1; }
+  .wd-change-head .tag .icon { width: 12px; height: 12px; }
+  .wd-change-head small { @apply text-[11.5px] text-soft; }
+  .wd-change .wd-current { background: var(--c-surface); }
+  .wd-change form .btn { @apply justify-self-start; }
+}
+
+/* Admin: permintaan ganti rekening. */
+@layer components {
+  .pc-list { @apply grid gap-3 lg:grid-cols-2; }
+  .pc-card { @apply grid gap-3; }
+  .pc-head { @apply flex flex-wrap items-center gap-3; }
+  .pc-head > div.min-w-0 { @apply grid flex-1; }
+  .pc-head a { color: var(--c-ink); text-decoration: none; }
+  .pc-head small { @apply truncate text-xs text-soft; }
+  .pc-head .tags { @apply flex flex-wrap gap-1.5; }
+  .pc-swap { @apply grid grid-cols-[1fr_auto_1fr] items-stretch gap-2; }
+  .pc-side { @apply grid content-start gap-0.5 rounded-xl border border-line p-3 text-[13px]; }
+  .pc-side small { @apply text-[10.5px] font-semibold tracking-wider uppercase text-soft; }
+  .pc-side strong { @apply font-semibold; }
+  .pc-side span { @apply text-soft; overflow-wrap: anywhere; }
+  .pc-side code { @apply mt-1 justify-self-start rounded-md px-1.5 py-0.5 font-mono text-[13px] font-bold; background: var(--c-sunken); overflow-wrap: anywhere; }
+  .pc-side.old { opacity: .75; }
+  .pc-side.new { border-color: color-mix(in srgb, var(--c-accent) 45%, var(--c-line)); background: var(--c-tint); }
+  .pc-arrow { @apply grid place-items-center text-soft; }
+  .pc-arrow .icon { width: 18px; height: 18px; }
+  .pc-actions { @apply flex flex-wrap items-start gap-2; }
+  .pc-reject { @apply grid gap-2; }
+  .pc-reject summary { @apply cursor-pointer; list-style: none; }
+  .pc-reject summary::-webkit-details-marker { display: none; }
+  .pc-reject form { @apply mt-1 grid gap-2 sm:min-w-80; }
+  @media (max-width: 639px) {
+    .pc-swap { @apply grid-cols-1; }
+    .pc-arrow { transform: rotate(90deg); }
+  }
+}
+
+/* ---------- Saldo bergaya dompet digital ---------- */
+@layer components {
+  .wallet-alert { @apply mb-3 flex w-full items-center gap-3 rounded-2xl border border-line bg-surface p-3 text-left; color: var(--c-ink); }
+  .wallet-alert.claim { border-color: color-mix(in srgb, var(--c-warn) 45%, var(--c-line)); background: var(--c-warn-tint); }
+  .wallet-alert .txt { @apply grid min-w-0 flex-1; }
+  .wallet-alert strong { @apply text-[14px] font-semibold; }
+  .wallet-alert small { @apply text-xs text-soft; }
+  .wallet-alert .btn { @apply flex-none; }
+
+  .wd-track { @apply mb-3 grid gap-3 rounded-2xl border bg-surface p-3.5; border-color: color-mix(in srgb, var(--c-warn) 45%, var(--c-line)); }
+  .wd-track-head { @apply flex items-center justify-between gap-2; }
+  .wd-track-head strong { @apply text-[14px]; }
+  .wd-track ol { @apply grid grid-cols-3 gap-1 p-0; list-style: none; }
+  .wd-track li { @apply relative grid justify-items-center gap-1 text-center text-[12px] font-semibold; }
+  .wd-track li:not(:last-child)::after { content: ""; @apply absolute top-3.5 left-[calc(50%+18px)] h-0.5 w-[calc(100%-36px)] rounded-full; background: var(--c-line); }
+  .wd-track li.ok:not(:last-child)::after { background: var(--c-good); }
+  .wd-track i { @apply grid size-7 place-items-center rounded-full border-2 text-[12px] not-italic; border-color: var(--c-line); background: var(--c-surface); }
+  .wd-track i .icon { width: 14px; height: 14px; stroke-width: 3; }
+  .wd-track .ok i { border-color: var(--c-good); background: var(--c-good); color: #fff; }
+  .wd-track .now i { border-color: var(--c-warn); color: var(--c-warn); animation: tv-blink 1.6s ease-in-out infinite; }
+  .wd-track small { @apply block text-[11px] font-normal text-soft; }
+
+
+  .wd-help { @apply grid gap-3; }
+  .wd-help h2 { @apply text-[15px] font-semibold; }
+  .wd-help ol { @apply grid gap-2.5 p-0; list-style: none; }
+  .wd-help li { @apply flex items-start gap-2.5 text-[12.5px] leading-5 text-soft; }
+  .wd-help li strong { @apply block text-[13px]; color: var(--c-ink); }
+  .wd-help i { @apply grid size-6 flex-none place-items-center rounded-full text-[11px] font-bold not-italic; background: var(--c-sunken); color: var(--c-ink); }
+  .wd-help .ok i { background: var(--c-good); color: #fff; }
+  .wd-help i .icon { width: 13px; height: 13px; stroke-width: 3; }
+
+  .sheet-title { @apply mb-3 flex items-center justify-between gap-2; }
+  .sheet-title h2 { @apply text-lg font-semibold; }
+  dialog.sheet .sheet-label { @apply mx-0 mt-0; }
+  dialog.sheet form:not(.bare) { @apply mt-3 grid gap-3; }
+  .sheet-state { @apply grid justify-items-center gap-2 py-4 text-center; }
+  .sheet-state > .icon { @apply mb-1 rounded-2xl p-3; width: 52px; height: 52px; background: var(--c-tint); color: var(--c-accent); }
+  .sheet-state strong { @apply text-[15px]; }
+  .sheet-state p { @apply max-w-xs text-[13px] leading-5 text-soft; }
+  .sheet-state .btn { @apply mt-2; }
+  button.link { @apply border-0 bg-transparent p-0 font-semibold underline; color: inherit; }
+
+  .claim-all { margin-top: 0 !important; @apply mb-2; }
+  .claim-sheet { @apply grid gap-2.5 p-0; list-style: none; }
+  .claim-sheet li { @apply grid gap-2 rounded-2xl border border-line p-3; }
+  .claim-row { @apply flex items-start gap-3; }
+  .claim-row > div { @apply grid flex-1; }
+  .claim-row strong { @apply text-[14px] font-semibold; }
+  .claim-row small { @apply text-xs text-soft; }
+  .claim-row > b { @apply text-[16px] font-bold whitespace-nowrap tabular-nums; color: var(--c-accent); }
+  dialog.sheet .flow-note { @apply mt-3 flex items-start gap-2 rounded-xl p-3 text-[12px] leading-5; background: var(--c-sunken); }
+  dialog.sheet .flow-note .icon { @apply mt-0.5 flex-none; width: 15px; height: 15px; }
+
+  .payout-edit { @apply mt-3; }
+  .payout-edit > summary { @apply flex cursor-pointer items-center justify-between rounded-xl border border-line px-3 py-2.5 text-[13.5px] font-semibold; list-style: none; }
+  .payout-edit > summary::-webkit-details-marker { display: none; }
+  .payout-edit[open] > summary .icon { transform: rotate(180deg); }
+  .payout-edit > .hint { @apply mt-2 flex items-center gap-1.5; }
+  dialog.sheet .wd-change { @apply mt-3; }
+
+}
+
+/* ---------- Kelola campaign (admin) ---------- */
+@layer components {
+  .cm-card { @apply flex flex-col gap-2.5; }
+  .cm-card.archived { opacity: .7; }
+  .cm-card .tags { @apply flex flex-wrap gap-1.5; }
+  .cm-card .tags a.tag { text-decoration: none; }
+  .cm-title { color: var(--c-ink); text-decoration: none; }
+  .cm-title:hover h2 { color: var(--c-accent); }
+  .cm-title h2 { @apply text-[16px] leading-snug font-semibold; }
+  .cm-budget { @apply grid gap-1 rounded-xl p-2.5; background: var(--c-sunken); }
+  .cm-budget .row { @apply flex items-center justify-between text-xs; }
+  .cm-budget .row span { @apply text-soft; }
+  .cm-budget small { @apply text-[11px] text-soft; }
+  .cm-budget .meter { @apply h-1.5 overflow-hidden rounded-full; background: var(--c-line); }
+  .cm-budget .meter i { @apply block h-full rounded-full; background: var(--c-accent); }
+  .cm-card .facts { @apply mt-auto; }
+  .cm-actions { @apply flex flex-wrap gap-1.5 border-t border-line pt-2.5; }
+
+  .cm-rows { @apply grid p-0; list-style: none; }
+  .cm-rows li { @apply flex flex-wrap items-center gap-3 border-t border-line py-3; }
+  .cm-rows li:first-child { @apply border-t-0 pt-0; }
+  .cm-rows li > div { @apply grid min-w-48 flex-1; }
+  .cm-rows strong { @apply text-[14px]; }
+  .cm-rows small { @apply text-xs leading-5 text-soft; }
+  .cm-rows .dm-ic { --tone: var(--c-soft); --tint: var(--c-sunken); }
+  .cm-rows .dm-ic.sedang { --tone: var(--c-warn); --tint: var(--c-warn-tint); }
+  .cm-rows .dm-ic.bahaya { --tone: var(--c-bad); --tint: var(--c-bad-tint); }
+  .cm-delete { @apply flex items-center gap-1.5; }
+  .cm-delete input { @apply h-9 w-32 font-mono text-[13px] tracking-wider uppercase; }
+  .cm-delete .btn:disabled { @apply cursor-not-allowed opacity-50; }
+}
+
+/* Profil Threads di kartu akun dan Threads demo. */
+@layer components {
+  .tv-pic { @apply block rounded-full object-cover; width: 56px; height: 56px; box-shadow: 0 0 0 3px rgb(255 255 255 / .5); }
+  .tv-blue { @apply ml-1 inline-grid size-5 place-items-center rounded-full align-middle; background: #1d9bf0; color: #fff; }
+  .tv-blue .icon { width: 12px; height: 12px; stroke-width: 3.5; }
+  .tv-profile { @apply mb-3 grid gap-3; }
+  .tv-bio { @apply text-[13.5px] leading-6; overflow-wrap: anywhere; }
+  .tv-stats { @apply grid grid-cols-3 gap-2; }
+  .tv-stats > div { @apply grid gap-0.5 rounded-xl px-3 py-2; background: var(--c-sunken); }
+  .tv-stats dt { @apply text-[11px] text-soft; }
+  .tv-stats dd { @apply text-[14px] font-bold tabular-nums; }
+  .tv-profile form .btn { @apply justify-self-start; }
+  .demo-pic { @apply block size-full rounded-full object-cover; }
+  .demo-pic.lg { @apply size-14 flex-none; }
+  .demo-real-head { @apply flex items-center gap-3; }
+}
+
+/* Kartu saldo: tenang dan ringkas. Warna aksen hanya untuk hal yang bisa ditindak. */
+@layer components {
+  .wallet { @apply mb-3 grid gap-x-6 gap-y-3 rounded-2xl border border-line bg-surface p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:p-5; }
+  .wallet-main { @apply grid min-w-0 content-start gap-1; }
+  .wallet-top { @apply flex min-w-0 items-center justify-between gap-2; }
+  .wallet-top small { @apply text-[12px] font-medium text-soft; }
+  .wallet-dest { @apply inline-flex min-w-0 max-w-[60%] items-center gap-1 rounded-full border border-line bg-transparent px-2 py-0.5 text-[11px] font-medium text-soft; }
+  .wallet-dest span { @apply truncate; }
+  .wallet-dest .icon { @apply flex-none; width: 12px; height: 12px; }
+  .wallet-money { @apply text-[28px] leading-tight font-bold tracking-tight tabular-nums sm:text-[32px]; color: var(--c-ink); }
+  .wallet-money small { @apply mr-1 align-[0.35em] text-[14px] font-semibold text-soft; }
+  .wallet-meter { @apply mt-1 h-1 max-w-xs overflow-hidden rounded-full; background: var(--c-sunken); }
+  .wallet-meter i { @apply block h-full rounded-full; background: var(--c-accent); }
+  .wallet-note { @apply flex items-center gap-1 text-[12px] text-soft; }
+  .wallet-note strong { color: var(--c-ink); }
+  .wallet-note.ok { color: var(--c-good); font-weight: 600; }
+  .wallet-note .icon { width: 13px; height: 13px; }
+  .wallet-actions { @apply grid grid-cols-4 gap-1 self-center sm:flex sm:gap-2; }
+  .wallet-actions > :is(a, button) { @apply grid min-w-0 justify-items-center gap-1 rounded-xl border-0 bg-transparent px-1 py-1.5 text-[11.5px] font-medium no-underline sm:w-16; color: var(--c-soft); transition: background-color .15s, color .15s; }
+  .wallet-actions > :is(a, button):hover { background: var(--c-sunken); color: var(--c-ink); }
+  .wallet-actions > :is(a, button):active { transform: scale(.96); }
+  .wallet-actions span { @apply relative grid size-10 place-items-center rounded-xl; background: var(--c-sunken); color: var(--c-ink); }
+  .wallet-actions span .icon { width: 18px; height: 18px; }
+  .wallet-actions .wa-go { color: var(--c-ink); }
+  .wallet-actions .wa-go span { background: var(--c-accent); color: var(--c-on-accent); }
+  .wallet-actions b { @apply absolute -top-1 -right-1 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[9.5px] leading-none; background: var(--c-bad); color: #fff; box-shadow: 0 0 0 2px var(--c-surface); }
+  .wallet-facts { @apply grid grid-cols-3 border-t border-line pt-3 sm:col-span-2; }
+  .wallet-facts > div { @apply grid min-w-0 gap-0.5 px-2 first:pl-0; }
+  .wallet-facts > div + div { @apply border-l border-line; }
+  .wallet-facts dt { @apply truncate text-[11px] text-soft; }
+  .wallet-facts dd { @apply truncate text-[13px] font-semibold tabular-nums; }
+  @media (max-width: 380px) {
+    .wallet { @apply p-3.5; }
+    .wallet-money { font-size: 25px; }
+    .wallet-actions span { @apply size-9; }
+    .wallet-facts dd { @apply text-[12px]; }
+  }
+}
+
+/* ---------- Cover, ikon, dan contoh kerja campaign ---------- */
+@layer components {
+  .cc-card { @apply overflow-hidden; }
+  .cc-cover { @apply -mx-5 -mt-5 mb-3 block aspect-video w-[calc(100%+2.5rem)] max-w-none object-cover; background: var(--c-sunken); }
+  .cc-title { @apply flex min-w-0 items-center gap-2.5; }
+  .cc-icon { @apply size-10 flex-none rounded-xl object-contain p-0.5; background: var(--c-surface); box-shadow: 0 0 0 1px var(--c-line); }
+  .cc-icon.sm { @apply size-8 rounded-lg; }
+  .cc-hero { @apply mb-3 block aspect-video max-h-80 w-full rounded-2xl object-cover; background: var(--c-sunken); }
+  @media (max-width: 639px) { .cc-cover { @apply -mx-4 -mt-4 w-[calc(100%+2rem)]; } .cc-icon { @apply size-9; } }
+
+  .ex-card { @apply grid gap-3; }
+
+  .cm-media-grid { @apply grid gap-5 md:grid-cols-[260px_minmax(0,1fr)]; }
+  .cm-preview { @apply grid content-start gap-2 self-start overflow-hidden rounded-2xl border border-line p-0 pb-3; }
+  .cm-preview-cover { @apply grid aspect-video place-items-center; background: var(--c-sunken); }
+  .cm-preview-cover img { @apply size-full object-cover; }
+  .cm-preview-cover span { @apply flex items-center gap-1.5 text-xs text-soft; }
+  .cm-preview-row { @apply flex items-center gap-2 px-3 text-[14px]; }
+  .cm-preview-row strong { @apply truncate; }
+  .cm-preview-icon { @apply grid size-9 flex-none place-items-center overflow-hidden rounded-lg text-soft; background: var(--c-sunken); box-shadow: 0 0 0 1px var(--c-line); }
+  .cm-preview-icon img { @apply size-full object-contain; }
+  .cm-preview small { @apply px-3; }
+  .ex-admin { @apply grid grid-cols-2 gap-3 px-4 pb-2 sm:grid-cols-3 lg:grid-cols-4; list-style: none; }
+  .ex-admin li { @apply grid content-start gap-1.5 rounded-xl border border-line p-2; }
+  .ex-admin img { @apply aspect-[4/5] w-full rounded-lg object-cover; background: var(--c-sunken); }
+  .ex-admin p { @apply text-xs leading-snug; }
+  .ex-admin form { @apply justify-end; }
+  .ex-admin .icon-btn { width: 32px; height: 32px; }
+  .ex-add { @apply grid gap-3 border-t border-line p-4 sm:grid-cols-2 sm:items-end; }
+  .ex-add .btn { @apply sm:col-span-2 sm:justify-self-start; }
+}
+
+/* Galeri contoh kerja: rasio, kolom, dan fokus diatur admin; penampil gambar layar penuh. */
+@layer components {
+  .ex-grid { --cols: 3; --ratio: 4 / 5; @apply grid grid-cols-2 gap-2.5 p-0 sm:grid-cols-[repeat(var(--cols),minmax(0,1fr))]; list-style: none; }
+  .ex-grid.ex-c-2 { --cols: 2; } .ex-grid.ex-c-4 { --cols: 4; }
+  .ex-r-1-1 { --ratio: 1 / 1; } .ex-r-4-5 { --ratio: 4 / 5; } .ex-r-3-4 { --ratio: 3 / 4; } .ex-r-2-3 { --ratio: 2 / 3; }
+  .ex-r-9-16 { --ratio: 9 / 16; } .ex-r-4-3 { --ratio: 4 / 3; } .ex-r-16-9 { --ratio: 16 / 9; }
+  .ex-grid li { @apply grid content-start gap-1.5; }
+  .ex-grid button { @apply block w-full overflow-hidden rounded-xl border border-line p-0; background: var(--c-sunken); cursor: zoom-in; }
+  .ex-grid img { @apply block h-auto w-full object-cover transition-transform; aspect-ratio: var(--ratio); }
+  .ex-grid.ex-f-top img { object-position: top; }
+  .ex-grid.ex-f-center img { object-position: center; }
+  .ex-grid button:hover img { transform: scale(1.03); }
+  .ex-grid p { @apply text-[12px] leading-snug text-soft; }
+  /* Tinggi asli: tidak dipotong, kolom disusun seperti papan pin. */
+  .ex-grid.ex-r-asli { @apply block columns-2; column-gap: .625rem; }
+  @media (min-width: 640px) { .ex-grid.ex-r-asli { column-count: var(--cols); } }
+  .ex-grid.ex-r-asli li { @apply mb-2.5 break-inside-avoid; }
+  .ex-grid.ex-r-asli img { aspect-ratio: auto; }
+
+  dialog.ex-view { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 16px; border: 0; background: transparent; color: #fff; overflow: hidden; }
+  dialog.ex-view[open] { display: grid; place-items: center; }
+  dialog.ex-view::backdrop { background: rgb(0 0 0 / .85); }
+  .ex-view figure { @apply m-0 grid max-h-full max-w-[min(100%,760px)] justify-items-center gap-2; }
+  .ex-view figure img { @apply block h-auto max-h-[calc(100dvh-110px)] w-auto max-w-full rounded-xl object-contain; background: #111; }
+  .ex-view figcaption { @apply max-w-xl text-center text-[13px] leading-snug; color: rgb(255 255 255 / .9); }
+  .ex-view figcaption:empty { display: none; }
+  .ex-close, .ex-nav { @apply absolute grid size-10 place-items-center rounded-full border-0; background: rgb(255 255 255 / .14); color: #fff; backdrop-filter: blur(6px); }
+  .ex-close:hover, .ex-nav:hover { background: rgb(255 255 255 / .26); }
+  .ex-close { top: calc(12px + env(safe-area-inset-top)); right: 12px; }
+  .ex-nav { top: 50%; transform: translateY(-50%); }
+  .ex-nav.prev { left: 10px; } .ex-nav.next { right: 10px; }
+  .ex-count { @apply absolute left-1/2 -translate-x-1/2 rounded-full px-2.5 py-0.5 text-[12px] font-semibold tabular-nums; top: calc(18px + env(safe-area-inset-top)); background: rgb(255 255 255 / .14); }
+  @media (max-width: 639px) { .ex-nav { top: auto; bottom: calc(14px + env(safe-area-inset-bottom)); transform: none; } .ex-view figure img { max-height: calc(100dvh - 160px); } }
+}
+
+@layer components {
+  .ex-layout { @apply mx-4 mb-4 grid gap-3 rounded-xl border border-line p-3 sm:grid-cols-3 sm:items-end; background: var(--c-sunken); }
+  .ex-layout > strong { @apply text-[13px] sm:col-span-3; }
+  .ex-layout label { @apply grid gap-1 text-xs text-soft; }
+  .ex-layout select { @apply h-10; }
+  .ex-layout .btn { @apply justify-self-start; }
+  .ex-layout .hint { @apply sm:col-span-3; }
+}
+
+/* Grid gaya Pinterest: tiap gambar utuh dengan tinggi aslinya, kolom diisi dari atas ke bawah. */
+@layer components {
+  .asset-grid { columns: 2; column-gap: 10px; }
+  @media (min-width: 640px) { .asset-grid { columns: 3; column-gap: 14px; } }
+  @media (min-width: 1024px) { .asset-grid { columns: 4; } }
+  .asset-grid .asset { @apply mb-2.5 break-inside-avoid sm:mb-3.5; display: block; }
+  .asset > button { @apply block w-full border-0 p-0; background: var(--c-sunken); cursor: zoom-in; }
+  .asset img { @apply block h-auto w-full; }
+
+  .ex-grid.ex-r-asli { column-gap: 10px; }
+  @media (min-width: 640px) { .ex-grid.ex-r-asli { column-gap: 14px; } }
+  .ex-grid.ex-r-asli li { @apply mb-2.5 sm:mb-3.5; }
+  .ex-grid.ex-r-asli button { @apply rounded-2xl; }
+  .ex-grid.ex-r-asli p { @apply px-0.5; }
+}
+
+/* ---------- Saldo diproses, Riwayat, Utas ---------- */
+@layer components {
+  .pill.bad { border-color: transparent; background: var(--c-bad-tint); color: var(--c-bad); }
+
+  .wallet-pending { @apply mt-2 grid w-full max-w-sm grid-cols-[auto_1fr] items-center gap-x-2 rounded-xl border px-3 py-2 text-left text-[13px]; border-color: color-mix(in srgb, var(--c-warn) 45%, var(--c-line)); background: var(--c-warn-tint); color: var(--c-ink); }
+  .wallet-pending .dot { @apply row-span-2 size-2.5 rounded-full; background: var(--c-warn); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c-warn) 25%, transparent); animation: tv-blink 1.8s ease-in-out infinite; }
+  .wallet-pending b { @apply font-bold tabular-nums; color: var(--c-warn); }
+  .wallet-pending small { @apply text-[11.5px] text-soft; }
+  .wallet-actions .wa-claim span { background: var(--c-warn); color: #fff; box-shadow: 0 6px 14px -8px var(--c-warn); }
+
+  .proc-amount { @apply mb-3 text-[28px] font-bold tabular-nums; color: var(--c-warn); }
+  .proc-flow { @apply mb-3 grid gap-2.5 p-0; list-style: none; }
+  .proc-flow li { @apply flex items-start gap-2.5 text-[12.5px] leading-5 text-soft; }
+  .proc-flow li strong { @apply block text-[13.5px]; color: var(--c-ink); }
+  .proc-flow i { @apply grid size-7 flex-none place-items-center rounded-full not-italic; background: var(--c-sunken); color: var(--c-soft); }
+  .proc-flow i .icon { width: 14px; height: 14px; }
+  .proc-flow .ok i { background: var(--c-good-tint); color: var(--c-good); }
+  .proc-flow .now i { background: var(--c-warn); color: #fff; }
+  .fee-flow .flow { @apply lg:grid-cols-3; }
+  .money-steps li.busy b { color: var(--c-warn); }
+
+  .hs-stats { @apply mb-3 grid grid-cols-3 gap-2; }
+  .hs-stats > div { @apply grid gap-0.5 rounded-2xl border border-line bg-surface px-3 py-2.5; }
+  .hs-stats dt { @apply truncate text-[11px] text-soft; }
+  .hs-stats dd { @apply truncate text-[15px] font-bold tabular-nums; }
+  .hs-stats dd.good { color: var(--c-good); } .hs-stats dd.warn { color: var(--c-warn); }
+  .hs-list { @apply mt-1 grid gap-2.5 p-0; list-style: none; }
+  .hs-item { @apply grid gap-3 rounded-2xl border border-line bg-surface p-3.5; }
+  .hs-top { @apply flex items-center gap-3; }
+  .hs-top > div { @apply grid flex-1; }
+  .hs-top strong { @apply text-[17px] font-bold tabular-nums; }
+  .hs-top small { @apply truncate text-xs text-soft; }
+  .hs-steps { @apply grid grid-cols-3 gap-1 p-0; list-style: none; }
+  .hs-steps li { @apply relative grid justify-items-center gap-1 text-center text-[11.5px] font-semibold; }
+  .hs-steps li:not(:last-child)::after { content: ""; @apply absolute top-3 left-[calc(50%+16px)] h-0.5 w-[calc(100%-32px)] rounded-full; background: var(--c-line); }
+  .hs-steps li.ok:not(:last-child)::after { background: var(--c-good); }
+  .hs-steps i { @apply grid size-6 place-items-center rounded-full border-2 text-[11px] not-italic; border-color: var(--c-line); background: var(--c-surface); }
+  .hs-steps i .icon { width: 12px; height: 12px; stroke-width: 3; }
+  .hs-steps .ok i { border-color: var(--c-good); background: var(--c-good); color: #fff; }
+  .hs-steps .now i { border-color: var(--c-warn); color: var(--c-warn); }
+  .hs-steps .fail i { border-color: var(--c-bad); background: var(--c-bad); color: #fff; }
+  .hs-steps small { @apply block text-[10.5px] font-normal text-soft; }
+  .hs-note { @apply flex items-start gap-2 rounded-xl p-2.5 text-[12.5px]; }
+  .hs-note.bad { background: var(--c-bad-tint); color: var(--c-bad); }
+  .hs-note .icon { @apply mt-0.5 flex-none; width: 14px; height: 14px; }
+  .hs-foot { @apply flex items-center justify-between gap-2 border-t border-line pt-2.5; }
+
+  .submit-mini { @apply grid gap-2.5; }
+  .submit-mini-head { @apply flex items-center gap-2.5; }
+  .submit-mini-head > div { @apply grid; }
+  .submit-mini-head strong { @apply text-[14px]; }
+  .submit-mini-head small { @apply truncate text-xs text-soft; }
+  .submit-mini-head .tile { @apply size-9; }
+  .submit-row { @apply flex gap-2; }
+  .submit-row input { @apply h-11 min-w-0 flex-1; }
+  .submit-row .btn { @apply h-11 w-11 flex-none justify-center p-0; }
+  .submit-mini > .btn { @apply justify-self-start; }
+
+  .post.p2 { @apply grid gap-3; }
+  .p2-head { @apply flex items-center justify-between gap-2; }
+  .p2-camp { @apply truncate text-xs font-medium text-soft no-underline; }
+  .p2-camp:hover { color: var(--c-accent); }
+  .p2-stats { @apply grid grid-cols-2 gap-2 sm:grid-cols-4; }
+  .p2-stats > div { @apply grid gap-0.5 rounded-xl px-3 py-2; background: var(--c-sunken); }
+  .p2-stats > div.main { background: var(--c-tint); }
+  .p2-stats dt { @apply flex items-center gap-1 text-[11px] text-soft; }
+  .p2-stats dt .icon { width: 12px; height: 12px; }
+  .p2-stats dd { @apply flex flex-wrap items-baseline gap-x-1.5 text-[16px] font-bold tabular-nums; }
+  .p2-stats dd.sm { @apply text-[13px]; }
+  .p2-stats dd small { @apply text-[11px] font-semibold text-soft; }
+  .p2-stats dd small.up { color: var(--c-good); }
+  .p2-steps { @apply grid grid-cols-4 gap-1 p-0; list-style: none; }
+  .p2-steps li { @apply relative grid justify-items-center gap-1 text-center text-[11px] font-medium text-soft; }
+  .p2-steps li:not(:last-child)::after { content: ""; @apply absolute top-3 left-[calc(50%+15px)] h-0.5 w-[calc(100%-30px)] rounded-full; background: var(--c-line); }
+  .p2-steps li.done:not(:last-child)::after { background: var(--c-good); }
+  .p2-steps i { @apply grid size-6 place-items-center rounded-full border-2 text-[11px] font-bold not-italic; border-color: var(--c-line); background: var(--c-surface); }
+  .p2-steps i .icon { width: 12px; height: 12px; stroke-width: 3; }
+  .p2-steps .done { color: var(--c-ink); }
+  .p2-steps .done i { border-color: var(--c-good); background: var(--c-good); color: #fff; }
+  .p2-steps .now { color: var(--c-warn); font-weight: 700; }
+  .p2-steps .now i { border-color: var(--c-warn); color: var(--c-warn); box-shadow: 0 0 0 3px var(--c-warn-tint); }
+  .p2-steps .fail { color: var(--c-bad); }
+  .p2-steps .fail i { border-color: var(--c-bad); background: var(--c-bad); color: #fff; }
+  .p2-foot { @apply flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5; }
+  .p2-foot .actions { @apply flex flex-wrap gap-1.5; }
+  @media (max-width: 639px) { .hs-stats dd { @apply text-[13px]; } .hs-stats > div { @apply px-2.5; } }
+}
+@layer components { .money-steps { @apply sm:grid-cols-3; } }
+
+/* Catat transfer (admin) dan nomor transaksi. */
+@layer components {
+  .wd-record { @apply mb-3 grid gap-3; }
+  .wd-record > summary { @apply flex cursor-pointer items-center gap-3; list-style: none; }
+  .wd-record > summary::-webkit-details-marker { display: none; }
+  .wd-record > summary > span:nth-child(2) { @apply grid flex-1; }
+  .wd-record > summary small { @apply text-xs text-soft; }
+  .wd-record[open] > summary > .icon:last-child { transform: rotate(180deg); }
+  .wd-record form { @apply grid gap-3; }
+  .wd-record-grid { @apply grid gap-3 sm:grid-cols-2 lg:grid-cols-4; }
+  .wd-record-grid .field { @apply grid gap-1 text-xs text-soft; }
+  .wd-record-grid .field.wide { @apply sm:col-span-2; }
+  .wd-record .btn { @apply justify-self-start; }
+  .tag.mono { @apply font-mono tracking-wide; }
+  .hs-trx { @apply grid; }
+  .hs-trx small { @apply text-[10.5px] text-soft; }
+  .hs-trx code { @apply font-mono text-[12.5px] font-semibold tracking-wide; color: var(--c-ink); }
+}
+
+@layer components {
+  .claim-amount { @apply flex items-end justify-between gap-2; }
+  .claim-amount small { @apply text-xs text-soft; }
+  .claim-amount code { @apply font-mono text-[11.5px] font-semibold; color: var(--c-ink); }
+  .claim-amount b { @apply text-[22px] font-bold tabular-nums; color: var(--c-accent); }
+}
+
+@layer components {
+  .claim-steps { @apply mb-3 grid grid-cols-3 gap-1 p-0 text-center text-[11.5px] font-semibold text-soft; list-style: none; }
+  .claim-steps li { @apply rounded-lg py-1.5; background: var(--c-sunken); }
+  .claim-steps li.on { background: var(--c-tint); color: var(--c-accent); }
+  .claim-why.wait { color: var(--c-warn); }
+}
+
+/* ---------- Halaman depan: masuk lebih dulu, informasi beranimasi ---------- */
+@layer components {
+  .landing-body { @apply relative min-h-dvh overflow-x-hidden; background: var(--c-bg); }
+  .lp-bg { @apply pointer-events-none fixed inset-0 -z-0 overflow-hidden; }
+  .lp-bg i { @apply absolute rounded-full opacity-50 blur-3xl; animation: lp-drift 18s ease-in-out infinite alternate; }
+  .lp-bg i:nth-child(1) { @apply -top-32 -left-24 size-[420px]; background: color-mix(in srgb, var(--c-accent) 55%, transparent); }
+  .lp-bg i:nth-child(2) { @apply top-1/3 -right-32 size-[380px]; background: rgb(124 92 240 / .45); animation-duration: 22s; animation-delay: -6s; }
+  .lp-bg i:nth-child(3) { @apply -bottom-40 left-1/4 size-[460px]; background: rgb(14 165 154 / .35); animation-duration: 26s; animation-delay: -12s; }
+  :root[data-theme="dark"] .lp-bg i { opacity: .32; }
+  @keyframes lp-drift { to { transform: translate(60px, 40px) scale(1.15); } }
+
+  .lp-top { @apply relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-6; }
+  .lp-top nav { @apply flex items-center gap-2; }
+  .landing { @apply relative z-1 mx-auto w-full max-w-6xl px-4 sm:px-6; }
+
+  .lp-hero { @apply relative grid min-h-[calc(100dvh-76px)] items-center gap-8 pb-16 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-12; }
+  .lp-intro { @apply relative grid gap-4; }
+  .lp-badge { @apply inline-flex items-center gap-2 justify-self-start rounded-full border border-line bg-surface px-3 py-1 text-[12px] font-semibold; color: var(--c-ink); }
+  .lp-badge i { @apply size-2 rounded-full; background: #22c55e; box-shadow: 0 0 0 0 rgb(34 197 94 / .6); animation: lp-ping 2s infinite; }
+  @keyframes lp-ping { 70% { box-shadow: 0 0 0 8px rgb(34 197 94 / 0); } 100% { box-shadow: 0 0 0 0 rgb(34 197 94 / 0); } }
+  .lp-intro h1 { @apply text-[40px] leading-[1.05] font-bold tracking-tight sm:text-6xl; color: var(--c-ink); }
+  .lp-rotate { @apply relative inline-grid align-bottom; color: var(--c-accent); }
+  .lp-rotate b { @apply col-start-1 row-start-1 font-bold opacity-0; animation: lp-word 8s infinite; }
+  .lp-rotate b:nth-child(2) { animation-delay: 2s; } .lp-rotate b:nth-child(3) { animation-delay: 4s; } .lp-rotate b:nth-child(4) { animation-delay: 6s; }
+  @keyframes lp-word { 0% { opacity: 0; transform: translateY(40%); } 4%, 22% { opacity: 1; transform: none; } 26%, 100% { opacity: 0; transform: translateY(-40%); } }
+  .lp-lead { @apply max-w-lg text-[15px] leading-7 text-soft sm:text-[16.5px]; }
+  .lp-ticks { @apply grid gap-2 p-0 sm:flex sm:flex-wrap sm:gap-x-5; list-style: none; }
+  .lp-ticks li { @apply flex items-center gap-2 text-[13.5px] font-medium; color: var(--c-ink); }
+  .lp-ticks .icon { @apply rounded-full p-0.5; width: 18px; height: 18px; background: var(--c-good-tint); color: var(--c-good); stroke-width: 3; }
+
+  .lp-floats { @apply relative mt-4 hidden h-40 lg:block; }
+  .lp-float { @apply absolute grid gap-0.5 rounded-2xl border border-line bg-surface px-4 py-3 text-[12px]; box-shadow: 0 18px 40px -24px rgb(0 0 0 / .45); animation: lp-bob 6s ease-in-out infinite; }
+  .lp-float small { @apply text-soft; }
+  .lp-float strong { @apply text-[20px] font-bold tabular-nums; color: var(--c-ink); }
+  .lp-float .up { @apply flex items-center gap-1 font-semibold; color: var(--c-good); }
+  .lp-float .up .icon { width: 13px; height: 13px; }
+  .lp-float.a { @apply top-0 left-0; }
+  .lp-float.b { @apply top-6 left-[42%]; animation-delay: -2s; }
+  .lp-float.c { @apply top-24 left-[14%] flex items-center gap-2 text-[13px] font-medium; animation-delay: -4s; color: var(--c-ink); }
+  .lp-float.c b { @apply ml-1 font-bold; color: var(--c-good); }
+  .lp-float .dot { @apply size-2.5 rounded-full; background: var(--c-good); }
+  .lp-float .bars { @apply mt-1 flex h-7 items-end gap-1; }
+  .lp-float .bars b { @apply w-2 rounded-sm; background: var(--c-accent); animation: lp-bar 2.4s ease-in-out infinite; }
+  .lp-float .bars b:nth-child(1) { height: 30%; } .lp-float .bars b:nth-child(2) { height: 55%; animation-delay: .2s; } .lp-float .bars b:nth-child(3) { height: 40%; animation-delay: .4s; }
+  .lp-float .bars b:nth-child(4) { height: 75%; animation-delay: .6s; } .lp-float .bars b:nth-child(5) { height: 60%; animation-delay: .8s; } .lp-float .bars b:nth-child(6) { height: 95%; animation-delay: 1s; }
+  @keyframes lp-bob { 50% { transform: translateY(-10px); } }
+  @keyframes lp-bar { 50% { transform: scaleY(.6); } }
+
+  .lp-login { @apply grid gap-3; }
+  .lp-card { @apply relative grid gap-3 rounded-3xl border border-line bg-surface p-5 sm:p-7; box-shadow: 0 30px 70px -40px rgb(0 0 0 / .55); animation: lp-rise .7s cubic-bezier(.2, .9, .3, 1) both; }
+  .lp-card::before { content: ""; @apply pointer-events-none absolute -inset-px -z-1 rounded-3xl opacity-70; background: linear-gradient(135deg, var(--c-accent), transparent 40%, rgb(124 92 240 / .6)); filter: blur(14px); }
+  .lp-card h2 { @apply text-[22px] font-bold tracking-tight; }
+  .lp-sub { @apply -mt-2 text-[13.5px] text-soft; }
+  .lp-card form { @apply grid gap-3; }
+  .lp-switch { @apply text-center text-[13.5px] text-soft; }
+  .lp-switch a { @apply font-semibold; color: var(--c-accent); }
+  .lp-welcome { @apply justify-items-center text-center; }
+  .lp-welcome .avatar { width: 64px; height: 64px; }
+  @keyframes lp-rise { from { opacity: 0; transform: translateY(24px) scale(.98); } }
+
+  .lp-marquee { @apply overflow-hidden rounded-2xl border border-line bg-surface py-2; mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+  .lp-track { @apply flex w-max gap-2; animation: lp-marquee 24s linear infinite; }
+  .lp-marquee:hover .lp-track { animation-play-state: paused; }
+  .lp-chip { @apply inline-flex items-center gap-2 rounded-full px-3 py-1 text-[12.5px] font-medium whitespace-nowrap; background: var(--c-sunken); color: var(--c-ink); }
+  @keyframes lp-marquee { to { transform: translateX(-50%); } }
+
+  .lp-scroll { @apply absolute bottom-3 left-1/2 hidden h-9 w-5 -translate-x-1/2 rounded-full border-2 border-line lg:block; }
+  .lp-scroll span { @apply absolute top-1.5 left-1/2 h-2 w-1 -translate-x-1/2 rounded-full; background: var(--c-accent); animation: lp-wheel 1.8s ease-in-out infinite; }
+  @keyframes lp-wheel { 60% { opacity: 0; transform: translate(-50%, 10px); } 100% { opacity: 0; } }
+
+  .lp-stats { @apply grid grid-cols-2 gap-3 py-6 sm:grid-cols-4; }
+  .lp-stats > div { @apply grid gap-1 rounded-2xl border border-line bg-surface p-4 text-center; }
+  .lp-stats strong { @apply text-[22px] font-bold tabular-nums sm:text-[26px]; color: var(--c-accent); }
+  .lp-stats span { @apply text-[12.5px] text-soft; }
+
+  .lp-section { @apply py-12 sm:py-16; }
+  .lp-head { @apply mx-auto mb-8 grid max-w-2xl justify-items-center gap-2 text-center; }
+  .lp-kicker { @apply rounded-full px-3 py-1 text-[11.5px] font-bold tracking-wider uppercase; background: var(--c-tint); color: var(--c-accent); }
+  .lp-head h2 { @apply text-[28px] leading-tight font-bold tracking-tight sm:text-4xl; }
+  .lp-head p { @apply text-[14.5px] leading-7 text-soft; }
+  .lp-features { @apply grid gap-3 sm:grid-cols-2 lg:grid-cols-3; }
+  .lp-features article { @apply grid content-start gap-2 rounded-2xl border border-line bg-surface p-5 transition-transform; }
+  .lp-features article:hover { transform: translateY(-4px); }
+  .lp-features h3 { @apply text-[16px] font-semibold; }
+  .lp-features p { @apply text-[13.5px] leading-6 text-soft; }
+  .lp-ic { @apply mb-1 grid size-11 place-items-center rounded-xl; color: #fff; }
+  .lp-ic .icon { width: 21px; height: 21px; }
+  .lp-ic.orange { background: linear-gradient(135deg, #f59e0b, #f26b1d); } .lp-ic.violet { background: linear-gradient(135deg, #a78bfa, #7c5cf0); }
+  .lp-ic.green { background: linear-gradient(135deg, #34d399, #16a35b); } .lp-ic.blue { background: linear-gradient(135deg, #60a5fa, #2f7cf6); }
+  .lp-ic.pink { background: linear-gradient(135deg, #f472b6, #e5487f); } .lp-ic.teal { background: linear-gradient(135deg, #2dd4bf, #0ea59a); }
+
+  .lp-steps { @apply relative mx-auto grid max-w-3xl gap-4 p-0; list-style: none; }
+  .lp-steps::before { content: ""; @apply absolute top-4 bottom-4 left-[22px] w-0.5 rounded-full; background: linear-gradient(var(--c-accent), rgb(124 92 240 / .7), rgb(14 165 154 / .7)); }
+  .lp-steps li { @apply relative flex items-start gap-4; }
+  .lp-steps li > div { @apply grid flex-1 gap-1 rounded-2xl border border-line bg-surface p-4; }
+  .lp-steps h3 { @apply text-[15.5px] font-semibold; }
+  .lp-steps p { @apply text-[13.5px] text-soft; }
+  .lp-num { @apply relative grid size-11 flex-none place-items-center rounded-full border-4; border-color: var(--c-bg); background: var(--c-accent); color: var(--c-on-accent); }
+  .lp-num .icon { width: 19px; height: 19px; }
+  .lp-num b { @apply absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full text-[10px]; background: var(--c-ink); color: var(--c-bg); }
+
+  .lp-calc-wrap { @apply grid items-center gap-8 lg:grid-cols-2; }
+  .lp-calc-copy { @apply grid justify-items-start gap-3; }
+  .lp-calc-copy h2 { @apply text-[28px] leading-tight font-bold tracking-tight sm:text-4xl; }
+  .lp-calc-copy p { @apply text-[14.5px] leading-7 text-soft; }
+  .lp-calc input[type="number"] { @apply border-white/20! bg-white/10! text-lg! text-white!; }
+  .lp-calc input[type="range"] { @apply min-h-8! border-0! bg-transparent! p-0! shadow-none!; }
+  .lp-faq { @apply mx-auto max-w-3xl; }
+
+  .lp-cta { @apply relative mb-16 grid justify-items-center gap-3 overflow-hidden rounded-3xl px-6 py-12 text-center; color: #fff; background: radial-gradient(120% 120% at 100% 0%, rgb(124 92 240 / .6), transparent 55%), linear-gradient(135deg, #d9420b, #f26b1d 60%, #ff8f3c); }
+  .lp-cta h2 { @apply text-[28px] font-bold tracking-tight sm:text-4xl; }
+  .lp-cta p { @apply max-w-md opacity-90; }
+  .lp-cta .actions { @apply flex flex-wrap justify-center gap-2; }
+  .lp-cta .btn.outline { border-color: rgb(255 255 255 / .5); color: #fff; }
+
+  .lp-foot { @apply relative z-1 mx-auto flex w-full max-w-6xl flex-wrap items-start justify-between gap-4 border-t border-line px-4 py-8 text-[13px] text-soft sm:px-6; }
+  .lp-foot strong { color: var(--c-ink); }
+  .lp-foot nav { @apply flex flex-wrap gap-4; }
+
+  /* Muncul saat digulir: hanya bila skrip aktif, tanpa skrip semuanya langsung terlihat. */
+  .lp-js .landing [data-anim] { opacity: 0; transform: translateY(26px); transition: opacity .7s ease, transform .7s cubic-bezier(.2, .9, .3, 1); transition-delay: var(--d, 0ms); }
+  .lp-js .landing [data-anim].in { opacity: 1; transform: none; }
+
+  @media (max-width: 1023px) {
+    .lp-hero { @apply min-h-0 gap-6 pt-2 pb-10; }
+    .lp-intro h1 { font-size: 36px; }
+  }
+  @media (max-width: 639px) {
+    .lp-intro h1 { font-size: 32px; }
+    .lp-card { @apply rounded-[22px] p-4; }
+    .lp-stats strong { font-size: 20px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lp-bg i, .lp-rotate b, .lp-float, .lp-float .bars b, .lp-track, .lp-scroll span, .lp-card, .lp-badge i { animation: none !important; }
+    .lp-rotate b:not(:first-child) { display: none; }
+    .lp-rotate b:first-child { opacity: 1; }
+    .lp-js .landing [data-anim] { opacity: 1; transform: none; transition: none; }
+  }
+}
+@layer components { .lp-banners { @apply pt-4; } .lp-banners:not(:has(*)) { display: none; } .lp-badge { @apply max-w-full truncate; } }
+
+/* Halaman depan di HP kecil (Redmi 13C 360px dan di bawahnya): ringkas, sedikit gulir. */
+@media (max-width: 420px) {
+  .lp-top { padding: 10px 12px; }
+  .lp-top .btn.small { height: 32px; padding-inline: 12px; font-size: 12.5px; }
+  .landing { padding-inline: 12px; }
+  .lp-hero { gap: 14px; padding-bottom: 20px; padding-top: 0; }
+  .lp-intro { gap: 10px; }
+  .lp-badge { font-size: 11px; padding: 3px 10px; }
+  .lp-intro h1 { font-size: 27px; line-height: 1.1; }
+  .lp-lead { font-size: 13px; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .lp-ticks { display: flex; flex-wrap: wrap; gap: 6px; }
+  .lp-ticks li { font-size: 11.5px; gap: 4px; padding: 3px 8px 3px 4px; border-radius: 999px; background: var(--c-surface); border: 1px solid var(--c-line); }
+  .lp-ticks .icon { width: 15px; height: 15px; }
+  .lp-login { gap: 8px; }
+  .lp-card { padding: 14px; gap: 10px; border-radius: 18px; }
+  .lp-card::before { filter: blur(10px); opacity: .5; }
+  .lp-card h2 { font-size: 18px; }
+  .lp-sub { display: none; }
+  .lp-card form { gap: 10px; }
+  .lp-card .field { gap: 4px; }
+  .lp-card .field label { font-size: 12.5px; }
+  .lp-card input:not([type=checkbox]) { min-height: 42px; }
+  .lp-card .btn.large { min-height: 44px; }
+  .lp-card .row { font-size: 12px; }
+  .lp-card .or { margin-block: 2px; }
+  .lp-switch { font-size: 12.5px; }
+  .lp-marquee { padding-block: 6px; border-radius: 14px; }
+  .lp-chip { font-size: 11.5px; padding: 2px 10px; }
+
+  .lp-stats { gap: 8px; padding-block: 8px; }
+  .lp-stats > div { padding: 10px 8px; border-radius: 14px; }
+  .lp-stats strong { font-size: 18px; }
+  .lp-stats span { font-size: 11px; }
+
+  .lp-section { padding-block: 26px; }
+  .lp-head { margin-bottom: 14px; gap: 6px; }
+  .lp-kicker { font-size: 10px; padding: 3px 9px; }
+  .lp-head h2, .lp-calc-copy h2 { font-size: 21px; }
+  .lp-head p { font-size: 12.5px; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+  .lp-features { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .lp-features article { padding: 12px; gap: 4px; border-radius: 14px; }
+  .lp-features article:hover { transform: none; }
+  .lp-ic { width: 34px; height: 34px; border-radius: 10px; margin-bottom: 2px; }
+  .lp-ic .icon { width: 17px; height: 17px; }
+  .lp-features h3 { font-size: 13px; line-height: 1.3; }
+  .lp-features p { font-size: 11.5px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+  .lp-steps { gap: 8px; }
+  .lp-steps::before { left: 17px; }
+  .lp-steps li { gap: 10px; }
+  .lp-steps li > div { padding: 9px 12px; border-radius: 12px; gap: 2px; }
+  .lp-steps h3 { font-size: 13.5px; }
+  .lp-steps p { font-size: 12px; line-height: 1.4; }
+  .lp-num { width: 36px; height: 36px; border-width: 3px; }
+  .lp-num .icon { width: 15px; height: 15px; }
+  .lp-num b { width: 16px; height: 16px; font-size: 9px; }
+
+  .lp-calc-wrap { gap: 12px; }
+  .lp-calc-copy { gap: 6px; }
+  .lp-calc-copy p { display: none; }
+  .lp-calc { padding: 14px; gap: 10px; }
+  .lp-calc .amount { font-size: 28px; }
+
+  .lp-faq details { padding: 10px 12px; }
+  .lp-faq summary { font-size: 13px; }
+  .lp-faq p { font-size: 12.5px; }
+
+  .lp-cta { margin-bottom: 24px; padding: 24px 16px; gap: 8px; border-radius: 20px; }
+  .lp-cta h2 { font-size: 22px; }
+  .lp-cta p { font-size: 13px; }
+  .lp-cta .actions { display: grid; width: 100%; gap: 8px; }
+  .lp-cta .btn { width: 100%; justify-content: center; min-height: 42px; font-size: 13.5px; }
+  .lp-foot { padding: 18px 12px; gap: 10px; font-size: 12px; }
+  .lp-bg i { filter: blur(48px); }
+}
+@media (max-width: 340px) {
+  .lp-intro h1 { font-size: 24px; }
+  .lp-lead { display: none; }
+  .lp-ticks li:nth-child(3) { display: none; }
+  .lp-stats strong { font-size: 16px; }
+  .lp-features { grid-template-columns: 1fr; }
+  .lp-features p { -webkit-line-clamp: 2; }
+  .lp-head h2, .lp-calc-copy h2, .lp-cta h2 { font-size: 19px; }
+  .lp-card { padding: 12px; }
+  .lp-card .row { flex-wrap: wrap; gap: 6px; }
+}
+
+/* Kelola penarikan (admin). */
+@layer components {
+  .wd-kpis { @apply mb-3; }
+  .wd-filter { @apply mb-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))_repeat(2,minmax(0,0.9fr))_minmax(0,1fr)]; }
+  .wd-filter .search { @apply sm:col-span-2 lg:col-span-1; }
+  .wd-filter select, .wd-filter input[type="date"] { @apply h-10 w-full; }
+  .wd-date { @apply grid gap-0.5 text-[11px] text-soft; }
+  .wd-date span { @apply lg:hidden; }
+  .wd-filter-act { @apply flex flex-wrap items-center gap-2 sm:col-span-2 lg:col-span-6; }
+  .wd-found { @apply mb-2; }
+  .wd-card { @apply flex flex-col gap-1; }
+  .wd-card-head { @apply flex items-center justify-between gap-2; }
+  .wd-card-head .tag.mono { text-decoration: none; }
+  .wd-dest-big { @apply flex items-center gap-3; }
+  .wd-dest-big > div { @apply grid; }
+  .wd-dest-big strong { @apply text-[16px]; }
+  .wd-dest-big span { @apply text-[13px] text-soft; }
+  .wd-log { @apply mt-2 grid gap-2 p-0; list-style: none; }
+  .wd-log li { @apply grid grid-cols-[auto_1fr] gap-2 text-[12.5px]; }
+  .wd-log b { @apply font-mono text-[11.5px] text-soft; }
+  .text-bad { color: var(--c-bad); }
+}
+@layer components {
+  .wd-manage { @apply grid gap-3; }
+  .wd-manage > details > summary { @apply cursor-pointer justify-self-start; list-style: none; }
+  .wd-manage > details > summary::-webkit-details-marker { display: none; }
+  .wd-manage > details > form { @apply mt-3 grid gap-3 rounded-xl border border-line p-3; }
+  .wd-edit-grid { @apply grid gap-3 sm:grid-cols-2; }
+  .wd-edit-grid .field { @apply grid gap-1 text-xs text-soft; }
+  .wd-edit-grid .wide { @apply sm:col-span-2; }
+  .wd-manage .btn { @apply justify-self-start; }
+  .wd-delete form .field { @apply grid gap-1 text-xs text-soft; }
+  .danger-text { color: var(--c-bad); }
+  /* Aksi cepat di kartu daftar penarikan. */
+  .wd-quick { @apply mt-auto flex flex-wrap items-center gap-1.5 border-t border-line pt-3; }
+  .wd-quick > form { @apply m-0; }
+  .wd-quick .btn.small { min-height: 34px; padding-inline: 10px; }
+  .wd-pop > summary { list-style: none; cursor: pointer; }
+  .wd-pop > summary::-webkit-details-marker { display: none; }
+  .wd-pop[open] { flex-basis: 100%; order: 9; }
+  .wd-pop[open] > summary { @apply mb-2; }
+  .wd-pop > form { @apply grid gap-2 rounded-xl border border-line p-2.5; }
+  .wd-pop > form input:not([type="checkbox"]) { @apply h-10 w-full; }
+  .wd-pop > form .btn { @apply justify-self-start; }
+  .wd-pick { @apply h-[18px] w-[18px] shrink-0 cursor-pointer; accent-color: var(--c-accent); }
+  .wd-card .tags { @apply items-center; }
+  .wd-card:has(.wd-pick:checked) { outline: 2px solid var(--c-accent); outline-offset: -1px; }
+  .wd-found-row { @apply mb-2 flex flex-wrap items-center justify-between gap-2; }
+  .wd-found-row .wd-found { @apply m-0; }
+  .wd-found-row .check { @apply items-center; }
 }

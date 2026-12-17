@@ -79,7 +79,8 @@ final class SubmissionVerifier
     private function ensureAfterLink(int $postedAt, array $link): void
     {
         if ($link['link_verified_at'] === null || $postedAt < strtotime($link['link_verified_at'])) {
-            throw new SubmissionException('Utas diposting sebelum link terdeteksi di profil.');
+            $link = $link['link_verified_at'] === null ? 'belum terdeteksi' : 'baru terdeteksi ' . date('d/m H:i', strtotime($link['link_verified_at']));
+            throw new SubmissionException('Utas ini diposting ' . date('d/m H:i', $postedAt) . ", sedangkan link di bio $link. Posting utas baru setelah link terpasang, lalu kirim link-nya.");
         }
     }
 

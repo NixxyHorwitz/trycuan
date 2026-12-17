@@ -94,8 +94,14 @@ $form = [
     'title' => 'Campaign Tes', 'brief' => 'Brief <b>tes</b> yang cukup panjang', 'destination_url' => 'https://example.com/a', 'required' => "#trycuan\r\n\r\n#trycuan",
     'banned' => 'judi', 'min_length' => '5', 'rate_per_1k' => '10000', 'cap_per_account' => '100000', 'budget' => '1000000',
     'target_countries' => 'id, MY', 'starts_at' => date('Y-m-d\TH:i', time() - 86400), 'ends_at' => date('Y-m-d\TH:i', time() + 86400), 'status' => 'active',
+    'early_claim' => '1', 'early_claim_min' => '10000', 'early_claim_gap' => '24',
 ];
 [$valid, $errs] = CampaignForm::parse($form, null, false);
+$check('Klaim awal tersimpan dari form', $valid['early_claim'] === 1 && $valid['early_claim_min'] === 10000 && $valid['early_claim_gap'] === 24);
+foreach ([['early_claim_min', '-5'], ['early_claim_min', '1000.5'], ['early_claim_min', '999'], ['early_claim_min', '200000'], ['early_claim_gap', '0'], ['early_claim_gap', '721'], ['early_claim', '2'], ['early_claim', '']] as [$key, $bad]) {
+    $check("Klaim awal $key=$bad ditolak", isset(CampaignForm::parse([$key => $bad] + $form, null, false)[1][$key]));
+}
+$check('Klaim awal bawaan tertutup', CampaignForm::parse(array_diff_key($form, ['early_claim' => 1]), null, false)[0]['early_claim'] === 0);
 $check('Form benar diterima', $errs === [] && json_decode($valid['rules_json'], true)['required'] === ['#trycuan']);
 foreach ([
     ['title', 'a'], ['target_countries', 'Indonesia'], ['target_countries', ''], ['destination_url', 'http://example.com'], ['destination_url', 'javascript:alert(1)'], ['destination_url', 'https://u:p@example.com'],
@@ -203,7 +209,7 @@ try {
     $calls = $src->calls;
     $check('Link belum terpasang ditolak tanpa request', str_contains($try(), 'Pasang') && $src->calls === $calls);
     $setLink($a, date('Y-m-d H:i:s', time() - 300));
-    $check('Posting sebelum link terpasang ditolak', str_contains($try(), 'sebelum link'));
+    $check('Posting sebelum link terpasang ditolak', str_contains($try(), 'setelah link terpasang'));
     $check('Posting setelah link terpasang lolos', $try(['postedAt' => time() - 60]) === '');
     $setLink($a, date('Y-m-d H:i:s', time() - 200000));
     $src->linked = false;
@@ -275,6 +281,51 @@ try {
     $check('Tanggal mulai terkunci', $wd->post("/admin/campaign/$main", ['starts_at' => date('Y-m-d\TH:i', time() - 999999)] + $edit, "/admin/campaign/$main")->status === 422);
     $check('Campaign lewat tidak bisa dibuka lagi', $wd->post("/admin/campaign/$past", $form, "/admin/campaign/$past")->status === 422 && Campaign::state(Campaign::find($past)) === 'ended');
     $check('Halaman admin terbuka', $wd->get('/admin/campaign')->status === 200 && str_contains($wd->body, "Web $run"));
+    // Cover, ikon, dan contoh kerja.
+    $img = static function (int $w, int $h): string {
+        $f = tempnam(sys_get_temp_dir(), 'img');
+        imagepng(imagecreatetruecolor($w, $h), $f);
+        return $f;
+    };
+    $cf = $img(1600, 900);
+    $check('Cover terpasang 1200x675', $wd->post("/admin/campaign/$web/media", ['tindakan' => 'cover', 'cover' => new CURLFile($cf, 'image/png', 'c.png')], "/admin/campaign/$web/gambar", true)->status === 303
+        && ($cover = Campaign::find($web)['cover']) && getimagesize(ROOT . "/public/media/$cover")[0] === 1200);
+    $if = $img(300, 300);
+    $check('Ikon terpasang', $wd->post("/admin/campaign/$web/media", ['tindakan' => 'ikon', 'icon' => new CURLFile($if, 'image/png', 'i.png')], "/admin/campaign/$web/gambar", true)->status === 303 && Campaign::find($web)['icon'] !== null);
+    $bad = tempnam(sys_get_temp_dir(), 'bad');
+    file_put_contents($bad, '<?php echo 1;');
+    $check('Berkas bukan gambar ditolak', $wd->post("/admin/campaign/$web/contoh", ['caption' => 'x', 'example' => new CURLFile($bad, 'image/png', 'x.png')], "/admin/campaign/$web/gambar", true)->status === 422);
+    $ef = $img(900, 1600);
+    $check('Contoh kerja ditambahkan', $wd->post("/admin/campaign/$web/contoh", ['caption' => 'Hook kuat <b>tebal</b>', 'example' => new CURLFile($ef, 'image/png', 'e.png')], "/admin/campaign/$web/gambar", true)->status === 303
+        && count(App\Models\CampaignExample::forCampaign($web)) === 1);
+    $exampleFile = App\Models\CampaignExample::forCampaign($web)[0]['image'];
+    $rows = App\Models\CampaignExample::forCampaign($web);
+    $check('Grid contoh kerja bawaan bergaya Pinterest', str_starts_with(App\Models\CampaignExample::layout(Campaign::find($web), $rows)['class'], 'ex-r-asli '));
+    $check('Ukuran gambar contoh tercatat dan rasio otomatis 9:16', (int) $rows[0]['width'] === 788 && App\Models\CampaignExample::averageRatio($rows) === '9/16');
+    $check('Tampilan grid disimpan', $wd->post("/admin/campaign/$web/contoh/tampilan", ['rasio' => 'asli', 'kolom' => '4', 'fokus' => 'center'], "/admin/campaign/$web/gambar")->status === 303
+        && App\Models\CampaignExample::layout(Campaign::find($web), $rows)['class'] === 'ex-r-asli ex-c-4 ex-f-center');
+    $check('Pilihan tampilan asing ditolak', $wd->post("/admin/campaign/$web/contoh/tampilan", ['rasio' => '1/0', 'kolom' => '9', 'fokus' => 'x'], "/admin/campaign/$web/gambar")->status === 400);
+    $check('Rasio otomatis kembali mengikuti gambar', $wd->post("/admin/campaign/$web/contoh/tampilan", ['rasio' => 'auto', 'kolom' => '3', 'fokus' => 'top'], "/admin/campaign/$web/gambar")->status === 303
+        && App\Models\CampaignExample::layout(Campaign::find($web), $rows)['class'] === 'ex-r-9-16 ex-c-3 ex-f-top' && str_contains($wd->get("/admin/campaign/$web/gambar")->body, 'sekarang 9:16'));
+    $check('Halaman admin gambar menampilkan cover dan contoh', $wd->get("/admin/campaign/$web/gambar")->status === 200 && str_contains($wd->body, 'Ganti cover') && str_contains($wd->body, $exampleFile) && !str_contains($wd->body, '<b>tebal</b>'));
+    $check('Hapus cover', $wd->post("/admin/campaign/$web/media", ['tindakan' => 'hapus-cover'], "/admin/campaign/$web/gambar")->status === 303 && Campaign::find($web)['cover'] === null && !is_file(ROOT . "/public/media/$cover"));
+    foreach ([$cf, $if, $bad, $ef] as $f) @unlink($f);
+
+    // Kelola: akhiri, arsip, hapus permanen.
+    $check('Ringkasan punya bagian Kelola campaign', $wd->get("/admin/campaign/$web/ringkasan")->status === 200 && str_contains($wd->body, 'Kelola campaign') && str_contains($wd->body, 'Hapus permanen'));
+    $check('Campaign berjalan tidak bisa diarsipkan', $wd->post("/admin/campaign/$web/arsip", ['tindakan' => 'arsip'], "/admin/campaign/$web/ringkasan")->status === 303 && Campaign::find($web)['archived_at'] === null);
+    $check('Akhiri sekarang', $wd->post("/admin/campaign/$web/akhiri", [], "/admin/campaign/$web/ringkasan")->status === 303 && Campaign::state(Campaign::find($web)) === 'ended');
+    $check('Akhiri dua kali ditolak', $wd->post("/admin/campaign/$web/akhiri", [], "/admin/campaign/$web/ringkasan")->status === 409);
+    $check('Arsipkan campaign selesai', $wd->post("/admin/campaign/$web/arsip", ['tindakan' => 'arsip'], "/admin/campaign/$web/ringkasan")->status === 303 && Campaign::find($web)['archived_at'] !== null
+        && str_contains($wd->get('/admin/campaign')->body, 'data-only="archived"'));
+    $check('Pulihkan dari arsip', $wd->post("/admin/campaign/$web/arsip", ['tindakan' => 'pulihkan'], "/admin/campaign/$web/ringkasan")->status === 303 && Campaign::find($web)['archived_at'] === null);
+    if (Campaign::hasAccounts($main)) {
+        $check('Campaign berpeserta tidak bisa dihapus', $wd->post("/admin/campaign/$main/hapus", ['konfirmasi' => 'HAPUS'], "/admin/campaign/$main/ringkasan")->status === 303 && Campaign::find($main) !== null);
+    }
+    $check('Hapus tanpa kata HAPUS ditolak', $wd->post("/admin/campaign/$web/hapus", ['konfirmasi' => 'hapus'], "/admin/campaign/$web/ringkasan")->status === 303 && Campaign::find($web) !== null);
+    $check('Hapus permanen campaign tanpa peserta', $wd->post("/admin/campaign/$web/hapus", ['konfirmasi' => 'HAPUS'], "/admin/campaign/$web/ringkasan")->status === 303 && Campaign::find($web) === null);
+    $check('Hapus campaign ikut membuang berkas ikon dan contoh', !is_file(ROOT . "/public/media/$exampleFile"));
+    $check('Freelancer tidak bisa menghapus campaign', $wa->post("/admin/campaign/$main/hapus", ['konfirmasi' => 'HAPUS'], '/dashboard')->status !== 303 || Campaign::find($main) !== null);
 } finally {
     $clear();
     $in = implode(',', array_map('intval', $ids));

@@ -15,7 +15,7 @@ use App\Services\CampaignForm;
 
 final class CampaignController
 {
-    private const FIELDS = ['title', 'brief', 'destination_url', 'required', 'banned', 'min_length', 'rate_per_1k', 'cap_per_account', 'target_countries', 'budget', 'starts_at', 'ends_at', 'status'];
+    private const FIELDS = ['title', 'brief', 'destination_url', 'required', 'banned', 'min_length', 'rate_per_1k', 'cap_per_account', 'target_countries', 'budget', 'starts_at', 'ends_at', 'status', 'early_claim', 'early_claim_min', 'early_claim_gap'];
 
     public function index(): void
     {
@@ -68,6 +68,56 @@ final class CampaignController
         }
         Session::flash($next === 'paused' ? 'Campaign dijeda.' : 'Campaign berjalan lagi.');
         redirect("/admin/campaign/$id/ringkasan");
+    }
+
+    /** Akhiri sekarang: berhenti menerima peserta dan utas baru, masa pembaruan views dihitung dari sekarang. */
+    public function end(int $id): void
+    {
+        $db = Database::pdo();
+        $db->beginTransaction();
+        try {
+            $campaign = Campaign::find($id, true) ?? throw new HttpException(404, 'Campaign tidak ditemukan.');
+            if (Campaign::state($campaign) === 'ended') throw new HttpException(409, 'Campaign sudah selesai.');
+            $db->prepare("UPDATE campaigns SET status = 'ended', ends_at = LEAST(ends_at, NOW()) WHERE id = ?")->execute([$id]);
+            Audit::add((int) Auth::user()['id'], 'campaign.ended', "campaign:$id");
+            $db->commit();
+        } catch (\Throwable $error) {
+            $db->rollBack();
+            throw $error;
+        }
+        Session::flash('Campaign diakhiri. Fee yang sudah terhitung tetap diproses seperti biasa.');
+        redirect("/admin/campaign/$id/ringkasan");
+    }
+
+    /** Arsip menyembunyikan campaign dari daftar tanpa menyentuh fee dan saldo. */
+    public function archive(int $id): void
+    {
+        $campaign = Campaign::find($id) ?? throw new HttpException(404, 'Campaign tidak ditemukan.');
+        $archive = post('tindakan') === 'arsip';
+        if ($archive && !in_array(Campaign::state($campaign), ['ended', 'draft'], true)) {
+            Session::flash('Akhiri atau jadikan draf dulu sebelum mengarsipkan campaign.');
+            redirect("/admin/campaign/$id/ringkasan");
+        }
+        Campaign::setArchived($id, $archive, (int) Auth::user()['id']);
+        Session::flash($archive ? 'Campaign diarsipkan dan disembunyikan dari daftar.' : 'Campaign dipulihkan dari arsip.');
+        redirect($archive ? '/admin/campaign' : "/admin/campaign/$id/ringkasan");
+    }
+
+    /** Hapus permanen, hanya untuk campaign tanpa peserta. Wajib mengetik HAPUS. */
+    public function delete(int $id): void
+    {
+        if (trim(post('konfirmasi')) !== 'HAPUS') {
+            Session::flash('Ketik HAPUS persis untuk menghapus campaign.');
+            redirect("/admin/campaign/$id/ringkasan#hapus");
+        }
+        try {
+            $campaign = Campaign::delete($id, (int) Auth::user()['id']);
+        } catch (\App\Services\VerificationException $error) {
+            Session::flash($error->getMessage());
+            redirect("/admin/campaign/$id/ringkasan#hapus");
+        }
+        Session::flash('Campaign "' . $campaign['title'] . '" dihapus permanen.');
+        redirect('/admin/campaign');
     }
 
     /** Form baru berisi salinan; belum tersimpan sampai admin menekan Simpan. */

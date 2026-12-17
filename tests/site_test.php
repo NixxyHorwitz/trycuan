@@ -93,6 +93,8 @@ try {
     foreach (array_keys(Setting::groups()) as $group) $check("Nilai bawaan $group tersimpan lagi", $saveSettings($group, []) === 303);
     $check('Nama situs dipakai', $saveSettings('umum', ['site_name' => "Situs $run"]) === 303 && str_contains($guest->get('/')->body, "Situs $run"));
     $check('Isian salah ditolak', $saveSettings('umum', ['site_name' => 'x']) === 422 && $saveSettings('umum', ['accent' => 'abu']) === 422 && $saveSettings('umum', ['contact_url' => 'javascript:alert(1)']) === 422 && $saveSettings('beranda', ['faq' => 'tanpa pemisah']) === 422);
+    $home = $guest->get('/')->body;
+    $check('Halaman depan: form masuk, tanpa campaign, tutorial, atau panduan', str_contains($home, 'action="/masuk"') && !str_contains($home, 'href="/program') && !str_contains($home, 'href="/tutorial"') && !str_contains($home, 'href="/panduan"') && !str_contains($home, 'program_card'));
     $check('Teks di-escape', $saveSettings('beranda', ['home_title' => '<b>Judul</b>']) === 303 && str_contains($guest->get('/')->body, '&lt;b&gt;Judul') && !str_contains($guest->body, '<b>Judul</b>'));
     $saveSettings('umum', ['register_open' => '0']);
     $check('Pendaftaran bisa ditutup', str_contains($guest->get('/daftar')->body, 'ditutup') && $guest->post('/daftar', ['name' => 'Coba', 'email' => "tutup-$run@example.test", 'password' => "Panjang-$run!", 'password_again' => "Panjang-$run!", 'terms' => '1'], '/masuk')->status === 422 && !User::findByEmail("tutup-$run@example.test"));
@@ -108,7 +110,7 @@ try {
     $free->get('/profil');
     $check('Avatar aneh diabaikan', User::find($ids['a'])['avatar_style'] === 'blobs' && User::find($ids['a'])['avatar_seed'] === $seed);
     $check('Email tidak dikirim ke CDN', !preg_match('~dicebear[^"]*(example\.test|' . $run . ')~', $free->body));
-    $check('Menu akun dan tanpa profil di navigasi', str_contains($free->body, 'class="menu"') && !preg_match('~<nav class="dock".*?/profil.*?</nav>~s', $free->body));
+    $check('Menu akun dan tanpa profil di navigasi', str_contains($free->body, 'class="menu"') && preg_match('~<nav class="dock"(.*?)</nav>~s', $free->body, $dock) === 1 && !str_contains($dock[1], '/profil') && str_contains($free->body, 'id="drawer"'));
     $other = new Client($base);
     $other->post('/masuk', ['email' => "site-a-$run@example.test", 'password' => $password], '/masuk');
     $check('Keluarkan perangkat lain', $free->post('/profil/sesi', [], '/profil/keamanan')->status === 303 && $free->get('/dashboard')->status === 200 && $other->get('/dashboard')->status === 303);
@@ -165,6 +167,8 @@ try {
     $check('Berkas diunggah', $admin->post("/admin/campaign/$one/berkas", ['berkas' => new CURLFile($file, 'image/png', '../x<y>.php')], $new, true)->status === 303);
     $row = CampaignDoc::files($one)[0] ?? null;
     $check('Nama berkas dirapikan', $row !== null && str_ends_with($row['name'], '.png') && !preg_match('/[<>\/]/', $row['name']));
+    $kit = $free->get("/campaign/$one/panduan")->body;
+    $check('Aset gambar tampil di grid Pinterest dengan penampil', str_contains($kit, 'class="asset-grid" data-ex-group') && str_contains($kit, 'data-ex="/materi/' . $row['id'] . '"') && str_contains($kit, 'id="ex-view"'));
     $check('Berkas hanya untuk anggota', $free->get("/materi/{$row['id']}")->status === 200 && str_contains($free->headers, 'image/png') && $guest->get("/materi/{$row['id']}")->status === 303);
     file_put_contents($file, '<?php echo 1;');
     $check('Skrip ditolak', $admin->post("/admin/campaign/$one/berkas", ['berkas' => new CURLFile($file, 'image/png', 'x.png')], $new, true)->status === 422);
@@ -203,6 +207,20 @@ try {
     $check('Kosong mempertahankan secret', $saveSettings('google', ['google_on' => '1']) === 303 && Setting::secret('google_secret') === "rahasia-$run");
     $start = $guest->get('/masuk/google');
     $check('Diarahkan ke Google dengan PKCE', $start->status === 303 && str_contains($start->headers, 'https://accounts.google.com/') && str_contains($start->headers, 'code_challenge_method=S256') && !str_contains($start->headers, "rahasia-$run"));
+    // Login Google mengikuti "Tetap masuk": bawaan ya, supaya cookie tidak hilang saat browser HP ditutup.
+    $flag = static function (Client $c) use ($db): ?string {
+        // ID sesi dari Set-Cookie respons, dicocokkan ke baris sessions lewat hash-nya.
+        if (!preg_match('/trycuan_session=([^;\s]+)/', $c->headers, $m)) return null;
+        $st = $db->prepare('SELECT data FROM sessions WHERE id = ?');
+        $st->execute([App\Core\DbSessionHandler::key($m[1])]);
+        return preg_match('/google_remember\|b:([01])/', (string) $st->fetchColumn(), $m) ? $m[1] : null;
+    };
+    $remember = new Client($base);
+    $remember->get('/masuk/google');
+    $check('Google tanpa pilihan: tetap masuk', $flag($remember) === '1');
+    $forget = new Client($base);
+    $forget->get('/masuk/google?ingat=0');
+    $check('Google dengan centang dilepas: tidak tetap masuk', $flag($forget) === '0');
     $check('State palsu ditolak', $guest->get('/masuk/google/selesai?state=x&code=y')->status === 303 && str_contains($guest->get('/masuk')->body, 'berakhir') && $guest->get('/dashboard')->status === 303);
     [, $flow] = GoogleLogin::begin(null);
     $claims = ['iss' => 'https://accounts.google.com', 'aud' => $id, 'exp' => time() + 600, 'nonce' => $flow['nonce'], 'sub' => "9$run", 'email' => "Google-$run@example.test", 'email_verified' => true, 'name' => 'Nama Google'];

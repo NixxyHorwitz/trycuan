@@ -4,7 +4,9 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Core\Database;
+use App\Models\Audit;
 use App\Models\Campaign;
+use App\Models\Ledger;
 
 /** Fee dihitung dari jumlah views semua utas akun, baru dibulatkan. */
 final class AccountFeeCalculator
@@ -52,8 +54,28 @@ final class AccountFeeCalculator
             $left = max(0, (int) $campaign['budget'] - (int) $st->fetchColumn());
             if ($fee > $left) $fee = intdiv($left, $rate) * $rate;
 
-            // Partisipasi yang ditolak melepas anggaran di atas yang sudah cair.
-            if ($part['trust_status'] === 'rejected') $fee = min($fee, (int) $part['fee_credited']);
+            // Batas bawah kredit yang tidak pernah ditarik kembali: hanya yang sudah disetujui admin.
+            // Klaim awal di atasnya ikut aman begitu admin menyetujui sisa fee setelah masa tahan.
+            $credited = (int) $part['fee_credited'];
+            $floor = (int) $part['fee_secured'];
+
+            // Partisipasi yang ditolak melepas anggaran di atas yang aman.
+            if ($part['trust_status'] === 'rejected') $fee = min($fee, $floor);
+
+            // Klaim awal yang tidak lagi didukung views (utas hilang, ditolak, akun ditolak) ditarik kembali dari saldo.
+            $back = $credited - max($fee, $floor);
+            $seq = (int) $part['credit_seq'];
+            if ($back > 0) {
+                $st = $db->prepare('SELECT user_id FROM threads_accounts WHERE id = ?');
+                $st->execute([$part['account_id']]);
+                $userId = (int) $st->fetchColumn();
+                // Baris user dikunci seperti penarikan, supaya saldo tidak dipakai bersamaan.
+                $db->prepare('SELECT id FROM users WHERE id = ? FOR UPDATE')->execute([$userId]);
+                $seq++;
+                Ledger::add($userId, 'clawback', -$back, "clawback:$participationId:$seq", $participationId);
+                Audit::add(null, 'fee.clawback', "participation:$participationId", ['amount' => $back, 'fee' => $fee, 'credited' => $credited]);
+                $credited -= $back;
+            }
 
             // Masa tahan tiap level dimulai saat level pertama tercapai; turun berarti mulai ulang.
             $db->prepare('DELETE FROM fee_holds WHERE participation_id = ? AND level > ?')->execute([$participationId, $fee]);
@@ -62,7 +84,7 @@ final class AccountFeeCalculator
             if ($fee > (int) $st->fetchColumn()) {
                 $db->prepare('INSERT INTO fee_holds (participation_id, level, reached_at) VALUES (?, ?, NOW())')->execute([$participationId, $fee]);
             }
-            $db->prepare('UPDATE participations SET total_views = ?, fee_total = ? WHERE id = ?')->execute([$views, $fee, $participationId]);
+            $db->prepare('UPDATE participations SET total_views = ?, fee_total = ?, fee_credited = ?, credit_seq = ? WHERE id = ?')->execute([$views, $fee, $credited, $seq, $participationId]);
             $db->commit();
         } catch (\Throwable $error) {
             $db->rollBack();

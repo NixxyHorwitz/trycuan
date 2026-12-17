@@ -3,7 +3,7 @@
 $adminArea = App\Core\Area::isAdmin();
 $links = $adminArea
     ? [['/admin/akun-saya', 'user', 'Akun saya'], ['/admin/pengaturan', 'settings', 'Pengaturan'], ['/admin/tim', 'shield', 'Tim admin']]
-    : [['/profil', 'user', 'Profil'], ['/akun-threads', 'threads', 'Akun Threads'], ['/profil/keamanan', 'lock', 'Keamanan'], ['/saldo', 'wallet', 'Saldo dan rekening'], ['/panduan', 'book', 'Panduan']];
+    : [['/profil', 'user', 'Profil'], ['/akun-threads', 'threads', 'Akun Threads'], ['/views', 'upload', 'Update views'], ['/profil/keamanan', 'lock', 'Keamanan'], ['/saldo', 'wallet', 'Saldo dan rekening'], ['/panduan', 'book', 'Panduan']];
 if (!$adminArea && setting('contact_url') !== '') $links[] = [setting('contact_url'), 'send', 'Bantuan'];
 ?>
 <?php /* Tidak digambar ulang saat pindah halaman; ID berubah bila avatar, nama, atau token berubah. */ ?>

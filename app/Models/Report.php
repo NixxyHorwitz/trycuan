@@ -22,7 +22,7 @@ final class Report
         $clicks = $st->fetchAll(\PDO::FETCH_UNIQUE);
 
         $st = $db->prepare("SELECT DATE(l.created_at) AS d, SUM(l.amount) FROM ledger l LEFT JOIN participations p ON p.id = l.participation_id
-            WHERE l.type = 'fee' AND l.created_at >= ? AND (? = 1 OR p.campaign_id = ?) GROUP BY d");
+            WHERE l.type IN ('fee', 'claim', 'clawback') AND l.created_at >= ? AND (? = 1 OR p.campaign_id = ?) GROUP BY d");
         $st->execute($args);
         $fee = $st->fetchAll(\PDO::FETCH_KEY_PAIR);
 

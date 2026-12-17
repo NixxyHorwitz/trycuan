@@ -8,7 +8,7 @@
   <form method="post" action="/reset-password" data-once="Menyimpan...">
     <?= csrf_field() ?>
     <?php
-    (function () use ($errors, $old) { $key = 'password'; $label = 'Password baru'; $type = 'password'; $auto = 'new-password'; $error = $errors['password'] ?? null; $strong = App\Core\PasswordPolicy::MIN; $again = 'password_again'; $attrs = 'maxlength="72"'; require ROOT . '/app/Views/partials/field.php'; })();
+    (function () use ($errors, $old) { $key = 'password'; $label = 'Password baru'; $type = 'password'; $auto = 'new-password'; $error = $errors['password'] ?? null; $strong = App\Core\PasswordPolicy::min(); $again = 'password_again'; $attrs = 'maxlength="72"'; require ROOT . '/app/Views/partials/field.php'; })();
     (function () use ($errors, $old) { $key = 'password_again'; $label = 'Ulangi password'; $type = 'password'; $auto = 'new-password'; $error = null; $match = 'password'; $attrs = 'maxlength="72"'; require ROOT . '/app/Views/partials/field.php'; })();
     ?>
     <button class="btn primary large block" type="submit"><span>Simpan password</span></button>

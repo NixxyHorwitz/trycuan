@@ -40,12 +40,25 @@ final class Client
         return $m[1] ?? '';
     }
 
-    public function cookie(): string
+    public function cookie(string $name = 'trycuan_session'): string
     {
+        return $this->cookieField($name, 6);
+    }
+
+    /** Waktu kedaluwarsa cookie; 0 berarti cookie sesi browser. */
+    public function cookieExpires(string $name): int
+    {
+        return (int) $this->cookieField($name, 4);
+    }
+
+    private function cookieField(string $name, int $index): string
+    {
+        $found = '';
         foreach (curl_getinfo($this->curl, CURLINFO_COOKIELIST) as $line) {
-            if (str_contains($line, "	trycuan_session	")) return substr((string) strrchr($line, "	"), 1);
+            $parts = explode("\t", $line);
+            if (($parts[5] ?? '') === $name) $found = $parts[$index] ?? '';
         }
-        return '';
+        return $found;
     }
 
     private function send(string $path): self
@@ -87,4 +100,4 @@ function test_settings(array $values): void
 }
 
 // Tes ditulis untuk mode bawaan: banyak campaign, satu per akun.
-test_settings(['campaign_mode' => 'one', 'register_open' => '1', 'maintenance' => '0', 'insight_open' => '1', 'withdraw_open' => '1', 'public_campaigns' => '1', 'seo_index' => '1']);
+test_settings(['campaign_mode' => 'one', 'register_open' => '1', 'maintenance' => '0', 'insight_open' => '1', 'withdraw_open' => '1', 'min_withdrawal' => '50000', 'max_withdrawal' => '0', 'withdraw_daily' => '0', 'withdraw_need_refresh' => '1', 'payout_ewallet' => '1', 'payout_bank' => '1', 'password_level' => 'ketat', 'password_min' => '10', 'password_admin_min' => '12', 'session_admin_hours' => '12', 'session_remember_days' => '30', 'session_user_hours' => '24', 'public_campaigns' => '1', 'seo_index' => '1']);

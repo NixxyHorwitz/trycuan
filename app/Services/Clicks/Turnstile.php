@@ -37,6 +37,8 @@ final class Turnstile implements Challenge
         $secret = Setting::orEnv('turnstile_secret', 'TURNSTILE_SECRET');
         if ($secret === '' || Setting::orEnv('turnstile_site', 'TURNSTILE_SITE') === '') return false;
         $host = strtolower(explode(':', $_SERVER['HTTP_HOST'] ?? '')[0]);
-        return !preg_match('/^[123]x0000/', $secret) || $host === 'localhost' || str_ends_with($host, '.test');
+        // Kunci uji hanya untuk lokal: localhost, *.test, atau IP jaringan rumah (dibuka dari HP lewat wifi yang sama).
+        $lan = filter_var($host, FILTER_VALIDATE_IP) && !filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE);
+        return !preg_match('/^[123]x0000/', $secret) || $host === 'localhost' || str_ends_with($host, '.test') || $lan;
     }
 }
