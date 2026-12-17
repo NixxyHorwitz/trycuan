@@ -172,6 +172,7 @@ return static function (Router $r): void {
     $r->add('POST', '/admin/fee/{id}', [PayoutController::class, 'decideFee'], 'admin');
     $r->add('GET', '/admin/penarikan', [PayoutController::class, 'withdrawals'], 'admin');
     $r->add('POST', '/admin/penarikan/catat', [PayoutController::class, 'record'], 'admin');
+    $r->add('POST', '/admin/penarikan/massal', [PayoutController::class, 'bulk'], 'admin');
     $r->add('GET', '/admin/penarikan/{id}', [PayoutController::class, 'withdrawals'], 'admin');
     $r->add('POST', '/admin/penarikan/{id}', [PayoutController::class, 'process'], 'admin');
     $r->add('GET', '/admin/penarikan/{id}/bukti', [PayoutController::class, 'proof'], 'admin');

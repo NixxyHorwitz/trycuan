@@ -7,6 +7,7 @@ use App\Models\Withdrawal;
 
 $link = static fn (array $over): string => '/admin/penarikan?' . http_build_query(array_filter($over + ['status' => $f['status'], 'cari' => $f['q'], 'tujuan' => $f['provider'], 'sumber' => $f['source'], 'dari' => $f['from'], 'sampai' => $f['to'], 'urut' => $f['sort']], static fn ($v): bool => $v !== '' && $v !== null && $v !== 'baru'));
 $filtered = $f['q'] !== '' || $f['provider'] !== '' || $f['source'] !== '' || $f['from'] !== '' || $f['to'] !== '';
+$back = $link(['halaman' => $page > 1 ? $page : null]);
 $wait = $summary['oldest_pending'] ? max(0, time() - strtotime((string) $summary['oldest_pending'])) : 0;
 ?>
 <div class="page-head row"><div><h1>Penarikan</h1><p>Transfer dulu, lalu tandai dibayar. Bukti transfer opsional.</p></div><a class="btn outline" href="<?= e(str_replace('/admin/penarikan?', '/admin/penarikan/ekspor?', $link([]))) ?>" data-turbo="false"><?= icon('download') ?>Ekspor CSV</a></div>
@@ -50,13 +51,15 @@ $wait = $summary['oldest_pending'] ? max(0, time() - strtotime((string) $summary
 </form>
 
 <nav class="chips"><?php foreach (Withdrawal::STATUS + ['semua' => 'Semua'] as $key => $label): ?><a class="chip" href="<?= e($link(['status' => $key, 'halaman' => null])) ?>"<?= $f['status'] === $key ? ' aria-current="true"' : '' ?>><?= $label ?> <b><?= $key === 'semua' ? array_sum($counts) : (int) ($counts[$key] ?? 0) ?></b></a><?php endforeach ?></nav>
-<p class="hint wd-found"><?= number_format($total, 0, ',', '.') ?> penarikan<?= $filtered ? ' cocok' : '' ?> · total <?= e(rupiah($sum)) ?></p>
+<div class="wd-found-row"><?php if ($rows): ?><label class="check"><input type="checkbox" data-pick-all aria-label="Pilih semua di halaman ini">Pilih semua</label><?php endif ?><p class="hint wd-found"><?= number_format($total, 0, ',', '.') ?> penarikan<?= $filtered ? ' cocok' : '' ?> · total <?= e(rupiah($sum)) ?></p></div>
+<form class="bare" method="post" action="/admin/penarikan/massal" id="wd-bulk"><?= csrf_field() ?><input type="hidden" name="ke" value="<?= e($back) ?>"></form>
 
 <?php if (!$rows): ?><section class="empty"><?= icon('bank') ?><h2>Tidak ada penarikan</h2><p><?= $filtered ? 'Coba ubah atau hapus saringan.' : 'Permintaan dari freelancer akan muncul di sini.' ?></p></section><?php endif ?>
 <div class="cards wide">
 <?php foreach ($rows as $w): $id = (int) $w['id']; ?>
 <section class="card wd-card">
   <div class="tags">
+    <input class="wd-pick" type="checkbox" name="ids[]" value="<?= $id ?>" form="wd-bulk" data-pick aria-label="Pilih <?= e((string) $w['trx_id']) ?>">
     <span class="tag<?= ['paid' => ' good', 'rejected' => ' fail'][$w['status']] ?? ' wait' ?>"><?= Withdrawal::STATUS[$w['status']] ?></span>
     <?php if ($w['source'] === 'manual'): ?><span class="tag">Dicatat admin</span><?php elseif ($w['source'] === 'test'): ?><span class="tag wait">Data uji</span><?php endif ?>
     <?php if ($w['shared']): ?><span class="tag fail">Rekening dipakai user lain</span><?php endif ?>
@@ -72,12 +75,20 @@ $wait = $summary['oldest_pending'] ? max(0, time() - strtotime((string) $summary
   </dl>
   <p class="hint">Diajukan <?= e(date('d/m/Y H:i', strtotime($w['created_at']))) ?><?php if ($w['processed_at']): ?> · diproses <?= e(date('d/m/Y H:i', strtotime($w['processed_at']))) ?><?= $w['admin_name'] ? ' oleh ' . e($w['admin_name']) : '' ?><?php endif ?></p>
   <?php if (isset($errors[$id])): ?><p class="error gap" role="alert"><?= e($errors[$id]) ?></p><?php endif ?>
-  <?php if ($w['status'] === 'pending'): require ROOT . '/app/Views/admin/withdrawal_actions.php'; ?>
-  <?php elseif ($w['proof_file']): ?><p class="gap"><a href="/admin/penarikan/<?= $id ?>/bukti" target="_blank" rel="noopener">Lihat bukti</a><?= $w['note'] ? ' · ' . e($w['note']) : '' ?></p>
-  <?php elseif ($w['note']): ?><p class="hint gap"><?= e($w['note']) ?></p>
-  <?php elseif ($w['reason']): ?><p class="hint gap">Alasan: <?= e($w['reason']) ?></p><?php endif ?>
-  <a class="more mt-auto" href="/admin/penarikan/<?= $id ?>">Detail<?= icon('chevron') ?></a>
+  <?php if ($w['note']): ?><p class="hint gap"><?= e($w['note']) ?></p><?php endif ?>
+  <?php if ($w['reason']): ?><p class="hint gap">Alasan: <?= e($w['reason']) ?></p><?php endif ?>
+  <?php require ROOT . '/app/Views/admin/withdrawal_quick.php'; ?>
 </section>
 <?php endforeach ?>
 </div>
+<?php if ($rows): ?>
+<div class="bulk" data-bulk>
+  <strong data-picked>0 dipilih</strong>
+  <input name="alasan" form="wd-bulk" maxlength="300" autocomplete="off" placeholder="Alasan (wajib untuk tolak dan hapus)" aria-label="Alasan">
+  <button class="btn primary small" form="wd-bulk" name="tindakan" value="bayar" data-confirm="Tandai semua penarikan menunggu yang dipilih sudah ditransfer?"><?= icon('check') ?>Bayar</button>
+  <button class="btn outline small" form="wd-bulk" name="tindakan" value="tolak" data-confirm="Tolak penarikan menunggu yang dipilih dan kembalikan saldonya?"><?= icon('close') ?>Tolak</button>
+  <button class="btn outline small" form="wd-bulk" name="tindakan" value="buka" data-confirm="Buka lagi penarikan dibayar atau ditolak yang dipilih?"><?= icon('refresh') ?>Buka lagi</button>
+  <button class="btn danger small" form="wd-bulk" name="tindakan" value="hapus" data-confirm="Hapus penarikan yang dipilih? Yang menunggu kembali ke saldo, yang sudah dibayar tidak. Tidak bisa dibatalkan."><?= icon('trash') ?>Hapus</button>
+</div>
+<?php endif ?>
 <?php if ($pages > 1): ?><nav class="pager" aria-label="Halaman"><?php if ($page > 1): ?><a class="btn outline" href="<?= e($link(['halaman' => $page - 1])) ?>">Sebelumnya</a><?php else: ?><span></span><?php endif ?><span class="hint"><?= $page ?> dari <?= $pages ?></span><?php if ($page < $pages): ?><a class="btn outline" href="<?= e($link(['halaman' => $page + 1])) ?>">Berikutnya</a><?php else: ?><span></span><?php endif ?></nav><?php endif ?>

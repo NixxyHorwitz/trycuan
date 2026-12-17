@@ -2831,4 +2831,21 @@ select:not(.tomselected) { appearance: none; }
   .wd-manage .btn { @apply justify-self-start; }
   .wd-delete form .field { @apply grid gap-1 text-xs text-soft; }
   .danger-text { color: var(--c-bad); }
+  /* Aksi cepat di kartu daftar penarikan. */
+  .wd-quick { @apply mt-auto flex flex-wrap items-center gap-1.5 border-t border-line pt-3; }
+  .wd-quick > form { @apply m-0; }
+  .wd-quick .btn.small { min-height: 34px; padding-inline: 10px; }
+  .wd-pop > summary { list-style: none; cursor: pointer; }
+  .wd-pop > summary::-webkit-details-marker { display: none; }
+  .wd-pop[open] { flex-basis: 100%; order: 9; }
+  .wd-pop[open] > summary { @apply mb-2; }
+  .wd-pop > form { @apply grid gap-2 rounded-xl border border-line p-2.5; }
+  .wd-pop > form input:not([type="checkbox"]) { @apply h-10 w-full; }
+  .wd-pop > form .btn { @apply justify-self-start; }
+  .wd-pick { @apply h-[18px] w-[18px] shrink-0 cursor-pointer; accent-color: var(--c-accent); }
+  .wd-card .tags { @apply items-center; }
+  .wd-card:has(.wd-pick:checked) { outline: 2px solid var(--c-accent); outline-offset: -1px; }
+  .wd-found-row { @apply mb-2 flex flex-wrap items-center justify-between gap-2; }
+  .wd-found-row .wd-found { @apply m-0; }
+  .wd-found-row .check { @apply items-center; }
 }

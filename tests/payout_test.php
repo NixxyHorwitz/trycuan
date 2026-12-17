@@ -307,6 +307,32 @@ try {
     $check('Hapus penarikan menunggu: saldo kembali', $wc->post("/admin/penarikan/$w3", ['keputusan' => 'hapus', 'kembali' => 'detail', 'alasan' => 'Data dobel'], "/admin/penarikan/$w3")->status === 303 && Withdrawal::find($w3) === null && $balB() === $start + 50000
         && (int) $db->query("SELECT COUNT(*) FROM ledger WHERE withdrawal_id = $w3")->fetchColumn() === 0);
     $check('Freelancer tidak bisa menghapus penarikan', $wa->post("/admin/penarikan/$w2", ['keputusan' => 'hapus', 'alasan' => 'abc'], '/saldo')->status !== 303 && Withdrawal::find($w2) !== null);
+    // Aksi cepat di kartu daftar dan aksi massal.
+    $mk = static function () use ($db, $ids, $run): int {
+        $db->prepare("INSERT INTO withdrawals (user_id, request_token, trx_id, amount, provider, account_name, account_enc, account_hash) SELECT user_id, ?, ?, 20000, provider, account_name, account_enc, account_hash FROM payout_methods WHERE user_id = ?")
+            ->execute([bin2hex(random_bytes(16)), Withdrawal::newTrx(), $ids['b']]);
+        $id = (int) $db->lastInsertId();
+        $db->prepare("INSERT INTO ledger (user_id, type, amount, withdrawal_id, idempotency_key) VALUES (?, 'adjust', 20000, NULL, ?), (?, 'withdrawal', -20000, ?, ?)")->execute([$ids['b'], "uji-q-$id-$run", $ids['b'], $id, "wd:$id"]);
+        return $id;
+    };
+    [$q1, $q2, $q3] = [$mk(), $mk(), $mk()];
+    $start = $balB();
+    $check('Daftar punya aksi cepat dan pilih massal', $wc->get('/admin/penarikan')->status === 200 && str_contains($wc->body, 'class="wd-quick"') && str_contains($wc->body, 'action="/admin/penarikan/massal"') && str_contains($wc->body, 'data-pick-all'));
+    $back = '/admin/penarikan?status=semua&cari=' . Withdrawal::find($q1)['trx_id'];
+    $check('Bayar cepat dari kartu kembali ke saringan yang sama', $wc->post("/admin/penarikan/$q1", ['keputusan' => 'bayar', 'ke' => $back], '/admin/penarikan')->status === 303
+        && str_contains($wc->headers, 'Location: ' . $back) && Withdrawal::find($q1)['status'] === 'paid');
+    $check('Alamat kembali di luar daftar penarikan diabaikan', $wc->post("/admin/penarikan/$q1", ['keputusan' => 'buka', 'ke' => 'https://contoh.test/x'], '/admin/penarikan')->status === 303
+        && preg_match('~Location: /admin/penarikan\r?\n~', $wc->headers) === 1 && Withdrawal::find($q1)['status'] === 'pending');
+    $check('Tolak massal tanpa alasan tidak memproses', $wc->post('/admin/penarikan/massal', ['tindakan' => 'tolak', 'ids' => [$q1, $q2], 'alasan' => ''], '/admin/penarikan')->status === 303 && Withdrawal::find($q1)['status'] === 'pending');
+    $check('Bayar massal', $wc->post('/admin/penarikan/massal', ['tindakan' => 'bayar', 'ids' => [$q1, $q2]], '/admin/penarikan')->status === 303
+        && Withdrawal::find($q1)['status'] === 'paid' && Withdrawal::find($q2)['status'] === 'paid' && $balB() === $start);
+    $check('Tolak massal melewati yang sudah dibayar', $wc->post('/admin/penarikan/massal', ['tindakan' => 'tolak', 'ids' => [$q1, $q3], 'alasan' => 'Nomor tidak aktif'], '/admin/penarikan')->status === 303
+        && Withdrawal::find($q1)['status'] === 'paid' && Withdrawal::find($q3)['status'] === 'rejected' && $balB() === $start + 20000);
+    $check('Buka lagi massal', $wc->post('/admin/penarikan/massal', ['tindakan' => 'buka', 'ids' => [$q2, $q3]], '/admin/penarikan')->status === 303
+        && Withdrawal::find($q2)['status'] === 'pending' && Withdrawal::find($q3)['status'] === 'pending' && $balB() === $start);
+    $check('Hapus massal: menunggu kembali ke saldo, dibayar tidak', $wc->post('/admin/penarikan/massal', ['tindakan' => 'hapus', 'ids' => [$q1, $q2, $q3], 'alasan' => 'Data dobel'], '/admin/penarikan')->status === 303
+        && !Withdrawal::find($q1) && !Withdrawal::find($q2) && !Withdrawal::find($q3) && $balB() === $start + 40000);
+    $check('Freelancer tidak bisa aksi massal', $wa->post('/admin/penarikan/massal', ['tindakan' => 'hapus', 'ids' => [$w2], 'alasan' => 'abc'], '/saldo')->status !== 303 && Withdrawal::find($w2) !== null);
     // Catat transfer oleh admin.
     $before = Ledger::balance($ids['a']);
     $check('Catat transfer: email tidak dikenal ditolak', $wc->post('/admin/penarikan/catat', ['email' => 'tidak-ada@example.test', 'nominal' => '10000', 'jenis' => 'manual'], '/admin/penarikan')->status === 422);

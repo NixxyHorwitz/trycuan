@@ -87,7 +87,7 @@ final class PayoutController
                 case 'hapus':
                     $row = WithdrawalService::delete($id, post('kembalikan') === '1', self::reason(), $admin);
                     Session::flash('Penarikan ' . $row['trx_id'] . ' dihapus' . (post('kembalikan') === '1' || $row['status'] === 'pending' ? ' dan nominalnya kembali ke saldo.' : '. Saldo tidak berubah.'));
-                    redirect('/admin/penarikan?status=semua');
+                    redirect(post('kembali') === 'detail' ? '/admin/penarikan?status=semua' : self::back());
                 default:
                     throw new HttpException(400, 'Keputusan tidak dikenal.');
             }
@@ -96,7 +96,52 @@ final class PayoutController
             else $this->showWithdrawals([$id => $error->getMessage()]);
             return;
         }
-        redirect(post('kembali') === 'detail' ? "/admin/penarikan/$id" : '/admin/penarikan');
+        redirect(post('kembali') === 'detail' ? "/admin/penarikan/$id" : self::back());
+    }
+
+    /** Aksi massal dari daftar: bayar, tolak, buka lagi, atau hapus banyak penarikan sekaligus. */
+    public function bulk(): void
+    {
+        $admin = (int) Auth::user()['id'];
+        $action = post('tindakan');
+        $labels = ['bayar' => 'dibayar', 'tolak' => 'ditolak', 'buka' => 'dibuka lagi', 'hapus' => 'dihapus'];
+        if (!isset($labels[$action])) throw new HttpException(400, 'Tindakan tidak dikenal.');
+        $ids = array_values(array_unique(array_map('intval', array_filter(array_slice((array) ($_POST['ids'] ?? []), 0, 100), static fn ($v): bool => is_string($v) && ctype_digit($v)))));
+        $reason = self::reason();
+        if (!$ids) {
+            Session::flash('Pilih penarikan dulu.');
+            redirect(self::back());
+        }
+        if (($action === 'tolak' || $action === 'hapus') && $reason === '') {
+            Session::flash('Isi alasan 3 sampai 300 karakter untuk menolak atau menghapus.');
+            redirect(self::back());
+        }
+        $done = 0;
+        $skip = [];
+        foreach ($ids as $id) {
+            $row = Withdrawal::find($id);
+            if (!$row) continue;
+            try {
+                match ($action) {
+                    'bayar' => $row['status'] === 'pending' ? WithdrawalService::pay($id, $admin, []) : throw new PayoutException('bukan menunggu'),
+                    'tolak' => $row['status'] === 'pending' ? WithdrawalService::reject($id, $admin, $reason) : throw new PayoutException('bukan menunggu'),
+                    'buka' => WithdrawalService::reopen($id, $admin),
+                    'hapus' => WithdrawalService::delete($id, false, $reason, $admin),
+                };
+                $done++;
+            } catch (PayoutException $error) {
+                $skip[] = $row['trx_id'] . ' (' . rtrim($error->getMessage(), '.') . ')';
+            }
+        }
+        Session::flash("$done penarikan {$labels[$action]}." . ($skip ? ' Dilewati: ' . implode(', ', array_slice($skip, 0, 5)) . (count($skip) > 5 ? ', dan ' . (count($skip) - 5) . ' lainnya.' : '.') : ''));
+        redirect(self::back());
+    }
+
+    /** Kembali ke daftar dengan saringan yang sama. Hanya jalur daftar penarikan yang diterima. */
+    private static function back(): string
+    {
+        $to = post('ke');
+        return preg_match('~^/admin/penarikan(\?[\w%&=.+:-]*)?$~D', $to) ? $to : '/admin/penarikan';
     }
 
     /** Catat transfer di luar alur pengajuan: transfer manual (memotong saldo) atau data uji (server uji saja). */

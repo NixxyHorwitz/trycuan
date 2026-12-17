@@ -739,3 +739,18 @@ const tutorial = () => {
 };
 document.addEventListener('turbo:load', tutorial);
 document.addEventListener('turbo:render', tutorial);
+
+/* Penarikan admin: /admin/penarikan/{id}#ubah langsung membuka form ubah; satu popover aksi cepat terbuka per kartu. */
+document.addEventListener('turbo:load', () => {
+  if (location.hash !== '#ubah') return;
+  const edit = document.querySelector('details.wd-edit');
+  if (!edit) return;
+  edit.open = true;
+  edit.scrollIntoView({ block: 'start' });
+});
+document.addEventListener('toggle', (event) => {
+  const pop = event.target;
+  if (!(pop instanceof HTMLDetailsElement) || !pop.matches('.wd-pop') || !pop.open) return;
+  pop.closest('.wd-quick')?.querySelectorAll('.wd-pop[open]').forEach((other) => { if (other !== pop) other.open = false; });
+  pop.querySelector('input[name="alasan"]')?.focus();
+}, true);
